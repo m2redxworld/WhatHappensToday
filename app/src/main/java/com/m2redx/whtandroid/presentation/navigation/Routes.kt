@@ -12,15 +12,15 @@ data object MainRoute
 @Serializable
 data object CaptureRoute
 
+@Serializable
+data object SettingsRoute
+
 // Tabs inside the main screen.
 @Serializable
 data object TodayTab
 
 @Serializable
 data object CalendarTab
-
-@Serializable
-data object SettingsTab
 
 enum class MainTab(
     val route: Any,
@@ -29,5 +29,4 @@ enum class MainTab(
 ) {
     TODAY(TodayTab, R.string.nav_today, R.drawable.ic_today),
     CALENDAR(CalendarTab, R.string.nav_calendar, R.drawable.ic_event),
-    SETTINGS(SettingsTab, R.string.nav_settings, R.drawable.ic_settings),
 }

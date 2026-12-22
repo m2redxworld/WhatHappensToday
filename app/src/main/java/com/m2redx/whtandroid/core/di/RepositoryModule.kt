@@ -1,7 +1,9 @@
 package com.m2redx.whtandroid.core.di
 
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
+import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -13,4 +15,7 @@ interface RepositoryModule {
 
     @Binds
     fun bindEventRepository(repository: OfflineEventRepository): EventRepository
+
+    @Binds
+    fun bindSettingsRepository(repository: DataStoreSettingsRepository): SettingsRepository
 }

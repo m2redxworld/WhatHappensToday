@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.today
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,7 @@ import com.m2redx.whtandroid.presentation.EventItem
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -49,12 +51,33 @@ class TodayScreenTest {
         assertEquals(listOf("görev" to true), changes)
     }
 
+    @Test
+    fun nowMarkerSeparatesPastFromUpcoming() {
+        show(
+            TodayUiState(
+                isLoading = false,
+                date = today,
+                now = LocalTime.of(12, 0),
+                items = listOf(
+                    item("geçmiş", EventType.TASK),
+                    item("gelecek", EventType.TASK).copy(startTime = LocalTime.of(18, 0)),
+                ),
+            ),
+        )
+
+        val past = compose.onNodeWithText("geçmiş").getUnclippedBoundsInRoot()
+        val now = compose.onNodeWithText("Şimdi").getUnclippedBoundsInRoot()
+        val upcoming = compose.onNodeWithText("gelecek").getUnclippedBoundsInRoot()
+        assertTrue(past.bottom <= now.top && now.bottom <= upcoming.top)
+    }
+
     private fun show(state: TodayUiState) = compose.setContent {
         WhtTheme {
             TodayScreen(
                 uiState = state,
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
+                onSettingsClick = {},
                 snackbarHostState = SnackbarHostState(),
             )
         }

@@ -1,0 +1,233 @@
+package com.m2redx.whtandroid.presentation
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.theme.brandColors
+import com.m2redx.whtandroid.core.time.toTimeText
+import com.m2redx.whtandroid.domain.model.EventType
+import java.time.LocalTime
+
+private val NodeWidth = 12.dp
+private val NodeCenterY = 12.dp
+private val ColumnGap = 14.dp
+
+/**
+ * Events along a vertical line, in the order given.
+ *
+ * @param now draws a marker between past and upcoming events; null when the list is not about today.
+ * @param rowModifier applied to every row, for example to set its width.
+ */
+fun LazyListScope.eventTimeline(
+    items: List<EventItem>,
+    now: LocalTime?,
+    onCompletedChange: (EventItem, Boolean) -> Unit,
+    rowModifier: Modifier = Modifier,
+) {
+    // All-day events have no start time and always stay above the marker.
+    val startedCount = if (now == null) items.size else items.count { it.startTime == null || it.startTime <= now }
+
+    fun rows(range: IntRange) = itemsIndexed(items.slice(range), key = { _, item -> item.key }) { offset, item ->
+        val index = range.first + offset
+        TimelineRow(
+            item = item,
+            // The marker interrupts the line, so it starts again below it.
+            isFirst = index == 0 || (now != null && index == startedCount),
+            isLast = index == items.lastIndex,
+            onCompletedChange = { onCompletedChange(item, it) },
+            modifier = rowModifier.animateItem(),
+        )
+    }
+
+    rows(0 until startedCount)
+    if (now != null) {
+        item(key = "now") { NowMarker(now, rowModifier.animateItem()) }
+        rows(startedCount until items.size)
+    }
+}
+
+@Composable
+private fun TimelineRow(
+    item: EventItem,
+    isFirst: Boolean,
+    isLast: Boolean,
+    onCompletedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val event = item.event
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier
+            .height(IntrinsicSize.Min)
+            .heightIn(min = 62.dp),
+        horizontalArrangement = Arrangement.spacedBy(ColumnGap),
+    ) {
+        Text(
+            text = when {
+                event.isAllDay -> stringResource(R.string.event_all_day)
+                else -> item.startTime?.toTimeText().orEmpty()
+            },
+            modifier = Modifier
+                .width(timeColumnWidth())
+                .padding(top = 2.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = mutedColor,
+            textAlign = TextAlign.End,
+        )
+        TimelineNode(isCompleted = item.isCompleted, isFirst = isFirst, isLast = isLast)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (item.isCompleted) mutedColor else MaterialTheme.colorScheme.onBackground,
+                textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = listOfNotNull(stringResource(event.type.label), event.description).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = mutedColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (event.type.isCompletable) {
+            CompletionToggle(title = event.title, isCompleted = item.isCompleted, onChange = onCompletedChange)
+        }
+    }
+}
+
+@Composable
+private fun TimelineNode(isCompleted: Boolean, isFirst: Boolean, isLast: Boolean) {
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+    val ringColor = MaterialTheme.colorScheme.outline
+    val doneColor = MaterialTheme.colorScheme.primary
+    Canvas(
+        modifier = Modifier
+            .width(NodeWidth)
+            .fillMaxHeight(),
+    ) {
+        val center = Offset(size.width / 2, NodeCenterY.toPx())
+        val radius = size.width / 2
+        val lineWidth = 2.dp.toPx()
+        if (!isFirst) drawLine(lineColor, Offset(center.x, 0f), center.copy(y = center.y - radius), lineWidth)
+        if (!isLast) drawLine(lineColor, center.copy(y = center.y + radius), Offset(center.x, size.height), lineWidth)
+        if (isCompleted) {
+            drawCircle(doneColor, radius, center)
+        } else {
+            drawCircle(ringColor, radius - lineWidth / 2, center, style = Stroke(lineWidth))
+        }
+    }
+}
+
+@Composable
+private fun CompletionToggle(title: String, isCompleted: Boolean, onChange: (Boolean) -> Unit) {
+    val label = stringResource(R.string.event_completed_label, title)
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .toggleable(value = isCompleted, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { contentDescription = label }
+            .padding(3.dp)
+            .then(
+                if (isCompleted) {
+                    Modifier.background(MaterialTheme.brandColors.accent, CircleShape)
+                } else {
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isCompleted) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NowMarker(now: LocalTime, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier.padding(bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(ColumnGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = now.toTimeText(),
+            modifier = Modifier.width(timeColumnWidth()),
+            style = MaterialTheme.typography.labelLarge,
+            color = color,
+            textAlign = TextAlign.End,
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), thickness = 2.dp, color = color)
+        Text(text = stringResource(R.string.timeline_now), style = MaterialTheme.typography.labelLarge, color = color)
+    }
+}
+
+/**
+ * Fits "08:00" on one line at any font size. Derived from the text's own size because Android scales
+ * large and small sizes by different amounts.
+ */
+@Composable
+private fun timeColumnWidth() = with(LocalDensity.current) {
+    MaterialTheme.typography.labelLarge.fontSize.toDp() * 3.4f
+}
+
+@get:StringRes
+private val EventType.label: Int
+    get() = when (this) {
+        EventType.EVENT -> R.string.event_type_event
+        EventType.TASK -> R.string.event_type_task
+        EventType.ROUTINE -> R.string.event_type_routine
+        EventType.REMINDER -> R.string.event_type_reminder
+    }

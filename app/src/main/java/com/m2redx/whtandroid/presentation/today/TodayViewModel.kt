@@ -49,6 +49,7 @@ class TodayViewModel @Inject constructor(
         TodayUiState(
             isLoading = false,
             date = date,
+            now = now.toLocalTime(),
             items = items,
             undatedItems = undatedEvents.map { it.toUndatedItem() },
             nextItem = items.firstOrNull { item ->

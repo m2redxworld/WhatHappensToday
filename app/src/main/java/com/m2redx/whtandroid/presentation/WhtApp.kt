@@ -15,6 +15,8 @@ import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
 import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
+import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
+import com.m2redx.whtandroid.presentation.settings.SettingsRoute
 
 /** Root of the UI: the tabbed main screen, and the screens that open on top of it. */
 @Composable
@@ -28,11 +30,17 @@ fun WhtApp(modifier: Modifier = Modifier) {
         exitTransition = { fadeOut(tween(FADE_MILLIS)) },
     ) {
         composable<MainRoute> {
-            MainScreen(onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } })
+            MainScreen(
+                onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } },
+                onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+            )
         }
         composable<CaptureRoute> {
             // Naming the route keeps a double tap from closing the main screen as well.
             CaptureScreen(onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) })
+        }
+        composable<SettingsRoute> {
+            SettingsRoute(onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) })
         }
     }
 }

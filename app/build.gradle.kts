@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.androidx.hilt.viewmodel.compose)
     ksp(libs.hilt.compiler)
 
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)

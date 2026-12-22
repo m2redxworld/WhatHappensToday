@@ -6,6 +6,7 @@
     <string name="nav_calendar">Takvim</string>
     <string name="nav_settings">Ayarlar</string>
     <string name="action_close">Kapat</string>
+    <string name="action_back">Geri</string>
     <string name="screen_in_progress">Bu ekran hazırlanıyor.</string>
 
     <string name="event_type_event">Etkinlik</string>
@@ -13,10 +14,17 @@
     <string name="event_type_routine">Rutin</string>
     <string name="event_type_reminder">Hatırlatma</string>
     <string name="event_all_day">Tüm gün</string>
-    <string name="event_time_range">%1$s – %2$s</string>
     <string name="event_completed_label">%1$s, tamamlandı işareti</string>
 
-    <string name="today_summary_next">Sırada</string>
+    <string name="timeline_now">Şimdi</string>
+
+    <string name="today_title_start" translatable="false">What Happens</string>
+    <string name="today_title_end" translatable="false">Today?</string>
+    <string name="today_greeting">Merhaba</string>
+    <string name="today_summary_next">Sırada, %1$s</string>
+    <string name="today_in_minutes">%1$d dk sonra</string>
+    <string name="today_in_hours">%1$d sa sonra</string>
+    <string name="today_in_hours_minutes">%1$d sa %2$d dk sonra</string>
     <string name="today_summary_plan_count">Bugün %1$d planın var</string>
     <string name="today_summary_nothing_scheduled">Günün geri kalanı sakin.</string>
     <string name="today_summary_all_done">Hepsi tamam, eline sağlık.</string>
@@ -27,4 +35,10 @@
     <string name="today_update_failed">Değişiklik kaydedilemedi. Tekrar dene.</string>
     <string name="capture_open">Sesle ekle</string>
     <string name="capture_title">Yeni kayıt</string>
+
+    <string name="settings_appearance">Görünüm</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_theme_hint">Sistem, telefonunun temasını izler.</string>
 </resources>
