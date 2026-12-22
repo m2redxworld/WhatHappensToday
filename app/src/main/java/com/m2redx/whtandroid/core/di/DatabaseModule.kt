@@ -1,0 +1,37 @@
+package com.m2redx.whtandroid.core.di
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.m2redx.whtandroid.data.local.EventDao
+import com.m2redx.whtandroid.data.local.WhtDatabase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DatabaseModule {
+
+    /** Empty in release builds; debug builds add one that inserts sample events. */
+    @Multibinds
+    abstract fun databaseCallbacks(): Set<RoomDatabase.Callback>
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideDatabase(
+            @ApplicationContext context: Context,
+            callbacks: Set<@JvmSuppressWildcards RoomDatabase.Callback>,
+        ): WhtDatabase = Room.databaseBuilder(context, WhtDatabase::class.java, "wht.db")
+            .apply { callbacks.forEach(::addCallback) }
+            .build()
+
+        @Provides
+        fun provideEventDao(database: WhtDatabase): EventDao = database.eventDao()
+    }
+}

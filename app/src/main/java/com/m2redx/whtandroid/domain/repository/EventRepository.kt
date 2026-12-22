@@ -1,0 +1,33 @@
+package com.m2redx.whtandroid.domain.repository
+
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventOccurrence
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
+
+interface EventRepository {
+
+    /**
+     * Occurrences shown from [from] to [to], both inclusive, as seen in [displayZone].
+     * Ordered by day; within a day, all-day events come first, then by start time.
+     */
+    fun observeOccurrences(from: LocalDate, to: LocalDate, displayZone: ZoneId): Flow<List<EventOccurrence>>
+
+    /** Events without a date: open ones first, newest first. */
+    fun observeUndatedEvents(): Flow<List<Event>>
+
+    suspend fun getEvent(id: String): Event?
+
+    /** Creates the event, or updates the one with the same ID. */
+    suspend fun saveEvent(event: Event)
+
+    suspend fun deleteEvent(id: String)
+
+    /**
+     * Marks an event as done or not done.
+     *
+     * @param scheduledDate which day of a recurring event to change; ignored for one-off events.
+     */
+    suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean)
+}

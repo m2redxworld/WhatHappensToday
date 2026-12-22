@@ -1,53 +1,38 @@
 package com.m2redx.whtandroid.presentation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
-import com.m2redx.whtandroid.R
-import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.m2redx.whtandroid.presentation.capture.CaptureScreen
+import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
+import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
+import com.m2redx.whtandroid.presentation.navigation.MainRoute
+import com.m2redx.whtandroid.presentation.navigation.MainScreen
 
-/** Root of the UI. Shows only the brand until the navigation graph is added. */
+/** Root of the UI: the tabbed main screen, and the screens that open on top of it. */
 @Composable
 fun WhtApp(modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.app_tagline),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+    val navController = rememberNavController()
+    NavHost(
+        navController = navController,
+        startDestination = MainRoute,
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        enterTransition = { fadeIn(tween(FADE_MILLIS)) },
+        exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+    ) {
+        composable<MainRoute> {
+            MainScreen(onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } })
         }
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun WhtAppPreview() {
-    WhtTheme {
-        WhtApp()
+        composable<CaptureRoute> {
+            // Naming the route keeps a double tap from closing the main screen as well.
+            CaptureScreen(onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) })
+        }
     }
 }

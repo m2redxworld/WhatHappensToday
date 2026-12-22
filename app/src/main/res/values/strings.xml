@@ -1,5 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">What Happens Today?</string>
-    <string name="app_tagline">Sen söyle, ben düzenleyeyim.</string>
+
+    <string name="nav_today">Bugün</string>
+    <string name="nav_calendar">Takvim</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="action_close">Kapat</string>
+    <string name="screen_in_progress">Bu ekran hazırlanıyor.</string>
+
+    <string name="event_type_event">Etkinlik</string>
+    <string name="event_type_task">Görev</string>
+    <string name="event_type_routine">Rutin</string>
+    <string name="event_type_reminder">Hatırlatma</string>
+    <string name="event_all_day">Tüm gün</string>
+    <string name="event_time_range">%1$s – %2$s</string>
+    <string name="event_completed_label">%1$s, tamamlandı işareti</string>
+
+    <string name="today_summary_next">Sırada</string>
+    <string name="today_summary_plan_count">Bugün %1$d planın var</string>
+    <string name="today_summary_nothing_scheduled">Günün geri kalanı sakin.</string>
+    <string name="today_summary_all_done">Hepsi tamam, eline sağlık.</string>
+    <string name="today_summary_progress">%1$d / %2$d tamamlandı</string>
+    <string name="today_undated_title">Tarihi olmayanlar</string>
+    <string name="today_empty_title">Bugün için plan yok</string>
+    <string name="today_empty_body">Aklına bir şey gelirse mikrofona dokun.</string>
+    <string name="today_update_failed">Değişiklik kaydedilemedi. Tekrar dene.</string>
+    <string name="capture_open">Sesle ekle</string>
+    <string name="capture_title">Yeni kayıt</string>
 </resources>

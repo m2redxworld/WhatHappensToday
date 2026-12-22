@@ -1,0 +1,87 @@
+package com.m2redx.whtandroid.data.repository
+
+import com.m2redx.whtandroid.data.local.EventCompletionEntity
+import com.m2redx.whtandroid.data.local.EventDao
+import com.m2redx.whtandroid.data.local.toDomain
+import com.m2redx.whtandroid.data.local.toEntity
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
+import com.m2redx.whtandroid.domain.repository.EventRepository
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+/** Keeps events in the on-device database, so everything works without a connection. */
+class OfflineEventRepository @Inject constructor(
+    private val eventDao: EventDao,
+    private val occurrenceCalculator: OccurrenceCalculator,
+    private val clock: Clock,
+) : EventRepository {
+
+    override fun observeOccurrences(
+        from: LocalDate,
+        to: LocalDate,
+        displayZone: ZoneId,
+    ): Flow<List<EventOccurrence>> {
+        // Events carry their own zone, so query a day more on each side; the calculator trims the result.
+        val firstDay = from.minusDays(1)
+        val lastDay = to.plusDays(1)
+
+        return combine(
+            eventDao.observeCandidates(
+                startInclusive = firstDay.utcStartMillis(),
+                endExclusive = lastDay.plusDays(1).utcStartMillis(),
+            ),
+            eventDao.observeCompletions(firstDay.toEpochDay(), lastDay.toEpochDay()),
+        ) { events, completions ->
+            val completedDates = completions.groupBy(
+                keySelector = { it.eventId },
+                valueTransform = { LocalDate.ofEpochDay(it.scheduledEpochDay) },
+            )
+            events.flatMap { entity ->
+                occurrenceCalculator.occurrencesBetween(
+                    event = entity.toDomain(),
+                    from = from,
+                    to = to,
+                    displayZone = displayZone,
+                    completedDates = completedDates[entity.id].orEmpty().toSet(),
+                )
+            }.sortedWith(DISPLAY_ORDER)
+        }.flowOn(Dispatchers.Default)
+    }
+
+    override fun observeUndatedEvents(): Flow<List<Event>> =
+        eventDao.observeUndated().map { events -> events.map { it.toDomain() } }
+
+    override suspend fun getEvent(id: String): Event? = eventDao.findById(id)?.toDomain()
+
+    override suspend fun saveEvent(event: Event) = eventDao.upsert(event.toEntity())
+
+    override suspend fun deleteEvent(id: String) = eventDao.deleteById(id)
+
+    override suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean) {
+        if (event.recurrence == null) {
+            eventDao.updateCompleted(event.id, isCompleted, updatedAt = clock.millis())
+            return
+        }
+
+        requireNotNull(scheduledDate) { "A recurring event is completed one day at a time" }
+        val completion = EventCompletionEntity(event.id, scheduledDate.toEpochDay())
+        if (isCompleted) eventDao.addCompletion(completion) else eventDao.removeCompletion(completion)
+    }
+
+    private fun LocalDate.utcStartMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    private companion object {
+        // Null start times (all-day events) sort first.
+        val DISPLAY_ORDER = compareBy<EventOccurrence>({ it.date }, { it.startAt }, { it.event.title })
+    }
+}

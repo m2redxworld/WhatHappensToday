@@ -1,0 +1,56 @@
+package com.m2redx.whtandroid.data.local
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventType
+
+@Entity(tableName = "events", indices = [Index("startAt")])
+data class EventEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String?,
+    val type: EventType,
+    val startAt: Long?,
+    val endAt: Long?,
+    val isAllDay: Boolean,
+    val timezone: String,
+    val recurrenceRule: String?,
+    val reminderMinutesBefore: Int?,
+    val isCompleted: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+fun EventEntity.toDomain() = Event(
+    id = id,
+    title = title,
+    description = description,
+    type = type,
+    startAt = startAt,
+    endAt = endAt,
+    isAllDay = isAllDay,
+    timezone = timezone,
+    recurrenceRule = recurrenceRule,
+    reminderMinutesBefore = reminderMinutesBefore,
+    isCompleted = isCompleted,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
+
+fun Event.toEntity() = EventEntity(
+    id = id,
+    title = title,
+    description = description,
+    type = type,
+    startAt = startAt,
+    endAt = endAt,
+    isAllDay = isAllDay,
+    timezone = timezone,
+    recurrenceRule = recurrenceRule,
+    reminderMinutesBefore = reminderMinutesBefore,
+    isCompleted = isCompleted,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
