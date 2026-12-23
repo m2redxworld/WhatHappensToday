@@ -18,9 +18,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -138,6 +141,7 @@ private fun Context.canRecordAudio() =
 private fun Context.openAppSettings() =
     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CaptureScreen(
     uiState: CaptureUiState,
@@ -153,6 +157,21 @@ fun CaptureScreen(
     val focusManager = LocalFocusManager.current
     // In landscape a full-size circle would push the text off the screen.
     val isShort = LocalWindowInfo.current.containerDpSize.height < 480.dp
+    // With the keyboard open as well, fixed buttons would leave no room for the text.
+    val areControlsInline = isShort && WindowInsets.isImeVisible
+    val controls = @Composable {
+        Controls(
+            canConfirm = uiState.text.isNotBlank(),
+            isRecording = uiState.phase == CapturePhase.STARTING || uiState.phase == CapturePhase.LISTENING,
+            onStart = {
+                focusManager.clearFocus()
+                onStart()
+            },
+            onFinish = onFinish,
+            onClose = onClose,
+            onConfirm = onConfirm,
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -181,18 +200,9 @@ fun CaptureScreen(
             )
             TranscriptField(text = uiState.text, onTextChange = onTextChange, onFocus = onTextFocus)
             Hint(uiState = uiState, onOpenPermissions = onOpenPermissions)
+            if (areControlsInline) controls()
         }
-        Controls(
-            canConfirm = uiState.text.isNotBlank(),
-            isRecording = uiState.phase == CapturePhase.STARTING || uiState.phase == CapturePhase.LISTENING,
-            onStart = {
-                focusManager.clearFocus()
-                onStart()
-            },
-            onFinish = onFinish,
-            onClose = onClose,
-            onConfirm = onConfirm,
-        )
+        if (!areControlsInline) controls()
     }
 }
 

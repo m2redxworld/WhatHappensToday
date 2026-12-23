@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -123,20 +124,25 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
     }
     var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
 
+    val header = @Composable {
+        FormHeader(
+            isEditing = uiState.isEditing,
+            onBack = actions.onBack,
+            onDelete = { isConfirmingDelete = true },
+        )
+    }
+    val saveBar = @Composable {
+        SaveBar(enabled = uiState.form?.canSave == true && !uiState.isBusy, onSave = actions.onSave)
+    }
+    // In landscape the keyboard leaves room for a single field, so nothing else may stay in place.
+    val areBarsFixed = LocalWindowInfo.current.containerDpSize.height >= FixedBarsMinHeight
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .screenBackground(),
-        topBar = {
-            FormHeader(
-                isEditing = uiState.isEditing,
-                onBack = actions.onBack,
-                onDelete = { isConfirmingDelete = true },
-            )
-        },
-        bottomBar = {
-            SaveBar(enabled = uiState.form?.canSave == true && !uiState.isBusy, onSave = actions.onSave)
-        },
+        topBar = { if (areBarsFixed) header() },
+        bottomBar = { if (areBarsFixed) saveBar() },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -154,26 +160,31 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
             Column(
                 modifier = Modifier
                     .widthIn(max = MaxContentWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                    .fillMaxWidth(),
             ) {
-                TextFields(form = form, onFormChange = actions.onFormChange)
-                CardSection(title = stringResource(R.string.form_section_type)) {
-                    ChipGroup {
-                        EventType.entries.forEach { type ->
-                            Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
+                if (!areBarsFixed) header()
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    TextFields(form = form, onFormChange = actions.onFormChange)
+                    CardSection(title = stringResource(R.string.form_section_type)) {
+                        ChipGroup {
+                            EventType.entries.forEach { type ->
+                                Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
+                            }
+                        }
+                    }
+                    CardSection(title = stringResource(R.string.form_section_time)) {
+                        TimeFields(form = form, actions = actions)
+                    }
+                    if (form.date != null) {
+                        CardSection(title = stringResource(R.string.form_section_repeat)) {
+                            RepeatFields(form = form, onFormChange = actions.onFormChange)
                         }
                     }
                 }
-                CardSection(title = stringResource(R.string.form_section_time)) {
-                    TimeFields(form = form, actions = actions)
-                }
-                if (form.date != null) {
-                    CardSection(title = stringResource(R.string.form_section_repeat)) {
-                        RepeatFields(form = form, onFormChange = actions.onFormChange)
-                    }
-                }
+                if (!areBarsFixed) saveBar()
             }
         }
     }
@@ -192,22 +203,30 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
 
 @Composable
 private fun FormHeader(isEditing: Boolean, onBack: () -> Unit, onDelete: () -> Unit) {
-    Row(
+    Box(
         modifier = Modifier
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+        contentAlignment = Alignment.Center,
     ) {
-        RoundIconButton(R.drawable.ic_back, stringResource(R.string.action_back), onBack)
-        Text(
-            text = stringResource(if (isEditing) R.string.form_title_edit else R.string.form_title_new),
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        if (isEditing) RoundIconButton(R.drawable.ic_delete, stringResource(R.string.action_delete), onDelete)
+                .widthIn(max = MaxContentWidth)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RoundIconButton(R.drawable.ic_back, stringResource(R.string.action_back), onBack)
+            Text(
+                text = stringResource(if (isEditing) R.string.form_title_edit else R.string.form_title_new),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            if (isEditing) RoundIconButton(R.drawable.ic_delete, stringResource(R.string.action_delete), onDelete)
+        }
     }
 }
 
@@ -216,8 +235,7 @@ private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         contentAlignment = Alignment.Center,
     ) {
         Button(
@@ -225,6 +243,7 @@ private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .heightIn(min = 56.dp),
             enabled = enabled,
         ) {
@@ -398,6 +417,7 @@ private val Repeat.label: Int
     }
 
 private val MaxContentWidth = 640.dp
+private val FixedBarsMinHeight = 480.dp
 
 @PreviewLightDark
 @Composable

@@ -1,6 +1,8 @@
 package com.m2redx.whtandroid.presentation.eventform
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
@@ -61,7 +63,10 @@ internal fun EventDatePicker(initial: LocalDate, onPick: (LocalDate) -> Unit, on
         // The built-in headline ignores the locale above, and the calendar already marks the chosen day.
         DatePicker(
             state = state,
-            modifier = Modifier.padding(top = 12.dp),
+            // In landscape the weeks do not all fit.
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(top = 12.dp),
             title = null,
             headline = null,
             showModeToggle = false,
