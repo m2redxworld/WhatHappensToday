@@ -90,4 +90,18 @@
     <string name="settings_theme_light">Açık</string>
     <string name="settings_theme_dark">Koyu</string>
     <string name="settings_theme_hint">Sistem, telefonunun temasını izler.</string>
+    <string name="settings_coming_soon">Yakında</string>
+    <string name="settings_notifications">Bildirimler</string>
+    <string name="settings_reminders">Hatırlatma bildirimleri</string>
+    <string name="settings_reminders_body">Zamanı gelince haber verecek</string>
+    <string name="settings_default_reminder">Varsayılan hatırlatma</string>
+    <string name="settings_default_reminder_body">Yeni kayıtlara uygulanacak</string>
+    <string name="settings_account">Hesap</string>
+    <string name="settings_google">Google ile bağlan</string>
+    <string name="settings_google_body">Profilin ve toplantıların için</string>
+    <string name="settings_privacy">Gizlilik</string>
+    <string name="settings_data_on_device">Verilerin bu telefonda</string>
+    <string name="settings_data_on_device_body">Kayıtların bulut yedeğine eklenmez</string>
+    <string name="settings_speech">Ses tanıma</string>
+    <string name="settings_speech_body">Konuşmanı telefonunun ses tanıma hizmeti yazıya çevirir. Sesin bu hizmetin sunucularına gönderilebilir.</string>
 </resources>
