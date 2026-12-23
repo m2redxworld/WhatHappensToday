@@ -1,5 +1,8 @@
 package com.m2redx.whtandroid.presentation.eventform
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,15 +67,21 @@ import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayName
+import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toFullDateText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.presentation.AllDayReminderOptions
+import com.m2redx.whtandroid.presentation.TimedReminderOptions
 import com.m2redx.whtandroid.presentation.label
+import com.m2redx.whtandroid.presentation.mustAskToNotify
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
+import com.m2redx.whtandroid.presentation.reminderLabel
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 @Composable
 fun EventFormRoute(
@@ -85,6 +95,11 @@ fun EventFormRoute(
     LaunchedEffect(uiState.isFinished) {
         if (uiState.isFinished) onFinished()
     }
+    val context = LocalContext.current
+    // The answer only decides whether the reminder will be shown; the event is saved either way.
+    val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.save()
+    }
     EventFormScreen(
         uiState = uiState,
         actions = EventFormActions(
@@ -92,7 +107,13 @@ fun EventFormRoute(
             onTypeChange = viewModel::setType,
             onDatedChange = viewModel::setDated,
             onAllDayChange = viewModel::setAllDay,
-            onSave = viewModel::save,
+            onSave = {
+                if (uiState.form?.reminder != null && context.mustAskToNotify()) {
+                    notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.save()
+                }
+            },
             onDelete = viewModel::delete,
             onFailureShown = viewModel::onFailureShown,
             onBack = onBack,
@@ -179,6 +200,9 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
                         TimeFields(form = form, actions = actions)
                     }
                     if (form.date != null) {
+                        CardSection(title = stringResource(R.string.event_type_reminder)) {
+                            ReminderFields(form = form, onFormChange = actions.onFormChange)
+                        }
                         CardSection(title = stringResource(R.string.form_section_repeat)) {
                             RepeatFields(form = form, onFormChange = actions.onFormChange)
                         }
@@ -330,6 +354,32 @@ private fun ColumnScope.TimeFields(form: EventForm, actions: EventFormActions) {
 private fun endText(form: EventForm): String {
     val time = form.endTime?.toTimeText() ?: return stringResource(R.string.form_end_none)
     return if (form.endsNextDay) stringResource(R.string.form_end_next_day, time) else time
+}
+
+@Composable
+private fun ReminderFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
+    val isAllDay = form.startTime == null
+    val options = (if (isAllDay) AllDayReminderOptions else TimedReminderOptions)
+        .filter { it != null || form.type != EventType.REMINDER }
+    ChipGroup {
+        options.forEach { minutes ->
+            Chip(reminderLabel(minutes, isAllDay), minutes == form.reminder) {
+                onFormChange(form.copy(reminderChoice = ReminderChoice(minutes)))
+            }
+        }
+    }
+    form.reminderAt?.let { at ->
+        val isPast = form.repeat == Repeat.NONE && remember(form) { at <= ZonedDateTime.now() }
+        Text(
+            text = if (isPast) {
+                stringResource(R.string.form_reminder_past)
+            } else {
+                stringResource(R.string.form_reminder_at, at.toLocalDate().toDayText(), at.toLocalTime().toTimeText())
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

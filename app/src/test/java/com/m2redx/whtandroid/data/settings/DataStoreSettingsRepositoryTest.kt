@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,16 @@ class DataStoreSettingsRepositoryTest {
         withRepository { it.setTheme(ThemePreference.DARK) }
 
         withRepository { assertEquals(ThemePreference.DARK, it.theme.first()) }
+    }
+
+    @Test
+    fun `no default reminder is remembered as a choice`() = runBlocking {
+        withRepository { assertEquals(ReminderSettings(isEnabled = true, defaultMinutesBefore = 15), it.reminders.first()) }
+        val none = ReminderSettings(isEnabled = false, defaultMinutesBefore = null)
+
+        withRepository { it.setReminders(none) }
+
+        withRepository { assertEquals(none, it.reminders.first()) }
     }
 
     /** Only one DataStore may use a file at a time, so each block gets its own and closes it. */

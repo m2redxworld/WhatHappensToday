@@ -3,14 +3,19 @@ package com.m2redx.whtandroid.presentation.eventform
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
+import com.m2redx.whtandroid.domain.reminder.AllDayReminderTime
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 enum class Repeat { NONE, DAILY, WEEKLY }
+
+/** What the user picked; null minutes is a deliberate "no reminder". */
+data class ReminderChoice(val minutesBefore: Int?)
 
 /**
  * What the user is filling in. The functions keep the fields consistent with each other.
@@ -19,6 +24,8 @@ enum class Repeat { NONE, DAILY, WEEKLY }
  * @property startTime null for all-day events.
  * @property endTime at or before [startTime] means the event ends the next day.
  * @property weekDays used when [repeat] is weekly; never empty then.
+ * @property reminderChoice null until the user picks one, so the suggestion can still follow the other fields.
+ * @property defaultReminder suggested for events with a start time.
  * @property zone all dates and times are in this zone. Existing events keep the one they were planned in.
  */
 data class EventForm(
@@ -30,9 +37,37 @@ data class EventForm(
     val endTime: LocalTime? = null,
     val repeat: Repeat = Repeat.NONE,
     val weekDays: Set<DayOfWeek> = emptySet(),
+    val reminderChoice: ReminderChoice? = null,
+    val defaultReminder: Int? = null,
     val zone: ZoneId,
 ) {
     val canSave: Boolean get() = title.isNotBlank()
+
+    /** Minutes before the start, or before [AllDayReminderTime]. Null for no reminder. */
+    val reminder: Int?
+        get() {
+            val isAllDay = startTime == null
+            val minutes = when {
+                date == null -> return null
+                reminderChoice != null -> reminderChoice.minutesBefore
+                isAllDay -> null
+                else -> defaultReminder
+            }
+            return when {
+                // An entry of this type without a reminder would make no sense.
+                minutes == null -> if (type == EventType.REMINDER) 0 else null
+                // All-day events are reminded on the day itself or whole days earlier.
+                isAllDay -> minutes - minutes % MINUTES_PER_DAY
+                else -> minutes
+            }
+        }
+
+    /** The first time a reminder is due. */
+    val reminderAt: ZonedDateTime?
+        get() {
+            val minutes = reminder ?: return null
+            return date?.atTime(startTime ?: AllDayReminderTime)?.atZone(zone)?.minusMinutes(minutes.toLong())
+        }
 
     val endsNextDay: Boolean get() = startTime != null && endTime != null && endTime <= startTime
 
@@ -84,7 +119,7 @@ data class EventForm(
             isAllDay = date != null && startTime == null,
             timezone = zone.id,
             recurrenceRule = rule?.toRRule(),
-            reminderMinutesBefore = existing?.reminderMinutesBefore,
+            reminderMinutesBefore = reminder,
             isCompleted = existing?.isCompleted == true && type.isCompletable && rule == null,
             createdAt = existing?.createdAt ?: now.toEpochMilli(),
             updatedAt = now.toEpochMilli(),
@@ -109,6 +144,9 @@ fun Event.toForm(): EventForm {
             is RecurrenceRule.Weekly -> Repeat.WEEKLY
         },
         weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
+        reminderChoice = ReminderChoice(effectiveReminderMinutes),
         zone = zone,
     )
 }
+
+private const val MINUTES_PER_DAY = 24 * 60

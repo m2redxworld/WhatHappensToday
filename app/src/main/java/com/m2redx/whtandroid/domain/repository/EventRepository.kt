@@ -17,6 +17,9 @@ interface EventRepository {
     /** Events without a date: open ones first, newest first. */
     fun observeUndatedEvents(): Flow<List<Event>>
 
+    /** Emits at once, and again whenever any event has been added, changed or removed. */
+    fun observeChanges(): Flow<Unit>
+
     suspend fun getEvent(id: String): Event?
 
     /** Creates the event, or updates the one with the same ID. */

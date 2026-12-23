@@ -1,10 +1,18 @@
 package com.m2redx.whtandroid.presentation.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,20 +21,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
@@ -34,7 +58,11 @@ import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
+import com.m2redx.whtandroid.presentation.TimedReminderOptions
+import com.m2redx.whtandroid.presentation.mustAskToNotify
+import com.m2redx.whtandroid.presentation.reminderLabel
 
 @Composable
 fun SettingsRoute(
@@ -43,13 +71,46 @@ fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(uiState = uiState, onThemeChange = viewModel::setTheme, onBack = onBack, modifier = modifier)
+    val context = LocalContext.current
+    var canNotify by remember { mutableStateOf(true) }
+    val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        canNotify = context.canNotify()
+    }
+    // Checked every time, because the user can change it in the system's settings meanwhile.
+    LifecycleResumeEffect(Unit) {
+        canNotify = context.canNotify()
+        onPauseOrDispose {}
+    }
+    SettingsScreen(
+        uiState = uiState,
+        canNotify = canNotify,
+        onThemeChange = viewModel::setTheme,
+        onRemindersChange = {
+            viewModel.setReminders(it)
+            if (it.isEnabled && context.mustAskToNotify()) {
+                notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        onOpenNotificationSettings = { context.openNotificationSettings() },
+        onBack = onBack,
+        modifier = modifier,
+    )
 }
+
+/** Also false when the user has blocked the app's notifications on an older Android version. */
+private fun Context.canNotify() = NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+private fun Context.openNotificationSettings() = startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+)
 
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
+    canNotify: Boolean,
     onThemeChange: (ThemePreference) -> Unit,
+    onRemindersChange: (ReminderSettings) -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -94,8 +155,9 @@ fun SettingsScreen(
                 )
             }
             CardSection(title = stringResource(R.string.settings_notifications)) {
-                InfoRow(R.string.settings_reminders, R.string.settings_reminders_body, isComingSoon = true)
-                InfoRow(R.string.settings_default_reminder, R.string.settings_default_reminder_body, isComingSoon = true)
+                uiState.reminders?.let {
+                    ReminderSettings(it, canNotify, onRemindersChange, onOpenNotificationSettings)
+                }
             }
             CardSection(title = stringResource(R.string.settings_account)) {
                 InfoRow(R.string.settings_google, R.string.settings_google_body, isComingSoon = true)
@@ -105,6 +167,115 @@ fun SettingsScreen(
                 InfoRow(R.string.settings_speech, R.string.settings_speech_body)
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.ReminderSettings(
+    settings: ReminderSettings,
+    canNotify: Boolean,
+    onChange: (ReminderSettings) -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+) {
+    val isOn = settings.isEnabled && canNotify
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = isOn, role = Role.Switch) { onChange(settings.copy(isEnabled = it)) }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val isBlocked = settings.isEnabled && !canNotify
+        RowText(
+            title = stringResource(R.string.settings_reminders),
+            body = stringResource(if (isBlocked) R.string.settings_reminders_blocked else R.string.settings_reminders_body),
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = isOn, onCheckedChange = null)
+    }
+    if (settings.isEnabled && !canNotify) {
+        TextButton(onClick = onOpenNotificationSettings, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.settings_open_notifications))
+        }
+    }
+
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button) { isChoosing = true }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowText(
+            title = stringResource(R.string.settings_default_reminder),
+            body = stringResource(R.string.settings_default_reminder_body),
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = reminderLabel(settings.defaultMinutesBefore),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    if (isChoosing) {
+        DefaultReminderDialog(
+            selected = settings.defaultMinutesBefore,
+            onSelect = {
+                isChoosing = false
+                onChange(settings.copy(defaultMinutesBefore = it))
+            },
+            onDismiss = { isChoosing = false },
+        )
+    }
+}
+
+@Composable
+private fun DefaultReminderDialog(selected: Int?, onSelect: (Int?) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_default_reminder)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup(),
+            ) {
+                TimedReminderOptions.forEach { minutes ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = minutes == selected, role = Role.RadioButton) { onSelect(minutes) }
+                            .heightIn(min = 48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = minutes == selected, onClick = null)
+                        Text(text = reminderLabel(minutes), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun RowText(title: String, body: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -119,18 +290,7 @@ private fun InfoRow(@StringRes title: Int, @StringRes body: Int, isComingSoon: B
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = stringResource(body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        RowText(stringResource(title), stringResource(body), Modifier.weight(1f))
         if (isComingSoon) {
             Text(
                 text = stringResource(R.string.settings_coming_soon),
@@ -156,6 +316,13 @@ private val ThemePreference.label: Int
 @Composable
 private fun SettingsPreview() {
     WhtTheme {
-        SettingsScreen(SettingsUiState(ThemePreference.SYSTEM), onThemeChange = {}, onBack = {})
+        SettingsScreen(
+            uiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
+            canNotify = true,
+            onThemeChange = {},
+            onRemindersChange = {},
+            onOpenNotificationSettings = {},
+            onBack = {},
+        )
     }
 }

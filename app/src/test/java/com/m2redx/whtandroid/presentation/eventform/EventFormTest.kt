@@ -17,7 +17,13 @@ class EventFormTest {
 
     private val zone = ZoneId.of("Europe/Istanbul")
     private val tuesday = LocalDate.of(2026, 12, 22)
-    private val form = EventForm(title = "Dişçi", date = tuesday, zone = zone)
+    private val form = EventForm(
+        title = "Dişçi",
+        date = tuesday,
+        // What a saved event always has.
+        reminderChoice = ReminderChoice(null),
+        zone = zone,
+    )
 
     @Test
     fun `timed event is saved in its zone and reads back the same`() {
@@ -96,6 +102,28 @@ class EventFormTest {
         assertEquals(done.copy(title = "Yeni", updatedAt = 5_000), renamed)
 
         assertFalse(done.toForm().withRepeat(Repeat.DAILY).toEvent(done, "unused", later).isCompleted)
+    }
+
+    @Test
+    fun `reminder follows the type and time until the user picks one`() {
+        val new = form.copy(reminderChoice = null, defaultReminder = 15)
+        assertNull(new.reminder)
+        assertEquals(15, new.withStartTime(LocalTime.of(10, 0)).reminder)
+        assertEquals(0, new.withType(EventType.REMINDER, tuesday).reminder)
+
+        val none = new.copy(reminderChoice = ReminderChoice(null))
+        assertNull(none.withStartTime(LocalTime.of(10, 0)).reminder)
+        assertNull(new.withDate(null).reminder)
+    }
+
+    @Test
+    fun `all-day reminders are at nine, on the day or whole days before`() {
+        val hourBefore = form.copy(startTime = LocalTime.of(14, 0), reminderChoice = ReminderChoice(60))
+        assertEquals(tuesday.atTime(13, 0), hourBefore.reminderAt?.toLocalDateTime())
+        assertEquals(tuesday.atTime(9, 0), hourBefore.withStartTime(null).reminderAt?.toLocalDateTime())
+
+        val dayBefore = form.copy(reminderChoice = ReminderChoice(24 * 60))
+        assertEquals(tuesday.minusDays(1).atTime(9, 0), dayBefore.reminderAt?.toLocalDateTime())
     }
 
     private fun EventForm.save() = toEvent(existing = null, newId = "id", now = Instant.ofEpochMilli(1_000))

@@ -24,6 +24,10 @@ interface EventDao {
     @Query("SELECT * FROM event_completions WHERE scheduledEpochDay BETWEEN :firstDay AND :lastDay")
     fun observeCompletions(firstDay: Long, lastDay: Long): Flow<List<EventCompletionEntity>>
 
+    /** Emits after every change to the table, even when the number stays the same. */
+    @Query("SELECT COUNT(*) FROM events")
+    fun observeCount(): Flow<Int>
+
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun findById(id: String): EventEntity?
 

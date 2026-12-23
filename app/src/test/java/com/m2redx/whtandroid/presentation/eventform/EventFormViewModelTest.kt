@@ -1,7 +1,9 @@
 package com.m2redx.whtandroid.presentation.eventform
 
+import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalTime
@@ -15,6 +17,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +26,7 @@ import org.junit.Test
 class EventFormViewModelTest {
 
     private val repository = FakeEventRepository()
+    private val settings = FakeSettingsRepository()
     private val clock = Clock.fixed(Instant.parse("2026-12-22T14:05:00Z"), ZoneOffset.UTC)
     private val originalZone = TimeZone.getDefault()
 
@@ -52,6 +56,18 @@ class EventFormViewModelTest {
         viewModel.setAllDay(false)
 
         assertEquals(LocalTime.of(18, 0), viewModel.uiState.value.form?.startTime)
+    }
+
+    @Test
+    fun `default reminder is suggested once there is a start time`() {
+        settings.reminders.value = ReminderSettings(defaultMinutesBefore = 30)
+        val viewModel = viewModel(EventFormRoute(title = "a"))
+        assertNull(viewModel.uiState.value.form?.reminder)
+
+        viewModel.setAllDay(false)
+        viewModel.save()
+
+        assertEquals(30, repository.events.value.single().reminderMinutesBefore)
     }
 
     @Test
@@ -88,5 +104,5 @@ class EventFormViewModelTest {
         assertTrue(viewModel(EventFormRoute(eventId = "gone")).uiState.value.isFinished)
     }
 
-    private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, clock)
+    private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, settings, clock)
 }

@@ -2,4 +2,6 @@
 <resources>
     <!-- Matches the Compose background so the launch window does not flash. -->
     <color name="window_background">#F3EEFB</color>
+    <!-- Tints the reminder notification. The app itself takes its colours from the Compose theme. -->
+    <color name="brand">#7437C8</color>
 </resources>

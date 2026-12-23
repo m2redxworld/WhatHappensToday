@@ -3,8 +3,11 @@ package com.m2redx.whtandroid.testing
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.ReminderSettings
+import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -12,6 +15,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+
+class FakeSettingsRepository : SettingsRepository {
+    override val theme = MutableStateFlow(ThemePreference.SYSTEM)
+    override val reminders = MutableStateFlow(ReminderSettings())
+
+    override suspend fun setTheme(theme: ThemePreference) {
+        this.theme.value = theme
+    }
+
+    override suspend fun setReminders(settings: ReminderSettings) {
+        reminders.value = settings
+    }
+}
 
 class FakeCurrentTime(now: ZonedDateTime) : CurrentTime {
     override val minutes = MutableStateFlow(now)
@@ -30,6 +46,8 @@ class FakeEventRepository : EventRepository {
         events.map { all -> all.flatMap { calculator.occurrencesBetween(it, from, to, displayZone) } }
 
     override fun observeUndatedEvents() = events.map { all -> all.filter { it.startAt == null } }
+
+    override fun observeChanges() = events.map { }
 
     override suspend fun getEvent(id: String) = events.value.find { it.id == id }
 

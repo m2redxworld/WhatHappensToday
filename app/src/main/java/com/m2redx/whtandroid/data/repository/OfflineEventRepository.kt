@@ -61,6 +61,8 @@ class OfflineEventRepository @Inject constructor(
     override fun observeUndatedEvents(): Flow<List<Event>> =
         eventDao.observeUndated().map { events -> events.map { it.toDomain() } }
 
+    override fun observeChanges(): Flow<Unit> = eventDao.observeCount().map { }
+
     override suspend fun getEvent(id: String): Event? = eventDao.findById(id)?.toDomain()
 
     override suspend fun saveEvent(event: Event) = eventDao.upsert(event.toEntity())

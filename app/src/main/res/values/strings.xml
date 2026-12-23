@@ -80,10 +80,24 @@
     <string name="form_repeat_none">Yok</string>
     <string name="form_repeat_daily">Her gün</string>
     <string name="form_repeat_weekly">Haftalık</string>
+    <string name="form_reminder_at">Bildirim: %1$s, %2$s</string>
+    <string name="form_reminder_past">Bu hatırlatmanın saati geçti, bildirim gelmeyecek.</string>
     <string name="form_failed">İşlem tamamlanamadı. Tekrar dene.</string>
     <string name="form_delete_title">Bu kayıt silinsin mi?</string>
     <string name="form_delete_body">Bu işlem geri alınamaz.</string>
     <string name="form_delete_body_repeating">Bütün tekrarları da silinir. Bu işlem geri alınamaz.</string>
+
+    <string name="reminder_channel">Hatırlatmalar</string>
+    <string name="reminder_today">Bugün</string>
+    <string name="reminder_tomorrow">Yarın</string>
+    <string name="reminder_time">%1$s, %2$s</string>
+    <string name="reminder_done">Tamamlandı</string>
+    <string name="reminder_none">Yok</string>
+    <string name="reminder_at_start">Zamanında</string>
+    <string name="reminder_same_day">Aynı gün 09:00</string>
+    <string name="reminder_minutes_before">%1$d dk önce</string>
+    <string name="reminder_hours_before">%1$d saat önce</string>
+    <string name="reminder_days_before">%1$d gün önce</string>
 
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_theme_system">Sistem</string>
@@ -93,9 +107,11 @@
     <string name="settings_coming_soon">Yakında</string>
     <string name="settings_notifications">Bildirimler</string>
     <string name="settings_reminders">Hatırlatma bildirimleri</string>
-    <string name="settings_reminders_body">Zamanı gelince haber verecek</string>
+    <string name="settings_reminders_body">Zamanı gelince haber ver</string>
+    <string name="settings_reminders_blocked">Bu uygulamanın bildirimleri kapalı</string>
+    <string name="settings_open_notifications">Bildirimlere izin ver</string>
     <string name="settings_default_reminder">Varsayılan hatırlatma</string>
-    <string name="settings_default_reminder_body">Yeni kayıtlara uygulanacak</string>
+    <string name="settings_default_reminder_body">Saati olan yeni kayıtlara uygulanır</string>
     <string name="settings_account">Hesap</string>
     <string name="settings_google">Google ile bağlan</string>
     <string name="settings_google_body">Profilin ve toplantıların için</string>

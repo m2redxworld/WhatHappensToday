@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.core.time.TurkishLocale
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -39,6 +41,7 @@ data class EventFormUiState(
 class EventFormViewModel @AssistedInject constructor(
     @Assisted route: EventFormRoute,
     private val eventRepository: EventRepository,
+    private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -52,6 +55,10 @@ class EventFormViewModel @AssistedInject constructor(
             val now = now()
             val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
             _uiState.update { it.copy(form = EventForm(title = title, date = now.toLocalDate(), zone = now.zone)) }
+            launchReportingFailure {
+                val default = settingsRepository.reminders.first().defaultMinutesBefore
+                updateForm { it.copy(defaultReminder = default) }
+            }
         } else {
             launchReportingFailure {
                 val event = eventRepository.getEvent(route.eventId)
