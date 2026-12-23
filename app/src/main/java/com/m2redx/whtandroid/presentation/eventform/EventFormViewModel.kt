@@ -1,0 +1,127 @@
+package com.m2redx.whtandroid.presentation.eventform
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.m2redx.whtandroid.core.time.TurkishLocale
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class EventFormUiState(
+    /** Null while the event is being loaded. */
+    val form: EventForm? = null,
+    val isEditing: Boolean = false,
+    /** A save or delete is running. */
+    val isBusy: Boolean = false,
+    val hasFailed: Boolean = false,
+    /** The event was saved or deleted, so the screen can close. */
+    val isFinished: Boolean = false,
+)
+
+@HiltViewModel(assistedFactory = EventFormViewModel.Factory::class)
+class EventFormViewModel @AssistedInject constructor(
+    @Assisted route: EventFormRoute,
+    private val eventRepository: EventRepository,
+    private val clock: Clock,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(EventFormUiState(isEditing = route.eventId != null))
+    val uiState: StateFlow<EventFormUiState> = _uiState.asStateFlow()
+
+    private var existing: Event? = null
+
+    init {
+        if (route.eventId == null) {
+            val now = now()
+            val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
+            _uiState.update { it.copy(form = EventForm(title = title, date = now.toLocalDate(), zone = now.zone)) }
+        } else {
+            launchReportingFailure {
+                val event = eventRepository.getEvent(route.eventId)
+                existing = event
+                // The event is gone, for example deleted from another screen.
+                _uiState.update { it.copy(form = event?.toForm(), isFinished = event == null) }
+            }
+        }
+    }
+
+    fun setForm(form: EventForm) = _uiState.update { it.copy(form = form) }
+
+    fun setType(type: EventType) = updateForm { it.withType(type, today = now().toLocalDate()) }
+
+    fun setDated(isDated: Boolean) = updateForm { it.withDate(if (isDated) now().toLocalDate() else null) }
+
+    fun setAllDay(isAllDay: Boolean) = updateForm {
+        val nextHour = now().toLocalTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        it.withStartTime(if (isAllDay) null else nextHour)
+    }
+
+    fun save() {
+        val form = _uiState.value.form ?: return
+        if (!form.canSave) return
+        finishAfter {
+            eventRepository.saveEvent(form.toEvent(existing, UUID.randomUUID().toString(), clock.instant()))
+        }
+    }
+
+    fun delete() {
+        val event = existing ?: return
+        finishAfter { eventRepository.deleteEvent(event.id) }
+    }
+
+    fun onFailureShown() = _uiState.update { it.copy(hasFailed = false) }
+
+    private fun updateForm(change: (EventForm) -> EventForm) =
+        _uiState.update { state -> state.copy(form = state.form?.let(change)) }
+
+    private fun finishAfter(action: suspend () -> Unit) {
+        // A double tap must not save twice.
+        if (_uiState.value.isBusy || _uiState.value.isFinished) return
+        _uiState.update { it.copy(isBusy = true) }
+        launchReportingFailure {
+            action()
+            _uiState.update { it.copy(isFinished = true) }
+        }
+    }
+
+    private fun launchReportingFailure(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Event form operation failed", e)
+                _uiState.update { it.copy(isBusy = false, hasFailed = true) }
+            }
+        }
+    }
+
+    private fun now(): ZonedDateTime = clock.instant().atZone(ZoneId.systemDefault())
+
+    @AssistedFactory
+    interface Factory {
+        fun create(route: EventFormRoute): EventFormViewModel
+    }
+
+    private companion object {
+        const val TAG = "EventFormViewModel"
+    }
+}

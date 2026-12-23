@@ -1,0 +1,102 @@
+package com.m2redx.whtandroid.presentation.eventform
+
+import com.m2redx.whtandroid.domain.model.EventType
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EventFormTest {
+
+    private val zone = ZoneId.of("Europe/Istanbul")
+    private val tuesday = LocalDate.of(2026, 12, 22)
+    private val form = EventForm(title = "Dişçi", date = tuesday, zone = zone)
+
+    @Test
+    fun `timed event is saved in its zone and reads back the same`() {
+        val timed = form.copy(
+            type = EventType.EVENT,
+            description = "Not",
+            startTime = LocalTime.of(10, 0),
+            endTime = LocalTime.of(11, 30),
+            repeat = Repeat.WEEKLY,
+            weekDays = setOf(DayOfWeek.TUESDAY, DayOfWeek.FRIDAY),
+        )
+
+        val event = timed.save()
+
+        assertEquals(Instant.parse("2026-12-22T07:00:00Z").toEpochMilli(), event.startAt)
+        assertEquals("FREQ=WEEKLY;BYDAY=TU,FR", event.recurrenceRule)
+        assertEquals(timed, event.toForm())
+    }
+
+    @Test
+    fun `all-day and undated events read back the same`() {
+        assertTrue(form.save().isAllDay)
+        assertEquals(form, form.save().toForm())
+
+        val undated = form.withDate(null)
+        assertNull(undated.save().startAt)
+        assertFalse(undated.save().isAllDay)
+        assertEquals(undated, undated.save().toForm())
+    }
+
+    @Test
+    fun `end before start falls on the next day`() {
+        val overnight = form.copy(startTime = LocalTime.of(23, 0), endTime = LocalTime.of(1, 0))
+
+        val end = ZonedDateTime.ofInstant(Instant.ofEpochMilli(overnight.save().endAt!!), zone)
+
+        assertTrue(overnight.endsNextDay)
+        assertEquals(tuesday.plusDays(1).atTime(1, 0), end.toLocalDateTime())
+    }
+
+    @Test
+    fun `moving the start keeps the length`() {
+        val moved = form.copy(startTime = LocalTime.of(10, 0), endTime = LocalTime.of(11, 0))
+            .withStartTime(LocalTime.of(14, 30))
+
+        assertEquals(LocalTime.of(15, 30), moved.endTime)
+        assertNull(moved.withStartTime(null).endTime)
+    }
+
+    @Test
+    fun `weekly repeat starts with the event's day and never loses its last day`() {
+        val weekly = form.withRepeat(Repeat.WEEKLY)
+        assertEquals(setOf(DayOfWeek.TUESDAY), weekly.weekDays)
+
+        assertEquals(weekly, weekly.withWeekDayToggled(DayOfWeek.TUESDAY))
+        assertEquals(setOf(DayOfWeek.WEDNESDAY), weekly.withDate(tuesday.plusDays(1)).weekDays)
+
+        val twoDays = weekly.withWeekDayToggled(DayOfWeek.FRIDAY)
+        assertEquals(twoDays.weekDays, twoDays.withDate(tuesday.plusDays(1)).weekDays)
+    }
+
+    @Test
+    fun `only tasks can stay without a date`() {
+        val undated = form.withDate(null)
+
+        assertNull(undated.withType(EventType.TASK, tuesday).date)
+        assertEquals(tuesday, undated.withType(EventType.EVENT, tuesday).date)
+    }
+
+    @Test
+    fun `editing keeps identity and completion, except when it starts repeating`() {
+        val done = form.save().copy(isCompleted = true)
+        val later = Instant.ofEpochMilli(5_000)
+
+        val renamed = done.toForm().copy(title = " Yeni ").toEvent(done, "unused", later)
+        assertEquals(done.copy(title = "Yeni", updatedAt = 5_000), renamed)
+
+        assertFalse(done.toForm().withRepeat(Repeat.DAILY).toEvent(done, "unused", later).isCompleted)
+    }
+
+    private fun EventForm.save() = toEvent(existing = null, newId = "id", now = Instant.ofEpochMilli(1_000))
+}

@@ -84,15 +84,27 @@ data class BrandColors(
     val glow: Color,
     /** Unfilled part of a progress bar. */
     val track: Color,
+    /** Runs around the circle on the voice screen. Starts and ends with the same colour. */
+    val halo: List<Color>,
     val summaryCard: Color,
     val selectedTab: Color,
     val onSelectedTab: Color,
+)
+
+private val HaloColors = listOf(
+    Color(0xFFFF9DF0),
+    Color(0xFFE9A6FF),
+    Color(0xFF8F5BF0),
+    Color(0xFF4A1FC4),
+    Color(0xFF7D3FF0),
+    Color(0xFFFF9DF0),
 )
 
 internal val LightBrandColors = BrandColors(
     accent = Brush.linearGradient(listOf(Color(0xFFA86CF0), Color(0xFF5A28B8))),
     glow = Color(0x57B278F5),
     track = Color(0xFFD3C1EE),
+    halo = HaloColors,
     summaryCard = Color(0xFFFFFFFF),
     selectedTab = Color(0xFFEBE0FB),
     onSelectedTab = Color(0xFF4D1FA3),
@@ -102,6 +114,7 @@ internal val DarkBrandColors = BrandColors(
     accent = Brush.linearGradient(listOf(Color(0xFFC58BF2), Color(0xFF5B2A9D))),
     glow = Color(0x6B7E48BE),
     track = Color(0xFF443659),
+    halo = HaloColors,
     summaryCard = Color(0xFF221A30),
     selectedTab = Color(0xFFFFFFFF),
     onSelectedTab = Color(0xFF15121B),

@@ -15,6 +15,10 @@ data object CaptureRoute
 @Serializable
 data object SettingsRoute
 
+/** Edits the event with [eventId], or creates one starting from [title]. */
+@Serializable
+data class EventFormRoute(val eventId: String? = null, val title: String = "")
+
 // Tabs inside the main screen.
 @Serializable
 data object TodayTab

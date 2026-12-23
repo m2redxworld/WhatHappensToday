@@ -2,8 +2,10 @@ package com.m2redx.whtandroid.core.di
 
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
+import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.speech.SpeechTranscriber
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -18,4 +20,7 @@ interface RepositoryModule {
 
     @Binds
     fun bindSettingsRepository(repository: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds
+    fun bindSpeechTranscriber(transcriber: AndroidSpeechTranscriber): SpeechTranscriber
 }

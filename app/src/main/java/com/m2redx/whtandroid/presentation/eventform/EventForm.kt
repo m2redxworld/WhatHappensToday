@@ -1,0 +1,114 @@
+package com.m2redx.whtandroid.presentation.eventform
+
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.RecurrenceRule
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+enum class Repeat { NONE, DAILY, WEEKLY }
+
+/**
+ * What the user is filling in. The functions keep the fields consistent with each other.
+ *
+ * @property date null only for tasks without a date.
+ * @property startTime null for all-day events.
+ * @property endTime at or before [startTime] means the event ends the next day.
+ * @property weekDays used when [repeat] is weekly; never empty then.
+ * @property zone all dates and times are in this zone. Existing events keep the one they were planned in.
+ */
+data class EventForm(
+    val title: String,
+    val description: String = "",
+    val type: EventType = EventType.TASK,
+    val date: LocalDate?,
+    val startTime: LocalTime? = null,
+    val endTime: LocalTime? = null,
+    val repeat: Repeat = Repeat.NONE,
+    val weekDays: Set<DayOfWeek> = emptySet(),
+    val zone: ZoneId,
+) {
+    val canSave: Boolean get() = title.isNotBlank()
+
+    val endsNextDay: Boolean get() = startTime != null && endTime != null && endTime <= startTime
+
+    /** Only tasks can go without a date, so other types fall back to [today]. */
+    fun withType(type: EventType, today: LocalDate) =
+        copy(type = type, date = if (type == EventType.TASK) date else date ?: today)
+
+    fun withDate(date: LocalDate?): EventForm = when {
+        date == null -> copy(date = null, startTime = null, endTime = null, repeat = Repeat.NONE, weekDays = emptySet())
+        // A single weekday came from the date, so it moves along; a longer choice was deliberate.
+        weekDays == setOfNotNull(this.date?.dayOfWeek) && repeat == Repeat.WEEKLY ->
+            copy(date = date, weekDays = setOf(date.dayOfWeek))
+        else -> copy(date = date)
+    }
+
+    /** Moves the end along, so the event keeps its length. */
+    fun withStartTime(time: LocalTime?): EventForm {
+        val end = if (time != null && startTime != null) endTime?.plus(Duration.between(startTime, time)) else null
+        return copy(startTime = time, endTime = end)
+    }
+
+    fun withRepeat(repeat: Repeat) = copy(
+        repeat = repeat,
+        weekDays = if (repeat == Repeat.WEEKLY) weekDays.ifEmpty { setOfNotNull(date?.dayOfWeek) } else emptySet(),
+    )
+
+    /** Does nothing when [day] is the only one left. */
+    fun withWeekDayToggled(day: DayOfWeek): EventForm {
+        val days = if (day in weekDays) weekDays - day else weekDays + day
+        return if (days.isEmpty()) this else copy(weekDays = days)
+    }
+
+    /** @param existing the event being edited, or null to create one with [newId]. */
+    fun toEvent(existing: Event?, newId: String, now: Instant): Event {
+        val start = date?.atTime(startTime ?: LocalTime.MIN)?.atZone(zone)
+        val end = endTime?.let { date?.plusDays(if (endsNextDay) 1 else 0)?.atTime(it)?.atZone(zone) }
+        val rule = when (repeat) {
+            Repeat.NONE -> null
+            Repeat.DAILY -> RecurrenceRule.Daily
+            Repeat.WEEKLY -> RecurrenceRule.Weekly(weekDays)
+        }
+        return Event(
+            id = existing?.id ?: newId,
+            title = title.trim(),
+            description = description.trim().ifEmpty { null },
+            type = type,
+            startAt = start?.toInstant()?.toEpochMilli(),
+            endAt = end?.toInstant()?.toEpochMilli(),
+            isAllDay = date != null && startTime == null,
+            timezone = zone.id,
+            recurrenceRule = rule?.toRRule(),
+            reminderMinutesBefore = existing?.reminderMinutesBefore,
+            isCompleted = existing?.isCompleted == true && type.isCompletable && rule == null,
+            createdAt = existing?.createdAt ?: now.toEpochMilli(),
+            updatedAt = now.toEpochMilli(),
+        )
+    }
+}
+
+fun Event.toForm(): EventForm {
+    val zone = ZoneId.of(timezone)
+    val start = startAt?.let { Instant.ofEpochMilli(it).atZone(zone) }
+    val rule = recurrence
+    return EventForm(
+        title = title,
+        description = description.orEmpty(),
+        type = type,
+        date = start?.toLocalDate(),
+        startTime = start?.toLocalTime()?.takeUnless { isAllDay },
+        endTime = endAt?.takeUnless { isAllDay }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() },
+        repeat = when (rule) {
+            null -> Repeat.NONE
+            RecurrenceRule.Daily -> Repeat.DAILY
+            is RecurrenceRule.Weekly -> Repeat.WEEKLY
+        },
+        weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
+        zone = zone,
+    )
+}

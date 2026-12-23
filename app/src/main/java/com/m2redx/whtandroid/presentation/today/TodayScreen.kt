@@ -61,6 +61,7 @@ private const val MAX_PROGRESS_SEGMENTS = 10
 
 @Composable
 fun TodayRoute(
+    onEventClick: (EventItem) -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
@@ -72,6 +73,7 @@ fun TodayRoute(
         uiState = uiState,
         onCompletedChange = viewModel::setCompleted,
         onUpdateFailureShown = viewModel::onUpdateFailureShown,
+        onEventClick = onEventClick,
         onSettingsClick = onSettingsClick,
         snackbarHostState = snackbarHostState,
         bottomPadding = bottomPadding,
@@ -85,12 +87,13 @@ fun TodayScreen(
     uiState: TodayUiState,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
+    onEventClick: (EventItem) -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
 ) {
-    val updateFailedMessage = stringResource(R.string.today_update_failed)
+    val updateFailedMessage = stringResource(R.string.timeline_update_failed)
     LaunchedEffect(uiState.updateFailed) {
         if (uiState.updateFailed) {
             snackbarHostState.showSnackbar(updateFailedMessage)
@@ -117,7 +120,7 @@ fun TodayScreen(
                 item(key = "summary") {
                     DaySummary(uiState = uiState, modifier = contentWidth.padding(bottom = 26.dp))
                 }
-                eventTimeline(uiState.items, uiState.now, onCompletedChange, contentWidth)
+                eventTimeline(uiState.items, uiState.now, onEventClick, onCompletedChange, contentWidth)
             }
             if (uiState.undatedItems.isNotEmpty()) {
                 item(key = "undated-title") {
@@ -130,7 +133,7 @@ fun TodayScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
-                eventTimeline(uiState.undatedItems, now = null, onCompletedChange, contentWidth)
+                eventTimeline(uiState.undatedItems, now = null, onEventClick, onCompletedChange, contentWidth)
             }
         }
     }
@@ -316,6 +319,7 @@ private fun EmptyTodayPreview() {
                 uiState = TodayUiState(isLoading = false, date = LocalDate.of(2026, 12, 22)),
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
+                onEventClick = {},
                 onSettingsClick = {},
                 snackbarHostState = remember { SnackbarHostState() },
             )

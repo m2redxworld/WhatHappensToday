@@ -10,8 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.m2redx.whtandroid.presentation.capture.CaptureScreen
+import androidx.navigation.toRoute
+import com.m2redx.whtandroid.presentation.capture.CaptureRoute
+import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
+import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
@@ -32,12 +35,24 @@ fun WhtApp(modifier: Modifier = Modifier) {
         composable<MainRoute> {
             MainScreen(
                 onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } },
+                onEventClick = { navController.navigate(EventFormRoute(eventId = it.event.id)) { launchSingleTop = true } },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
             )
         }
         composable<CaptureRoute> {
             // Naming the route keeps a double tap from closing the main screen as well.
-            CaptureScreen(onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) })
+            CaptureRoute(
+                onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
+                onConfirm = { navController.navigate(EventFormRoute(title = it)) { launchSingleTop = true } },
+            )
+        }
+        composable<EventFormRoute> { entry ->
+            EventFormRoute(
+                route = entry.toRoute(),
+                onBack = { navController.popBackStack<EventFormRoute>(inclusive = true) },
+                // Also closes the voice screen the text came from.
+                onFinished = { navController.popBackStack<MainRoute>(inclusive = false) },
+            )
         }
         composable<SettingsRoute> {
             SettingsRoute(onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) })

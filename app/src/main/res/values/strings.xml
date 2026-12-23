@@ -5,9 +5,13 @@
     <string name="nav_today">Bugün</string>
     <string name="nav_calendar">Takvim</string>
     <string name="nav_settings">Ayarlar</string>
-    <string name="action_close">Kapat</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_confirm">Onayla</string>
+    <string name="action_ok">Tamam</string>
+    <string name="action_save">Kaydet</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_edit">Düzenle</string>
     <string name="action_back">Geri</string>
-    <string name="screen_in_progress">Bu ekran hazırlanıyor.</string>
 
     <string name="event_type_event">Etkinlik</string>
     <string name="event_type_task">Görev</string>
@@ -17,6 +21,7 @@
     <string name="event_completed_label">%1$s, tamamlandı işareti</string>
 
     <string name="timeline_now">Şimdi</string>
+    <string name="timeline_update_failed">Değişiklik kaydedilemedi. Tekrar dene.</string>
 
     <string name="today_title_start" translatable="false">What Happens</string>
     <string name="today_title_end" translatable="false">Today?</string>
@@ -32,9 +37,53 @@
     <string name="today_undated_title">Tarihi olmayanlar</string>
     <string name="today_empty_title">Bugün için plan yok</string>
     <string name="today_empty_body">Aklına bir şey gelirse mikrofona dokun.</string>
-    <string name="today_update_failed">Değişiklik kaydedilemedi. Tekrar dene.</string>
+
+    <string name="calendar_previous_month">Önceki ay</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_plan_count">%1$d plan</string>
+    <string name="calendar_day_description">%1$s, %2$d plan</string>
+    <string name="calendar_today_description">Bugün, %1$s, %2$d plan</string>
+    <string name="calendar_empty_day">Bu gün için plan yok</string>
+
     <string name="capture_open">Sesle ekle</string>
-    <string name="capture_title">Yeni kayıt</string>
+    <string name="capture_start">Kaydı başlat</string>
+    <string name="capture_stop">Kaydı durdur</string>
+    <string name="capture_status_idle">Hazır</string>
+    <string name="capture_status_starting">Mikrofon açılıyor</string>
+    <string name="capture_status_listening">Dinliyorum · %1$s</string>
+    <string name="capture_status_finishing">Yazıya dökülüyor</string>
+    <string name="capture_placeholder">Aklındakini söyle ya da yaz</string>
+    <string name="capture_edit_hint">Metne dokunup düzeltebilirsin</string>
+    <string name="capture_nothing_heard">Seni duyamadım. Mikrofona dokunup tekrar dene.</string>
+    <string name="capture_no_connection">Ses tanıma için internet gerekiyor. Şimdilik yazarak ekleyebilirsin.</string>
+    <string name="capture_language_unavailable">Bu telefonda Türkçe ses tanıma yüklü değil. Yazarak ekleyebilirsin.</string>
+    <string name="capture_unavailable">Bu telefonda ses tanıma yok. Yazarak ekleyebilirsin.</string>
+    <string name="capture_no_permission">Mikrofon izni kapalı. Yazarak ekleyebilir ya da izni açabilirsin.</string>
+    <string name="capture_open_permissions">Uygulama izinlerini aç</string>
+    <string name="capture_failed">Ses tanıma çalışmadı. Tekrar dene ya da yaz.</string>
+
+    <string name="form_title_new">Yeni kayıt</string>
+    <string name="form_title_edit">Kaydı düzenle</string>
+    <string name="form_field_title">Başlık</string>
+    <string name="form_field_description">Not (isteğe bağlı)</string>
+    <string name="form_section_type">Tür</string>
+    <string name="form_section_time">Zaman</string>
+    <string name="form_section_repeat">Tekrar</string>
+    <string name="form_undated">Tarihi yok</string>
+    <string name="form_date">Tarih</string>
+    <string name="form_start">Başlangıç</string>
+    <string name="form_end">Bitiş</string>
+    <string name="form_end_none">Ekle</string>
+    <string name="form_end_remove">Bitişi kaldır</string>
+    <string name="form_end_next_day">%1$s (ertesi gün)</string>
+    <string name="form_zone_note">Saatler %1$s saat dilimine göre.</string>
+    <string name="form_repeat_none">Yok</string>
+    <string name="form_repeat_daily">Her gün</string>
+    <string name="form_repeat_weekly">Haftalık</string>
+    <string name="form_failed">İşlem tamamlanamadı. Tekrar dene.</string>
+    <string name="form_delete_title">Bu kayıt silinsin mi?</string>
+    <string name="form_delete_body">Bu işlem geri alınamaz.</string>
+    <string name="form_delete_body_repeating">Bütün tekrarları da silinir. Bu işlem geri alınamaz.</string>
 
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_theme_system">Sistem</string>

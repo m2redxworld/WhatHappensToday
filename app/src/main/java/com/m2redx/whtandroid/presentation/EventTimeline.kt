@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,7 @@ private val ColumnGap = 14.dp
 fun LazyListScope.eventTimeline(
     items: List<EventItem>,
     now: LocalTime?,
+    onEventClick: (EventItem) -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     rowModifier: Modifier = Modifier,
 ) {
@@ -72,6 +74,7 @@ fun LazyListScope.eventTimeline(
             // The marker interrupts the line, so it starts again below it.
             isFirst = index == 0 || (now != null && index == startedCount),
             isLast = index == items.lastIndex,
+            onClick = { onEventClick(item) },
             onCompletedChange = { onCompletedChange(item, it) },
             modifier = rowModifier.animateItem(),
         )
@@ -89,6 +92,7 @@ private fun TimelineRow(
     item: EventItem,
     isFirst: Boolean,
     isLast: Boolean,
+    onClick: () -> Unit,
     onCompletedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,6 +120,8 @@ private fun TimelineRow(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onClick)
                 .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -224,7 +230,7 @@ private fun timeColumnWidth() = with(LocalDensity.current) {
 }
 
 @get:StringRes
-private val EventType.label: Int
+internal val EventType.label: Int
     get() = when (this) {
         EventType.EVENT -> R.string.event_type_event
         EventType.TASK -> R.string.event_type_task

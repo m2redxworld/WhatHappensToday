@@ -40,6 +40,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
+import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
 import com.m2redx.whtandroid.presentation.today.TodayRoute
 
 /** From this width on, tabs move to the side so they do not take up scarce height in landscape. */
@@ -49,6 +51,7 @@ private val RailMinWidth = 600.dp
 @Composable
 fun MainScreen(
     onCaptureClick: () -> Unit,
+    onEventClick: (EventItem) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -114,12 +117,19 @@ fun MainScreen(
             ) {
                 composable<TodayTab> {
                     TodayRoute(
+                        onEventClick = onEventClick,
                         onSettingsClick = onSettingsClick,
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
                     )
                 }
-                composable<CalendarTab> { InProgressScreen(title = stringResource(R.string.nav_calendar)) }
+                composable<CalendarTab> {
+                    CalendarRoute(
+                        onEventClick = onEventClick,
+                        snackbarHostState = snackbarHostState,
+                        bottomPadding = bottomPadding,
+                    )
+                }
             }
         }
     }

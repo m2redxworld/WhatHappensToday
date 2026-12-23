@@ -77,6 +77,7 @@ class TodayScreenTest {
                 uiState = state,
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
+                onEventClick = {},
                 onSettingsClick = {},
                 snackbarHostState = SnackbarHostState(),
             )

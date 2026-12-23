@@ -1,0 +1,92 @@
+package com.m2redx.whtandroid.presentation.eventform
+
+import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
+import com.m2redx.whtandroid.testing.FakeEventRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class EventFormViewModelTest {
+
+    private val repository = FakeEventRepository()
+    private val clock = Clock.fixed(Instant.parse("2026-12-22T14:05:00Z"), ZoneOffset.UTC)
+    private val originalZone = TimeZone.getDefault()
+
+    @Before
+    fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("Europe/Istanbul")))
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+        TimeZone.setDefault(originalZone)
+    }
+
+    @Test
+    fun `new event starts from the captured text, capitalised in Turkish`() {
+        val viewModel = viewModel(EventFormRoute(title = "ilaç al"))
+
+        assertEquals("İlaç al", viewModel.uiState.value.form?.title)
+    }
+
+    @Test
+    fun `turning all-day off suggests the next full hour`() {
+        val viewModel = viewModel(EventFormRoute(title = "a"))
+
+        viewModel.setAllDay(false)
+
+        assertEquals(LocalTime.of(18, 0), viewModel.uiState.value.form?.startTime)
+    }
+
+    @Test
+    fun `save, edit and delete`() {
+        viewModel(EventFormRoute(title = "İlk")).run {
+            save()
+            save()
+            assertTrue(uiState.value.isFinished)
+        }
+        val id = repository.events.value.single().id
+
+        viewModel(EventFormRoute(eventId = id)).run {
+            setForm(uiState.value.form!!.copy(title = "İkinci"))
+            save()
+        }
+        assertEquals(listOf(id to "İkinci"), repository.events.value.map { it.id to it.title })
+
+        viewModel(EventFormRoute(eventId = id)).run {
+            delete()
+            assertTrue(uiState.value.isFinished)
+        }
+        assertTrue(repository.events.value.isEmpty())
+    }
+
+    @Test
+    fun `blank title is not saved`() {
+        viewModel(EventFormRoute(title = "  ")).save()
+
+        assertTrue(repository.events.value.isEmpty())
+    }
+
+    @Test
+    fun `closes when the event no longer exists`() {
+        assertTrue(viewModel(EventFormRoute(eventId = "gone")).uiState.value.isFinished)
+    }
+
+    private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, clock)
+}
