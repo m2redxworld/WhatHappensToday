@@ -22,6 +22,40 @@ object ProductSuggestions {
             .toList()
     }
 
+    /** Products named in the title of a list, such as milk and coffee in "Marketten süt ve kahve al", in that order. */
+    fun namedIn(title: String, frequent: List<String>): List<String> {
+        var rest = withoutTurkishLetters(title)
+        return (frequent + CommonProducts)
+            .distinctBy(::productKey)
+            .filter { it.isNotBlank() }
+            // Otherwise "domates" would be found in "domates salçası" too.
+            .sortedByDescending { it.length }
+            .mapNotNull { product ->
+                val match = titlePattern(product).find(rest) ?: return@mapNotNull null
+                rest = rest.replaceRange(match.range, "#".repeat(match.value.length))
+                match.range.first to product
+            }
+            .sortedBy { it.first }
+            .map { it.second }
+    }
+
+    /** The product as a whole word, also as an object or in the plural: "ekmeği", "elmaları". */
+    private fun titlePattern(product: String): Regex {
+        val word = withoutTurkishLetters(product.trim())
+        val stem = Regex.escape(word.dropLast(1)) + when (val last = word.last()) {
+            'k' -> "[kg]"
+            'p' -> "[pb]"
+            't' -> "[td]"
+            else -> Regex.escape(last.toString())
+        }
+        return Regex("""(?<![\p{L}\d])$stem(?:l[ae]r)?(?:[yn]?[iu])?(?![\p{L}\d])""")
+    }
+
+    /** Keeps the length, so positions stay the same. */
+    private fun withoutTurkishLetters(text: String): String = text.lowercase(TurkishLocale)
+        .map { letter -> "ığüşöçâ".indexOf(letter).let { if (it < 0) letter else "igusoca"[it] } }
+        .joinToString("")
+
     /** The most common ones come first, because they are shown before anything is typed. */
     private val CommonProducts = """
         Ekmek, Süt, Yumurta, Peynir, Yoğurt, Domates, Salatalık, Patates, Soğan, Su, Çay, Kahve,

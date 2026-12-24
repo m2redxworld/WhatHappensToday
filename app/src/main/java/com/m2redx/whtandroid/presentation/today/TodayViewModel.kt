@@ -12,6 +12,7 @@ import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.observeDays
+import com.m2redx.whtandroid.presentation.toItem
 import com.m2redx.whtandroid.presentation.toUndatedItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -64,7 +65,20 @@ class TodayViewModel @Inject constructor(
         }
     }
 
-    private val plan = combine(days, undatedItems, ::Pair)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val leftovers = currentTime.minutes
+        .map { it.toLocalDate() to it.zone }
+        .distinctUntilChanged()
+        .flatMapLatest { (today, zone) ->
+            eventRepository.observeOccurrences(today.minusDays(LEFTOVER_DAYS), today.minusDays(1), zone).map { occurrences ->
+                // What repeats has its own turn again.
+                occurrences.filter { it.event.type.isCompletable && !it.isCompleted && it.event.recurrence == null }
+                    .map { it.toItem(zone) }
+                    .sortedByDescending { it.scheduledDate }
+            }
+        }
+
+    private val plan = combine(days, undatedItems, leftovers, ::Triple)
 
     /** Null until the first days have been loaded. */
     val uiState: StateFlow<TodayUiState?> = combine(
@@ -73,13 +87,14 @@ class TodayViewModel @Inject constructor(
         plan,
         updateFailed,
         profileRepository.profile,
-    ) { now, picked, (days, undatedItems), updateFailed, profile ->
+    ) { now, picked, (days, undatedItems, leftovers), updateFailed, profile ->
         TodayUiState(
             today = now.toLocalDate(),
             now = now.toLocalTime(),
             selectedDate = picked ?: now.toLocalDate(),
             days = days,
             undatedItems = undatedItems,
+            leftovers = leftovers,
             updateFailed = updateFailed,
             profile = profile,
         )
@@ -109,5 +124,8 @@ class TodayViewModel @Inject constructor(
     private companion object {
         const val TAG = "TodayViewModel"
         const val DAYS_AROUND = 3L
+
+        /** What was left open longer ago is no longer brought up. */
+        const val LEFTOVER_DAYS = 7L
     }
 }

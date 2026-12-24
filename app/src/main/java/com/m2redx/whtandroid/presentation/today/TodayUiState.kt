@@ -13,6 +13,8 @@ data class TodayUiState(
     val selectedDate: LocalDate = today,
     val days: LoadedDays,
     val undatedItems: List<EventItem> = emptyList(),
+    /** Not done on the days before today, latest first. */
+    val leftovers: List<EventItem> = emptyList(),
     val updateFailed: Boolean = false,
     /** Null while no account is connected. */
     val profile: Profile? = null,

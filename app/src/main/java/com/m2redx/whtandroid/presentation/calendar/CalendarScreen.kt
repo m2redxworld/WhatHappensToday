@@ -40,6 +40,7 @@ import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toMonthName
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.EventTimeline
 import com.m2redx.whtandroid.presentation.LoadedDays
 import com.m2redx.whtandroid.presentation.dateOfPage
@@ -54,6 +55,7 @@ private val MaxContentWidth = 640.dp
 @Composable
 fun CalendarRoute(
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onDateShown: (LocalDate?) -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
@@ -73,6 +75,7 @@ fun CalendarRoute(
             onCompletedChange = viewModel::setCompleted,
             onUpdateFailureShown = viewModel::onUpdateFailureShown,
             onEventClick = onEventClick,
+            menuActions = menuActions,
             snackbarHostState = snackbarHostState,
             bottomPadding = bottomPadding,
             modifier = modifier,
@@ -90,6 +93,7 @@ fun CalendarScreen(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
@@ -133,7 +137,9 @@ fun CalendarScreen(
                     date = date,
                     items = uiState.days[date],
                     now = uiState.now.takeIf { date == uiState.today },
+                    today = uiState.today,
                     onEventClick = onEventClick,
+                    menuActions = menuActions,
                     onCompletedChange = onCompletedChange,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
@@ -148,7 +154,9 @@ private fun DayPlan(
     date: LocalDate,
     items: List<EventItem>?,
     now: LocalTime?,
+    today: LocalDate,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -161,7 +169,7 @@ private fun DayPlan(
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            else -> EventTimeline(items, now, onEventClick, onCompletedChange)
+            else -> EventTimeline(items, now, today, onEventClick, menuActions, onCompletedChange)
         }
     }
 }
@@ -238,6 +246,7 @@ private fun CalendarPreview() {
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                menuActions = EventMenuActions(),
                 snackbarHostState = remember { SnackbarHostState() },
             )
         }

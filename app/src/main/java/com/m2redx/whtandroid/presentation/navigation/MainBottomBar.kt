@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -20,9 +22,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +48,7 @@ fun MainBottomBar(
     currentTab: MainTab,
     onTabClick: (MainTab) -> Unit,
     onCaptureClick: () -> Unit,
+    onTypeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val background = MaterialTheme.colorScheme.background
@@ -79,6 +84,12 @@ fun MainBottomBar(
             }
         }
         CaptureButton(onClick = onCaptureClick, size = CaptureButtonSize, modifier = Modifier.padding(bottom = 8.dp))
+        // Right beside the part of the microphone that sticks out of the bar.
+        Row(modifier = Modifier.padding(bottom = 66.dp)) {
+            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(CaptureButtonSize))
+            Box(modifier = Modifier.weight(1f)) { TypeButton(onClick = onTypeClick) }
+        }
     }
 }
 
@@ -112,6 +123,19 @@ private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
             contentDescription = stringResource(tab.label),
             tint = if (isSelected) colors.onSelectedTab else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** For those who would rather not speak. */
+@Composable
+fun TypeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 36.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(16.dp))
+        Text(text = stringResource(R.string.capture_type), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
     }
 }
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
@@ -245,6 +246,35 @@ class NavigationTest {
     }
 
     @Test
+    fun typingDoesNotNeedTheMicrophone() {
+        press(hasText("Yaz"))
+        waitForText("Örnek: Yarın 18:00’de spor")
+        compose.onNode(hasSetTextAction() and isFocused()).performTextReplacement("yarın 18:00'de Deneme")
+        press(hasContentDescription("Onayla"))
+        waitForText("Yarın, 18:00")
+    }
+
+    @Test
+    fun aLongPressMovesAndDeletes() {
+        val title = "Deneme${System.nanoTime()}"
+        openForm(title)
+        press(hasText("Kaydet"))
+
+        openMenu(title)
+        press(hasText("Yarına al"))
+        waitForText("Taşındı: Yarın, tüm gün")
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isEmpty() }
+        press(hasText("Geri al"))
+
+        openMenu(title)
+        press(hasText("Sil"))
+        waitForText("Kayıt silindi")
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isEmpty() }
+        press(hasText("Geri al"))
+        waitForText(title)
+    }
+
+    @Test
     fun anEventForAnotherDayCanBeShown() {
         val title = "Deneme${System.nanoTime()}"
         openForm("yarin $title")
@@ -269,10 +299,10 @@ class NavigationTest {
         waitForText("Liste boş. Aşağıya yaz ya da önerilerden seç.")
         waitForText(LocalDate.now().toDayText(), substring = true)
         compose.onNode(hasSetTextAction()).performTextReplacement("2 litre süt, ekmek")
-        compose.onNodeWithContentDescription("Listeye ekle").performClick()
-        waitForText("Süt")
+        press(hasContentDescription("Listeye ekle"))
+        waitForText("2 litre")
         compose.onNodeWithText("2 litre").assertIsDisplayed()
-        compose.onNode(hasText("Süt") and isToggleable()).performClick()
+        press(hasText("Süt") and isToggleable())
         waitForText("1 / 2 alındı", substring = true)
         compose.onNodeWithContentDescription("Geri").performClick()
 
@@ -297,7 +327,7 @@ class NavigationTest {
         press(hasText("Egzersiz ekle"))
         compose.onNode(hasSetTextAction()).performTextReplacement("$title curl")
         waitForText("“$title curl” ekle")
-        compose.onNodeWithText("“$title curl” ekle").performClick()
+        press(hasText("“$title curl” ekle"))
 
         waitForText("Set sayısı seç")
         compose.onNodeWithText("Set sayısı seç").performClick()
@@ -346,7 +376,7 @@ class NavigationTest {
         waitForText("Kahvaltılık")
         compose.onNode(hasSetTextAction()).performTextReplacement(name)
         waitForText("“$name” ekle")
-        compose.onNodeWithText("“$name” ekle").performClick()
+        press(hasText("“$name” ekle"))
         waitForText("1 porsiyon")
         compose.onNodeWithContentDescription("Artır").performClick()
         compose.onNode(hasSetTextAction() and hasText("1 porsiyonun kalorisi (kcal)")).performTextReplacement("250")
@@ -430,6 +460,12 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(sentence)
         press(hasContentDescription("Onayla"))
         waitForText("Yeni kayıt")
+    }
+
+    private fun openMenu(title: String) {
+        waitFor("Bugün")
+        scrollTo(hasText(title))
+        compose.onNode(hasText(title) and hasClickAction()).performSemanticsAction(SemanticsActions.OnLongClick)
     }
 
     private fun setField(set: String, label: String) =

@@ -4,13 +4,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import java.time.LocalDate
 import java.time.LocalTime
 
 private val NodeWidth = 12.dp
@@ -63,7 +65,9 @@ private val ColumnGap = 14.dp
 fun LazyListScope.eventTimeline(
     items: List<EventItem>,
     now: LocalTime?,
+    today: LocalDate,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     rowModifier: Modifier = Modifier,
 ) {
@@ -76,6 +80,8 @@ fun LazyListScope.eventTimeline(
             // The marker interrupts the line, so it starts again below it.
             isFirst = index == 0 || (now != null && index == startedCount),
             isLast = index == items.lastIndex,
+            today = today,
+            menuActions = menuActions,
             onClick = { onEventClick(item) },
             onCompletedChange = { onCompletedChange(item, it) },
             modifier = rowModifier.animateItem(),
@@ -94,7 +100,9 @@ fun LazyListScope.eventTimeline(
 fun EventTimeline(
     items: List<EventItem>,
     now: LocalTime?,
+    today: LocalDate,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,6 +115,8 @@ fun EventTimeline(
                     item = item,
                     isFirst = index == 0 || (now != null && index == startedCount),
                     isLast = index == items.lastIndex,
+                    today = today,
+                    menuActions = menuActions,
                     onClick = { onEventClick(item) },
                     onCompletedChange = { onCompletedChange(item, it) },
                 )
@@ -125,6 +135,8 @@ private fun TimelineRow(
     item: EventItem,
     isFirst: Boolean,
     isLast: Boolean,
+    today: LocalDate,
+    menuActions: EventMenuActions,
     onClick: () -> Unit,
     onCompletedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -150,44 +162,48 @@ private fun TimelineRow(
             textAlign = TextAlign.End,
         )
         TimelineNode(isCompleted = item.isCompleted, isFirst = isFirst, isLast = isLast)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(
-                    onClickLabel = stringResource(
-                        when {
-                            item.meeting != null -> R.string.meeting_open
-                            event.category == EventCategory.SHOPPING -> R.string.shopping_open
-                            event.category == EventCategory.WORKOUT -> R.string.workout_open
-                            else -> R.string.action_edit
-                        },
-                    ),
-                    onClick = onClick,
+        EventMenuBox(item, today, menuActions, Modifier.weight(1f)) { openMenu ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .combinedClickable(
+                        onClickLabel = stringResource(
+                            when {
+                                item.meeting != null -> R.string.meeting_open
+                                event.category == EventCategory.SHOPPING -> R.string.shopping_open
+                                event.category == EventCategory.WORKOUT -> R.string.workout_open
+                                else -> R.string.action_edit
+                            },
+                        ),
+                        onLongClickLabel = openMenu?.let { stringResource(R.string.event_menu) },
+                        onLongClick = openMenu,
+                        onClick = onClick,
+                    )
+                    .padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (item.isCompleted) mutedColor else MaterialTheme.colorScheme.onBackground,
+                    textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                .padding(bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = event.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (item.isCompleted) mutedColor else MaterialTheme.colorScheme.onBackground,
-                textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = listOfNotNull(
-                    stringResource(event.type.label),
-                    item.meeting?.let { stringResource(R.string.meeting_source) },
-                    categoryText(item),
-                    event.description,
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = mutedColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+                Text(
+                    text = listOfNotNull(
+                        stringResource(event.type.label),
+                        item.meeting?.let { stringResource(R.string.meeting_source) },
+                        categoryText(item),
+                        event.description,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = mutedColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (event.type.isCompletable) {
             CompletionToggle(title = event.title, isCompleted = item.isCompleted, onChange = onCompletedChange)
@@ -230,7 +246,7 @@ private fun TimelineNode(isCompleted: Boolean, isFirst: Boolean, isLast: Boolean
 }
 
 @Composable
-private fun CompletionToggle(title: String, isCompleted: Boolean, onChange: (Boolean) -> Unit) {
+internal fun CompletionToggle(title: String, isCompleted: Boolean, onChange: (Boolean) -> Unit) {
     val label = stringResource(R.string.event_completed_label, title)
     Box(
         modifier = Modifier

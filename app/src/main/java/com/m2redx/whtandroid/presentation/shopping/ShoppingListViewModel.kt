@@ -71,12 +71,13 @@ class ShoppingListViewModel @AssistedInject constructor(
     ) { event, (items, leftovers), frequent, input, hasFailed ->
         val names = items.map { it.name }
         val keys = names.map(::productKey).toSet()
+        val named = ProductSuggestions.namedIn(event?.title.orEmpty(), frequent)
         ShoppingListUiState(
             title = event?.title.orEmpty(),
             date = day.date ?: event?.firstDate,
             items = items,
             leftovers = leftovers.filter { productKey(it.name) !in keys },
-            suggestions = ProductSuggestions.suggest(ShoppingEntry.parseLast(input).name, frequent, onList = names),
+            suggestions = ProductSuggestions.suggest(ShoppingEntry.parseLast(input).name, named + frequent, onList = names),
             hasFailed = hasFailed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

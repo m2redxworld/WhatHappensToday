@@ -44,6 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
 import com.m2redx.whtandroid.presentation.food.FoodRoute
 import com.m2redx.whtandroid.presentation.health.HealthRoute
@@ -57,14 +58,15 @@ private val RailMinWidth = 600.dp
  * The tabs and the microphone button.
  *
  * @param requestedDate a day to open on the first tab.
- * @param onCaptureClick gets the day on screen, or null for today.
+ * @param onCaptureClick gets the day on screen, or null for today, and whether to type instead of speak.
  */
 @Composable
 fun MainScreen(
     requestedDate: LocalDate?,
     onRequestedDateShown: () -> Unit,
-    onCaptureClick: (LocalDate?) -> Unit,
+    onCaptureClick: (LocalDate?, isTyping: Boolean) -> Unit,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onAddWorkoutClick: (LocalDate) -> Unit,
     onAddFoodClick: (LocalDate, Meal) -> Unit,
     onWeekClick: () -> Unit,
@@ -89,7 +91,8 @@ fun MainScreen(
                 MainBottomBar(
                     currentTab = currentTab,
                     onTabClick = navController::openTab,
-                    onCaptureClick = { onCaptureClick(shownDate) },
+                    onCaptureClick = { onCaptureClick(shownDate, false) },
+                    onTypeClick = { onCaptureClick(shownDate, true) },
                 )
             }
         },
@@ -114,7 +117,10 @@ fun MainScreen(
                 NavigationRail(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     containerColor = Color.Transparent,
-                    header = { CaptureButton(onClick = { onCaptureClick(shownDate) }, size = 64.dp) },
+                    header = {
+                        CaptureButton(onClick = { onCaptureClick(shownDate, false) }, size = 64.dp)
+                        TypeButton(onClick = { onCaptureClick(shownDate, true) }, modifier = Modifier.padding(top = 4.dp))
+                    },
                 ) {
                     MainTab.entries.forEach { tab ->
                         NavigationRailItem(
@@ -140,6 +146,7 @@ fun MainScreen(
                         requestedDate = requestedDate,
                         onRequestedDateShown = onRequestedDateShown,
                         onEventClick = onEventClick,
+                        menuActions = menuActions,
                         onWeekClick = onWeekClick,
                         onSuggestionsClick = onSuggestionsClick,
                         onProfileClick = onProfileClick,
@@ -152,6 +159,7 @@ fun MainScreen(
                 composable<CalendarTab> {
                     CalendarRoute(
                         onEventClick = onEventClick,
+                        menuActions = menuActions,
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,

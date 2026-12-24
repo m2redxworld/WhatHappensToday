@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
@@ -22,7 +23,7 @@ fun NoticeHost(notice: Notice?, onAction: (Notice) -> Unit, onDismiss: (Notice) 
     val hostState = remember { SnackbarHostState() }
     val message = notice?.let { messageOf(it) }
     val action = when (notice) {
-        is Notice.Deleted -> stringResource(R.string.notice_undo)
+        is Notice.Undoable -> stringResource(R.string.notice_undo)
         is Notice.Saved if notice.canShow -> stringResource(R.string.notice_show)
         else -> null
     }
@@ -39,13 +40,16 @@ fun NoticeHost(notice: Notice?, onAction: (Notice) -> Unit, onDismiss: (Notice) 
         hostState = hostState,
         modifier = modifier
             .safeDrawingPadding()
-            .padding(bottom = 96.dp),
+            .padding(bottom = 124.dp),
     )
 }
 
 @Composable
 private fun messageOf(notice: Notice): String = when (notice) {
     is Notice.Deleted -> stringResource(R.string.notice_deleted)
+    is Notice.Moved -> notice.events.singleOrNull()?.let {
+        stringResource(R.string.notice_moved, scheduleText(it.toForm()))
+    } ?: pluralStringResource(R.plurals.notice_moved_count, notice.events.size, notice.events.size)
     Notice.Failed -> stringResource(R.string.form_failed)
     is Notice.Saved -> when {
         notice.event.startAt == null ->

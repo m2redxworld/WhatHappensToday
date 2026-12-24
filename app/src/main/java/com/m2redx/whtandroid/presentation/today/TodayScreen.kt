@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalButton
@@ -58,6 +59,7 @@ import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.LoadedDays
 import com.m2redx.whtandroid.presentation.ProfilePicture
 import com.m2redx.whtandroid.presentation.dateOfPage
@@ -83,6 +85,7 @@ fun TodayRoute(
     requestedDate: LocalDate?,
     onRequestedDateShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -110,6 +113,7 @@ fun TodayRoute(
             onCompletedChange = viewModel::setCompleted,
             onUpdateFailureShown = viewModel::onUpdateFailureShown,
             onEventClick = onEventClick,
+            menuActions = menuActions,
             onWeekClick = onWeekClick,
             onSuggestionsClick = onSuggestionsClick,
             onProfileClick = onProfileClick,
@@ -129,6 +133,7 @@ fun TodayScreen(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -156,6 +161,7 @@ fun TodayScreen(
             onTodayClick = { onDateChange(uiState.today) },
             onCompletedChange = onCompletedChange,
             onEventClick = onEventClick,
+            menuActions = menuActions,
             onWeekClick = onWeekClick,
             onSuggestionsClick = onSuggestionsClick,
             onProfileClick = onProfileClick,
@@ -172,6 +178,7 @@ private fun DayPage(
     onTodayClick: () -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onEventClick: (EventItem) -> Unit,
+    menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -184,6 +191,21 @@ private fun DayPage(
         .widthIn(max = MaxContentWidth)
         .fillMaxWidth()
         .padding(horizontal = 20.dp)
+
+    fun LazyListScope.leftovers() {
+        if (!isToday || uiState.leftovers.isEmpty()) return
+        item(key = "leftovers") {
+            Leftovers(
+                items = uiState.leftovers,
+                today = uiState.today,
+                onEventClick = onEventClick,
+                onCompletedChange = onCompletedChange,
+                menuActions = menuActions,
+                modifier = contentWidth.padding(bottom = 22.dp),
+            )
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding + 24.dp),
@@ -196,6 +218,7 @@ private fun DayPage(
             if (items.isEmpty()) {
                 item(key = "empty") { EmptyDay(isToday, contentWidth) }
                 if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth) }
+                leftovers()
             } else {
                 item(key = "summary") {
                     DaySummary(
@@ -206,7 +229,16 @@ private fun DayPage(
                     )
                 }
                 if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth.padding(bottom = 8.dp)) }
-                eventTimeline(items, uiState.now.takeIf { isToday }, onEventClick, onCompletedChange, contentWidth)
+                leftovers()
+                eventTimeline(
+                    items = items,
+                    now = uiState.now.takeIf { isToday },
+                    today = uiState.today,
+                    onEventClick = onEventClick,
+                    menuActions = menuActions,
+                    onCompletedChange = onCompletedChange,
+                    rowModifier = contentWidth,
+                )
             }
         }
         if (isToday && uiState.undatedItems.isNotEmpty()) {
@@ -220,7 +252,15 @@ private fun DayPage(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             }
-            eventTimeline(uiState.undatedItems, now = null, onEventClick, onCompletedChange, contentWidth)
+            eventTimeline(
+                items = uiState.undatedItems,
+                now = null,
+                today = uiState.today,
+                onEventClick = onEventClick,
+                menuActions = menuActions,
+                onCompletedChange = onCompletedChange,
+                rowModifier = contentWidth,
+            )
         }
     }
 }
@@ -444,6 +484,7 @@ private fun EmptyTodayPreview() {
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                menuActions = EventMenuActions(),
                 onWeekClick = {},
                 onSuggestionsClick = {},
                 onProfileClick = {},

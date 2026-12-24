@@ -132,6 +132,25 @@ class TodayViewModelTest {
         assertNull(state.nextItemOn(today.minusDays(1)))
     }
 
+    @Test
+    fun `open one-off events of the last week are left over, latest first`() = runTest {
+        val yesterday = today.minusDays(1).atTime(9, 0)
+        repository.events.value = listOf(
+            event("older", yesterday.minusDays(2)),
+            event("yesterday", yesterday),
+            event("done", yesterday).copy(isCompleted = true),
+            event("meeting", yesterday).copy(type = EventType.EVENT),
+            event("daily", yesterday).copy(recurrenceRule = "FREQ=DAILY"),
+            event("long ago", yesterday.minusDays(7)),
+            event("today", today.atTime(9, 0)),
+        )
+        observeState()
+        assertEquals(listOf("yesterday", "older"), state.leftovers.map { it.event.id })
+
+        viewModel.setCompleted(state.leftovers.first(), isCompleted = true)
+        assertEquals(listOf("older"), state.leftovers.map { it.event.id })
+    }
+
     private fun TestScope.observeState() {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }

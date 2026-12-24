@@ -179,7 +179,7 @@ class EventFormViewModelTest {
         val viewModel = viewModel(EventFormRoute(eventId = event.id)).apply { delete() }
         assertTrue(repository.events.value.isEmpty())
 
-        val notices = NoticeViewModel()
+        val notices = NoticeViewModel(repository, clock)
         val notice = Notice.Deleted((viewModel.uiState.value.outcome as EventFormOutcome.Deleted).undo)
         notices.show(notice)
         notices.undo(notice)

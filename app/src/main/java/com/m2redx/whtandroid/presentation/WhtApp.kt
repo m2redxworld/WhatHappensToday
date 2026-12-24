@@ -75,8 +75,8 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
                 MainScreen(
                     requestedDate = requestedDate,
                     onRequestedDateShown = { requestedDate = null },
-                    onCaptureClick = { date ->
-                        navController.navigate(CaptureRoute(date?.toEpochDay())) { launchSingleTop = true }
+                    onCaptureClick = { date, isTyping ->
+                        navController.navigate(CaptureRoute(date?.toEpochDay(), isTyping)) { launchSingleTop = true }
                     },
                     onEventClick = { item ->
                         if (item.meeting != null) {
@@ -86,6 +86,11 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
                             navController.navigate(route) { launchSingleTop = true }
                         }
                     },
+                    menuActions = EventMenuActions(
+                        onEdit = { navController.navigate(EventFormRoute(eventId = it.event.id)) { launchSingleTop = true } },
+                        onMove = { items, date -> noticeViewModel.move(items.map { it.event }, date) },
+                        onDelete = { noticeViewModel.delete(it.event) },
+                    ),
                     onAddWorkoutClick = { date ->
                         navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
                             launchSingleTop = true
@@ -101,9 +106,10 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
                 )
             }
             composable<CaptureRoute> { entry ->
-                val epochDay = entry.toRoute<CaptureRoute>().epochDay
+                val (epochDay, isTyping) = entry.toRoute<CaptureRoute>()
                 // Naming the route keeps a double tap from closing the main screen as well.
                 CaptureRoute(
+                    isTyping = isTyping,
                     onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
                     onConfirm = {
                         navController.navigate(EventFormRoute(title = it, epochDay = epochDay, isSpoken = true)) { launchSingleTop = true }
@@ -209,7 +215,7 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
             notice = notice,
             onAction = {
                 when (it) {
-                    is Notice.Deleted -> noticeViewModel.undo(it)
+                    is Notice.Undoable -> noticeViewModel.undo(it)
                     is Notice.Saved -> {
                         noticeViewModel.dismiss(it)
                         requestedDate = it.event.firstDate

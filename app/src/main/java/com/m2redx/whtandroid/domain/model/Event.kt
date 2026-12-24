@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.domain.model
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * A planned item as the user saved it. What appears on a given day is an [EventOccurrence].
@@ -48,6 +49,19 @@ data class Event(
             // A weekly event can start on a day that is not one of its weekdays.
             return generateSequence(start) { it.plusDays(1) }.take(7).firstOrNull(rule::matches)
         }
+
+    /**
+     * The same one-off event on another day, at the same local time. Without a date it becomes an all-day one.
+     */
+    fun movedTo(date: LocalDate): Event {
+        require(recurrence == null) { "A repeating event has no single day to move" }
+        val zone = ZoneId.of(timezone)
+        val from = firstDate
+            ?: return copy(startAt = date.atStartOfDay(zone).toInstant().toEpochMilli(), endAt = null, isAllDay = true)
+        val days = ChronoUnit.DAYS.between(from, date)
+        fun Long.moved() = Instant.ofEpochMilli(this).atZone(zone).plusDays(days).toInstant().toEpochMilli()
+        return copy(startAt = startAt?.moved(), endAt = endAt?.moved())
+    }
 
     /** An event of type reminder exists to remind, so it does that at its start unless told otherwise. */
     val effectiveReminderMinutes: Int?

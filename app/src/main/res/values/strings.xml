@@ -47,7 +47,7 @@
     <string name="today_summary_progress">%1$d / %2$d tamamlandı</string>
     <string name="today_undated_title">Tarihi olmayanlar</string>
     <string name="today_empty_title">Bugün için plan yok</string>
-    <string name="today_empty_body">Aklına bir şey gelirse mikrofona dokun.</string>
+    <string name="today_empty_body">Aklına bir şey gelirse söyle ya da yaz.</string>
 
     <string name="calendar_previous_month">Önceki ay</string>
     <string name="calendar_next_month">Sonraki ay</string>
@@ -57,6 +57,8 @@
     <string name="calendar_empty_day">Bu gün için plan yok</string>
 
     <string name="capture_open">Sesle ekle</string>
+    <string name="capture_type">Yaz</string>
+    <string name="capture_type_example">Örnek: Yarın 18:00’de spor</string>
     <string name="capture_start">Kaydı başlat</string>
     <string name="capture_stop">Kaydı durdur</string>
     <string name="capture_status_idle">Hazır</string>
@@ -92,6 +94,20 @@
     <string name="notice_saved">Kaydedildi: %1$s</string>
     <string name="notice_saved_undated">Kaydedildi</string>
     <string name="notice_show">Göster</string>
+    <string name="notice_moved">Taşındı: %1$s</string>
+    <plurals name="notice_moved_count">
+        <item quantity="one">%1$d plan bugüne taşındı</item>
+        <item quantity="other">%1$d plan bugüne taşındı</item>
+    </plurals>
+    <string name="event_menu">Seçenekler</string>
+    <string name="event_move_today">Bugüne al</string>
+    <string name="event_move_tomorrow">Yarına al</string>
+    <string name="leftovers_yesterday">Dünden kalanlar</string>
+    <string name="leftovers_earlier">Önceki günlerden kalanlar</string>
+    <string name="leftovers_move_label">%1$s, bugüne al</string>
+    <string name="leftovers_move_all">Hepsini bugüne al</string>
+    <string name="leftovers_more">%1$d tane daha</string>
+    <string name="leftovers_less">Daha az göster</string>
     <string name="notice_deleted">Kayıt silindi</string>
     <string name="notice_undo">Geri al</string>
     <string name="form_section_type">Tür</string>

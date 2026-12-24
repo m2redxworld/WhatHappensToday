@@ -14,9 +14,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MainRoute
 
-/** @property epochDay the day new events are for, or null for today. */
+/**
+ * @property epochDay the day new events are for, or null for today.
+ * @property isTyping opens with the keyboard instead of the microphone.
+ */
 @Serializable
-data class CaptureRoute(val epochDay: Long? = null)
+data class CaptureRoute(val epochDay: Long? = null, val isTyping: Boolean = false)
 
 @Serializable
 data object SettingsRoute

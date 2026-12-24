@@ -24,6 +24,7 @@ import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.LoadedDays
 import java.time.LocalDate
 import java.time.LocalTime
@@ -122,6 +123,7 @@ class TodayScreenTest {
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                menuActions = EventMenuActions(),
                 onWeekClick = {},
                 onSuggestionsClick = {},
                 onProfileClick = {},

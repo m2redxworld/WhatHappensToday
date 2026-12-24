@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -40,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +51,8 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -81,9 +86,13 @@ import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.domain.speech.SpeechFailure
 import com.m2redx.whtandroid.presentation.openAppSettings
 
-/** @param onConfirm receives the text to create an event from. */
+/**
+ * @param isTyping whether to open with the keyboard instead of the microphone.
+ * @param onConfirm receives the text to create an event from.
+ */
 @Composable
 fun CaptureRoute(
+    isTyping: Boolean,
     onClose: () -> Unit,
     onConfirm: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -102,13 +111,14 @@ fun CaptureRoute(
         }
     }
 
-    // The user opened this screen with the microphone button, so listen right away, but only once:
-    // not after a rotation or when coming back from the form.
+    // The user already chose between speaking and typing, so begin right away, but only once: not after a rotation or
+    // when coming back from the form.
+    val textFocus = remember { FocusRequester() }
     var hasStarted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!hasStarted) {
             hasStarted = true
-            start()
+            if (isTyping) textFocus.requestFocus() else start()
         }
     }
     val activity = LocalActivity.current
@@ -119,6 +129,8 @@ fun CaptureRoute(
 
     CaptureScreen(
         uiState = uiState,
+        isTyping = isTyping,
+        textFocus = textFocus,
         onTextChange = viewModel::setText,
         onTextFocus = viewModel::cancelListening,
         onStart = start,
@@ -140,6 +152,8 @@ private fun Context.canRecordAudio() =
 @Composable
 fun CaptureScreen(
     uiState: CaptureUiState,
+    isTyping: Boolean,
+    textFocus: FocusRequester,
     onTextChange: (String) -> Unit,
     onTextFocus: () -> Unit,
     onStart: () -> Unit,
@@ -182,18 +196,30 @@ fun CaptureScreen(
                 .padding(horizontal = 28.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // Nothing has to do with a voice until the microphone is used after all.
+            var hasUsedVoice by rememberSaveable { mutableStateOf(!isTyping) }
+            if (uiState.phase != CapturePhase.IDLE || uiState.failure != null) hasUsedVoice = true
             Text(
-                text = statusText(uiState),
+                text = if (hasUsedVoice) statusText(uiState) else stringResource(R.string.capture_type_example),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            VoiceHalo(
-                isActive = uiState.phase == CapturePhase.LISTENING,
-                level = uiState.level,
-                size = if (isShort) 88.dp else 208.dp,
-                modifier = Modifier.padding(vertical = if (isShort) 20.dp else 56.dp),
+            if (hasUsedVoice) {
+                VoiceHalo(
+                    isActive = uiState.phase == CapturePhase.LISTENING,
+                    level = uiState.level,
+                    size = if (isShort) 88.dp else 208.dp,
+                    modifier = Modifier.padding(vertical = if (isShort) 20.dp else 56.dp),
+                )
+            } else {
+                Spacer(modifier = Modifier.height(if (isShort) 20.dp else 56.dp))
+            }
+            TranscriptField(
+                text = uiState.text,
+                onTextChange = onTextChange,
+                onFocus = onTextFocus,
+                modifier = Modifier.focusRequester(textFocus),
             )
-            TranscriptField(text = uiState.text, onTextChange = onTextChange, onFocus = onTextFocus)
             Hint(uiState = uiState, onOpenPermissions = onOpenPermissions)
             if (areControlsInline) controls()
         }
@@ -251,7 +277,12 @@ private fun VoiceHalo(isActive: Boolean, level: Float, size: Dp, modifier: Modif
 }
 
 @Composable
-private fun TranscriptField(text: String, onTextChange: (String) -> Unit, onFocus: () -> Unit) {
+private fun TranscriptField(
+    text: String,
+    onTextChange: (String) -> Unit,
+    onFocus: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val placeholder = stringResource(R.string.capture_placeholder)
     val style = MaterialTheme.typography.headlineSmall.copy(
         color = MaterialTheme.colorScheme.onBackground,
@@ -260,7 +291,7 @@ private fun TranscriptField(text: String, onTextChange: (String) -> Unit, onFocu
     BasicTextField(
         value = text,
         onValueChange = onTextChange,
-        modifier = Modifier
+        modifier = modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
             .onFocusChanged { if (it.isFocused) onFocus() }
@@ -386,6 +417,8 @@ private fun CapturePreview() {
     WhtTheme {
         CaptureScreen(
             uiState = CaptureUiState(CapturePhase.LISTENING, "Yarın saat 10’da dişçi randevum var", 7, 0.5f),
+            isTyping = false,
+            textFocus = remember { FocusRequester() },
             onTextChange = {},
             onTextFocus = {},
             onStart = {},
