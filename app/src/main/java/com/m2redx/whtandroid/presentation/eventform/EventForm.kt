@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import com.m2redx.whtandroid.domain.reminder.AllDayReminderTime
+import com.m2redx.whtandroid.domain.speech.SpokenPlan
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -178,6 +179,23 @@ fun EventForm.withScheduleFor(care: PetCare): EventForm {
     }
     val type = if (repeat == Repeat.NONE) EventType.EVENT else EventType.ROUTINE
     return copy(type = type).withStartTime(time).withRepeat(repeat)
+}
+
+/** Fills in what was understood; the rest stays as it is. */
+fun EventForm.withSchedule(spoken: SpokenPlan): EventForm {
+    val rule = spoken.recurrence
+    return copy(
+        type = if (rule == null) type else EventType.ROUTINE,
+        date = spoken.date ?: date,
+        startTime = spoken.start,
+        endTime = spoken.end,
+        repeat = when (rule) {
+            null -> Repeat.NONE
+            RecurrenceRule.Daily -> Repeat.DAILY
+            is RecurrenceRule.Weekly -> Repeat.WEEKLY
+        },
+        weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
+    )
 }
 
 /** Recognises the subject by the title. Only a suggestion: the user sees it in the form and can change it. */

@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -57,6 +58,20 @@ class EventFormViewModelTest {
 
         assertEquals(friday, viewModel(EventFormRoute(title = "a", epochDay = friday.toEpochDay())).uiState.value.form?.date)
         assertEquals(LocalDate.of(2026, 12, 22), viewModel(EventFormRoute(title = "a")).uiState.value.form?.date)
+    }
+
+    @Test
+    fun `day, time and repetition are taken from what was said`() {
+        val once = viewModel(EventFormRoute(title = "yarın 18:00'de spor", isSpoken = true)).uiState.value.form!!
+        assertEquals("Spor", once.title)
+        assertEquals(LocalDate.of(2026, 12, 23) to LocalTime.of(18, 0), once.date to once.startTime)
+        assertEquals(EventCategory.WORKOUT, once.category)
+
+        val weekly = viewModel(EventFormRoute(title = "her salı 9'da rapor", isSpoken = true)).uiState.value.form!!
+        assertEquals(Repeat.WEEKLY to setOf(DayOfWeek.TUESDAY), weekly.repeat to weekly.weekDays)
+
+        // A title from elsewhere is not a sentence.
+        assertEquals("Yarın spor", viewModel(EventFormRoute(title = "yarın spor")).uiState.value.form?.title)
     }
 
     @Test

@@ -89,7 +89,7 @@ fun WhtApp(modifier: Modifier = Modifier) {
             CaptureRoute(
                 onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
                 onConfirm = {
-                    navController.navigate(EventFormRoute(title = it, epochDay = epochDay)) { launchSingleTop = true }
+                    navController.navigate(EventFormRoute(title = it, epochDay = epochDay, isSpoken = true)) { launchSingleTop = true }
                 },
             )
         }

@@ -426,11 +426,11 @@
     <string name="intro_again">Tanıtımı izle</string>
     <string name="intro_day_title">Günün tek yolda</string>
     <string name="intro_day_body">Planların, sporun, yemeğin ve alışverişin aynı yerde.</string>
-    <string name="intro_voice_title">Söyle, yazıya dökülsün</string>
-    <string name="intro_voice_body">Mikrofona dokun ve aklındakini söyle. Gününü ve saatini seçip planına ekle.</string>
-    <string name="intro_voice_sentence">“Diş hekimini ara”</string>
-    <string name="intro_voice_plan">Diş hekimini ara</string>
-    <string name="intro_voice_plan_body">Gününü ve saatini seç</string>
+    <string name="intro_voice_title">Söyle, planına eklensin</string>
+    <string name="intro_voice_body">Mikrofona dokun, ne yapacağını ve zamanını söyle. Kaydetmeden önce kontrol edersin.</string>
+    <string name="intro_voice_sentence">“Yarın 18:00\'de spor”</string>
+    <string name="intro_voice_plan">Spor</string>
+    <string name="intro_voice_plan_body">Yarın, 18:00</string>
     <string name="intro_health_title">Emeğini gör</string>
     <string name="intro_health_body">Setlerini, adımlarını ve yediklerini takip et. Haftan grafiklerde.</string>
     <string name="intro_reminders_title">Zamanı gelince çalar</string>

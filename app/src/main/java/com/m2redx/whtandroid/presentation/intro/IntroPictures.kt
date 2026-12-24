@@ -103,7 +103,7 @@ internal fun DayPicture(progress: () -> Float) {
     }
 }
 
-/** A sentence is spoken and becomes the title of a plan. */
+/** A sentence is spoken and becomes a plan. */
 @Composable
 internal fun VoicePicture(progress: () -> Float) {
     val sentence = stringResource(R.string.intro_voice_sentence)
@@ -148,8 +148,8 @@ internal fun VoicePicture(progress: () -> Float) {
             textAlign = TextAlign.Center,
         )
         PlanCard(
-            icon = R.drawable.ic_event,
-            color = Amber,
+            icon = R.drawable.ic_health,
+            color = Pink,
             title = stringResource(R.string.intro_voice_plan),
             body = stringResource(R.string.intro_voice_plan_body),
             modifier = Modifier.appear(progress, 0.68f, 0.9f),

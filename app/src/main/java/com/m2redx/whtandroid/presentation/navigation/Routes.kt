@@ -45,6 +45,7 @@ data class PetRoute(val petId: String)
  * @property epochDay the day to suggest for a new event, or null for today.
  * @property petId set when it was opened from a pet, and goes back there.
  * @property care name of the [PetCare][com.m2redx.whtandroid.domain.model.PetCare] to suggest a schedule for.
+ * @property isSpoken whether [title] is a sentence that may also say when.
  */
 @Serializable
 data class EventFormRoute(
@@ -53,6 +54,7 @@ data class EventFormRoute(
     val epochDay: Long? = null,
     val petId: String? = null,
     val care: String? = null,
+    val isSpoken: Boolean = false,
 )
 
 /** @property epochDay the day of a recurring event; null for one-off events. See [EventDay]. */

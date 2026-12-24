@@ -10,6 +10,8 @@ import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.speech.SpokenPlan
+import com.m2redx.whtandroid.domain.speech.readSpokenPlan
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -59,7 +61,12 @@ class EventFormViewModel @AssistedInject constructor(
     init {
         if (route.eventId == null) {
             val now = now()
-            val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
+            val spoken = if (route.isSpoken) {
+                readSpokenPlan(route.title, now.toLocalDateTime(), suggestedDay)
+            } else {
+                SpokenPlan(route.title.trim())
+            }
+            val title = spoken.title.replaceFirstChar { it.titlecase(TurkishLocale) }
             val form = EventForm(
                 title = title,
                 category = if (route.petId == null) suggestCategory(title) else EventCategory.GENERAL,
@@ -68,7 +75,7 @@ class EventFormViewModel @AssistedInject constructor(
                 zone = now.zone,
             )
             val care = route.care?.let(PetCare::valueOf)
-            _uiState.update { it.copy(form = if (care == null) form else form.withScheduleFor(care)) }
+            _uiState.update { it.copy(form = if (care == null) form.withSchedule(spoken) else form.withScheduleFor(care)) }
             launchReportingFailure {
                 val settings = settingsRepository.reminders.first()
                 updateForm {
