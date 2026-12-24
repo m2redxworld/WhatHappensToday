@@ -26,6 +26,7 @@
     <string name="today_title_start" translatable="false">What Happens</string>
     <string name="today_title_end" translatable="false">Today?</string>
     <string name="today_greeting">Merhaba</string>
+    <string name="today_greeting_name">Merhaba, %1$s</string>
     <string name="today_summary_next">Sırada, %1$s</string>
     <string name="today_in_minutes">%1$d dk sonra</string>
     <string name="today_in_hours">%1$d sa sonra</string>
@@ -128,6 +129,9 @@
     <string name="settings_account">Hesap</string>
     <string name="settings_google">Google ile bağlan</string>
     <string name="settings_google_body">Profil adın ve fotoğrafın için</string>
+    <string name="settings_google_failed">Google hesabına bağlanılamadı. Biraz sonra yeniden dene.</string>
+    <string name="settings_google_no_account">Bu telefonda Google hesabı bulunamadı. Önce telefonun ayarlarından hesabını ekle.</string>
+    <string name="settings_google_disconnect">Bağlantıyı kes</string>
     <string name="settings_privacy">Gizlilik</string>
     <string name="settings_data_on_device">Verilerin bu telefonda</string>
     <string name="settings_data_on_device_body">Kayıtların bulut yedeğine eklenmez</string>

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.toItem
 import com.m2redx.whtandroid.presentation.toUndatedItem
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 class TodayViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val planReader: PlanReader,
+    profileRepository: ProfileRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -47,7 +49,8 @@ class TodayViewModel @Inject constructor(
         eventRepository.observeUndatedEvents(),
         currentTime.minutes,
         updateFailed,
-    ) { (date, items), undatedEvents, now, updateFailed ->
+        profileRepository.profile,
+    ) { (date, items), undatedEvents, now, updateFailed, profile ->
         TodayUiState(
             isLoading = false,
             date = date,
@@ -58,6 +61,7 @@ class TodayViewModel @Inject constructor(
                 !item.isCompleted && item.startTime != null && item.startTime > now.toLocalTime()
             },
             updateFailed = updateFailed,
+            profile = profile,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 

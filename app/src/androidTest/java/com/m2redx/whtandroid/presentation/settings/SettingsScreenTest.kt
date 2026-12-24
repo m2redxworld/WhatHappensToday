@@ -10,9 +10,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
+import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import org.junit.Assert.assertEquals
@@ -25,6 +27,7 @@ class SettingsScreenTest {
     val compose = createComposeRule()
 
     private val changes = mutableListOf<ReminderSettings>()
+    private val accountClicks = mutableListOf<String>()
     private val calendarChanges = mutableListOf<CalendarSettings>()
 
     @Test
@@ -79,6 +82,27 @@ class SettingsScreenTest {
         assertEquals(listOf(CalendarSettings(isEnabled = true, selectedIds = emptySet())), calendarChanges)
     }
 
+    @Test
+    fun failedConnectionIsExplainedAndCanBeRetried() {
+        show(canNotify = true, SettingsUiState(account = AccountUiState(canConnect = true, error = R.string.settings_google_failed)))
+
+        compose.onNodeWithText("Google hesabına bağlanılamadı. Biraz sonra yeniden dene.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Google ile bağlan").performScrollTo().performClick()
+
+        assertEquals(listOf("connect"), accountClicks)
+    }
+
+    @Test
+    fun connectedAccountIsShownAndCanBeDisconnected() {
+        val profile = Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null)
+        show(canNotify = true, SettingsUiState(account = AccountUiState(profile, canConnect = true)))
+
+        compose.onNode(hasText("Ada Yılmaz") and hasText("ada@example.com")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Bağlantıyı kes").performScrollTo().performClick()
+
+        assertEquals(listOf("disconnect"), accountClicks)
+    }
+
     private fun show(
         canNotify: Boolean,
         uiState: SettingsUiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
@@ -94,6 +118,8 @@ class SettingsScreenTest {
                 calendarAccess = calendarAccess,
                 onCalendarChange = { calendarChanges += it },
                 onOpenAppSettings = {},
+                onConnectGoogle = { accountClicks += "connect" },
+                onDisconnectGoogle = { accountClicks += "disconnect" },
                 onBack = {},
             )
         }

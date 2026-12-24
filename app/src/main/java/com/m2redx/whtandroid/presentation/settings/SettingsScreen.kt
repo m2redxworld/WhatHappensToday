@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -76,6 +77,7 @@ fun SettingsRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
     var canNotify by remember { mutableStateOf(true) }
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         canNotify = context.canNotify()
@@ -120,6 +122,8 @@ fun SettingsRoute(
             }
         },
         onOpenAppSettings = { context.openAppSettings() },
+        onConnectGoogle = { activity?.let(viewModel::connectGoogle) },
+        onDisconnectGoogle = viewModel::disconnectGoogle,
         onBack = onBack,
         modifier = modifier,
     )
@@ -145,6 +149,8 @@ fun SettingsScreen(
     calendarAccess: CalendarAccess,
     onCalendarChange: (CalendarSettings) -> Unit,
     onOpenAppSettings: () -> Unit,
+    onConnectGoogle: () -> Unit,
+    onDisconnectGoogle: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -199,7 +205,7 @@ fun SettingsScreen(
                 }
             }
             CardSection(title = stringResource(R.string.settings_account)) {
-                InfoRow(R.string.settings_google, R.string.settings_google_body, isComingSoon = true)
+                AccountSection(uiState.account, onConnectGoogle, onDisconnectGoogle)
             }
             CardSection(title = stringResource(R.string.settings_privacy)) {
                 InfoRow(R.string.settings_data_on_device, R.string.settings_data_on_device_body)
@@ -320,7 +326,7 @@ internal fun RowText(title: String, body: String, modifier: Modifier = Modifier)
 
 /** Text only. Features that do not exist yet are labelled instead of getting a control that does nothing. */
 @Composable
-private fun InfoRow(@StringRes title: Int, @StringRes body: Int, isComingSoon: Boolean = false) {
+internal fun InfoRow(@StringRes title: Int, @StringRes body: Int, isComingSoon: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -364,6 +370,8 @@ private fun SettingsPreview() {
             calendarAccess = CalendarAccess.NOT_GRANTED,
             onCalendarChange = {},
             onOpenAppSettings = {},
+            onConnectGoogle = {},
+            onDisconnectGoogle = {},
             onBack = {},
         )
     }

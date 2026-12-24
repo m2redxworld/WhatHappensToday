@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeProfileRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,7 +34,7 @@ class TodayViewModelTest {
     private val time = FakeCurrentTime(today.atTime(12, 0).atZone(ISTANBUL))
     private val repository = FakeEventRepository()
     private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository())
-    private val viewModel by lazy { TodayViewModel(repository, planReader, time) }
+    private val viewModel by lazy { TodayViewModel(repository, planReader, FakeProfileRepository(), time) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

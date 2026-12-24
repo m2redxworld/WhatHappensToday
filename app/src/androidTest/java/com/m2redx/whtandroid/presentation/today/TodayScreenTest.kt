@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
 import java.time.LocalDate
 import java.time.LocalTime
@@ -33,6 +34,13 @@ class TodayScreenTest {
 
         compose.onNodeWithText("22 Aralık Salı").assertIsDisplayed()
         compose.onNodeWithText("Bugün için plan yok").assertIsDisplayed()
+    }
+
+    @Test
+    fun connectedUserIsGreetedByFirstName() {
+        show(TodayUiState(profile = Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null)))
+
+        compose.onNodeWithText("Merhaba, Ada").assertIsDisplayed()
     }
 
     @Test

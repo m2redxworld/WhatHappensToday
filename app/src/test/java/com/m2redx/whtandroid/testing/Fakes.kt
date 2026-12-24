@@ -5,11 +5,14 @@ import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,6 +38,18 @@ class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setCalendar(settings: CalendarSettings) {
         calendar.value = settings
+    }
+}
+
+class FakeProfileRepository : ProfileRepository {
+    override val profile = MutableStateFlow<Profile?>(null)
+
+    override suspend fun connect(account: GoogleAccount) {
+        profile.value = Profile(account.name ?: account.email, account.firstName, account.email, photoPath = null)
+    }
+
+    override suspend fun disconnect() {
+        profile.value = null
     }
 }
 

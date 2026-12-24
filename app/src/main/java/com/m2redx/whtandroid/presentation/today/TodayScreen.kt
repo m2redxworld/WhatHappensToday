@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -26,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -47,7 +45,9 @@ import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
+import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.ProfilePicture
 import com.m2redx.whtandroid.presentation.eventTimeline
 import java.time.LocalDate
 import java.time.LocalTime
@@ -111,7 +111,7 @@ fun TodayScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "header") {
-            Header(date = uiState.date, onSettingsClick = onSettingsClick, modifier = contentWidth)
+            Header(uiState.date, uiState.profile, onSettingsClick, contentWidth)
         }
         if (!uiState.isLoading) {
             if (uiState.items.isEmpty()) {
@@ -140,13 +140,18 @@ fun TodayScreen(
 }
 
 @Composable
-private fun Header(date: LocalDate?, onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Header(
+    date: LocalDate?,
+    profile: Profile?,
+    onSettingsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProfilePicture()
+            ProfilePicture(profile?.photoPath)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     // Keeps its line while loading so the content below does not jump.
@@ -155,9 +160,12 @@ private fun Header(date: LocalDate?, onSettingsClick: () -> Unit, modifier: Modi
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = stringResource(R.string.today_greeting),
+                    text = profile?.let { stringResource(R.string.today_greeting_name, it.firstName ?: it.name) }
+                        ?: stringResource(R.string.today_greeting),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             RoundIconButton(R.drawable.ic_settings, stringResource(R.string.nav_settings), onSettingsClick)
@@ -174,23 +182,6 @@ private fun Header(date: LocalDate?, onSettingsClick: () -> Unit, modifier: Modi
                 .semantics { heading() },
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
-        )
-    }
-}
-
-/** A neutral figure until there is an account to take a photo from. */
-@Composable
-private fun ProfilePicture() {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_person),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
 }

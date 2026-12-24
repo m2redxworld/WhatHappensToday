@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +8,13 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
 }
+
+// Identifies this app to Google. Not a secret, but each Google Cloud project has its own, so it stays out of the
+// repository. Without it the app builds as usual and signing in is not offered.
+val googleWebClientId: String = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+    .asText
+    .map { text -> Properties().apply { load(text.reader()) }.getProperty("google.webClientId").orEmpty().trim() }
+    .getOrElse("")
 
 android {
     namespace = "com.m2redx.whtandroid"
@@ -23,6 +32,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -38,6 +49,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -63,6 +75,11 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.viewmodel.compose)
     ksp(libs.hilt.compiler)
+
+    implementation(libs.androidx.credentials)
+    // Lets Google Play services answer on Android 13 and older.
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)
