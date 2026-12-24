@@ -6,11 +6,18 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.core.net.toUri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.m2redx.whtandroid.data.local.WhtDatabase
+import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
+import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.Profile
 import java.io.File
 import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +37,7 @@ class DataStoreProfileRepositoryTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val folder = File(context.cacheDir, "profile-test-${UUID.randomUUID()}").apply { mkdirs() }
+    private val database = Room.inMemoryDatabaseBuilder(context, WhtDatabase::class.java).build()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val dataStore = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "test.preferences_pb") }
     private val account = GoogleAccount("ada@example.com", "Ada Yılmaz", "Ada", "https://example.com/a=s96-c")
@@ -37,6 +45,7 @@ class DataStoreProfileRepositoryTest {
     @After
     fun tearDown() {
         scope.cancel()
+        database.close()
         folder.deleteRecursively()
     }
 
@@ -98,11 +107,30 @@ class DataStoreProfileRepositoryTest {
         assertFalse(File(checkNotNull(profile.photoPath)).exists())
     }
 
+    @Test
+    fun bodyIsKeptAndCanBeCleared() = runBlocking {
+        val repository = repository { throw IOException("offline") }
+        assertEquals(BodyInfo() to false, repository.body.first() to repository.isWelcomed.first())
+
+        val body = BodyInfo(Gender.FEMALE, LocalDate.of(1965, 2, 5), 170, 70.5)
+        repository.setBody(body)
+        repository.setWelcomed()
+        repository.disconnect()
+        assertEquals(body to true, repository.body.first() to repository.isWelcomed.first())
+
+        // The weights have a history of their own.
+        repository.setBody(BodyInfo(heightCm = 171))
+        assertEquals(BodyInfo(heightCm = 171, weightKg = 70.5), repository.body.first())
+        assertEquals(1, database.weightDao().observeWeights().first().size)
+    }
+
     private fun repository(photoSource: PhotoSource) = DataStoreProfileRepository(
         dataStore = dataStore,
         context = object : ContextWrapper(context) {
             override fun getFilesDir() = folder
         },
         photoSource = photoSource,
+        weightRepository = OfflineWeightRepository(database.weightDao()),
+        clock = Clock.systemUTC(),
     )
 }

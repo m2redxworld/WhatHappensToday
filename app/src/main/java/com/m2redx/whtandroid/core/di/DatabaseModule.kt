@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.data.local.EventDao
 import com.m2redx.whtandroid.data.local.FoodDao
 import com.m2redx.whtandroid.data.local.PetDao
 import com.m2redx.whtandroid.data.local.ShoppingDao
+import com.m2redx.whtandroid.data.local.WeightDao
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import com.m2redx.whtandroid.data.local.WorkoutDao
 import dagger.Module
@@ -49,5 +50,8 @@ abstract class DatabaseModule {
 
         @Provides
         fun providePetDao(database: WhtDatabase): PetDao = database.petDao()
+
+        @Provides
+        fun provideWeightDao(database: WhtDatabase): WeightDao = database.weightDao()
     }
 }

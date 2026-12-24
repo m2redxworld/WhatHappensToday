@@ -4,22 +4,34 @@ import android.content.Context
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
+import com.m2redx.whtandroid.domain.repository.WeightRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -27,17 +39,21 @@ class DataStoreProfileRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @param:ApplicationContext private val context: Context,
     private val photoSource: PhotoSource,
+    private val weightRepository: WeightRepository,
+    private val clock: Clock,
 ) : ProfileRepository {
 
     private val photoDirectory get() = File(context.filesDir, "profile")
     private val ownPhotoDirectory get() = File(context.filesDir, "own-photo")
 
-    override val profile: Flow<Profile?> = dataStore.data
+    private val saved: Flow<Preferences> = dataStore.data
         .catch { error ->
             if (error !is IOException) throw error
             Log.e(TAG, "Could not read the profile", error)
             emit(emptyPreferences())
         }
+
+    override val profile: Flow<Profile?> = saved
         .map { preferences ->
             val email = preferences[EMAIL]
             val ownName = preferences[OWN_NAME]
@@ -105,6 +121,39 @@ class DataStoreProfileRepository @Inject constructor(
         }
     }
 
+    override val body: Flow<BodyInfo> =
+        combine(saved, weightRepository.observeWeights()) { preferences, weights ->
+            BodyInfo(
+                gender = preferences[GENDER]?.let { name -> Gender.entries.find { it.name == name } },
+                birthDate = preferences[BIRTH_DAY]?.let(LocalDate::ofEpochDay),
+                heightCm = preferences[HEIGHT],
+                weightKg = weights.lastOrNull()?.kilograms,
+            )
+        }.distinctUntilChanged()
+
+    override suspend fun setBody(body: BodyInfo) {
+        dataStore.edit {
+            it.setOrRemove(GENDER, body.gender?.name)
+            it.setOrRemove(BIRTH_DAY, body.birthDate?.toEpochDay())
+            it.setOrRemove(HEIGHT, body.heightCm)
+        }
+        val latest = weightRepository.observeWeights().first().lastOrNull()?.kilograms
+        if (body.weightKg != null && body.weightKg != latest) {
+            val today = clock.instant().atZone(ZoneId.systemDefault()).toLocalDate()
+            weightRepository.setWeight(today, body.weightKg)
+        }
+    }
+
+    private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
+        if (value == null) remove(key) else this[key] = value
+    }
+
+    override val isWelcomed: Flow<Boolean> = saved.map { it[WELCOMED] == true }.distinctUntilChanged()
+
+    override suspend fun setWelcomed() {
+        dataStore.edit { it[WELCOMED] = true }
+    }
+
     private companion object {
         const val TAG = "ProfileRepository"
 
@@ -119,5 +168,9 @@ class DataStoreProfileRepository @Inject constructor(
         val PHOTO = stringPreferencesKey("profile_photo")
         val OWN_NAME = stringPreferencesKey("profile_own_name")
         val OWN_PHOTO = stringPreferencesKey("profile_own_photo")
+        val GENDER = stringPreferencesKey("body_gender")
+        val BIRTH_DAY = longPreferencesKey("body_birth_day")
+        val HEIGHT = intPreferencesKey("body_height_cm")
+        val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }

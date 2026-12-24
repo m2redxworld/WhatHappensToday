@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.testing
 
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
@@ -21,6 +22,7 @@ import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.model.ShoppingItem
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.ThemePreference
+import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.domain.model.WorkoutSet
 import com.m2redx.whtandroid.domain.nameKey
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
@@ -32,6 +34,7 @@ import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
+import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.io.IOException
 import java.time.LocalDate
@@ -79,6 +82,18 @@ class FakeProfileRepository : ProfileRepository {
     override suspend fun setOwnPhoto(uri: String?) {
         if (uri == "broken") throw IOException("Not a picture")
         profile.update { it?.copy(photoPath = uri, isOwnPhoto = uri != null) }
+    }
+
+    override val body = MutableStateFlow(BodyInfo())
+
+    override suspend fun setBody(body: BodyInfo) {
+        this.body.value = body
+    }
+
+    override val isWelcomed = MutableStateFlow(false)
+
+    override suspend fun setWelcomed() {
+        isWelcomed.value = true
     }
 }
 
@@ -255,4 +270,18 @@ class FakePetRepository(private val events: FakeEventRepository) : PetRepository
         pets.update { all -> all.filter { it.id != id } }
         events.events.update { all -> all.filter { it.petId != id } }
     }
+}
+
+class FakeWeightRepository : WeightRepository {
+    val weights = MutableStateFlow(emptyList<WeightEntry>())
+    var fails = false
+
+    override fun observeWeights() = weights
+
+    override suspend fun setWeight(date: LocalDate, kilograms: Double) {
+        if (fails) throw IOException("No space left")
+        weights.update { all -> (all.filter { it.date != date } + WeightEntry(date, kilograms)).sortedBy { it.date } }
+    }
+
+    override suspend fun removeWeight(date: LocalDate) = weights.update { all -> all.filter { it.date != date } }
 }

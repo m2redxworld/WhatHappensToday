@@ -5,6 +5,7 @@ import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
 import com.m2redx.whtandroid.data.repository.OfflinePetRepository
 import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
+import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
 import com.m2redx.whtandroid.data.repository.OfflineWorkoutRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
 import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
@@ -16,6 +17,7 @@ import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
+import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.domain.speech.SpeechTranscriber
 import dagger.Binds
@@ -41,6 +43,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindPetRepository(repository: OfflinePetRepository): PetRepository
+
+    @Binds
+    fun bindWeightRepository(repository: OfflineWeightRepository): WeightRepository
 
     @Binds
     fun bindStepRepository(repository: HealthConnectStepRepository): StepRepository

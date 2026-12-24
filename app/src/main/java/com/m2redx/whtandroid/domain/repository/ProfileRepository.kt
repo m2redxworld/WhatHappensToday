@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.domain.repository
 
+import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.Profile
 import kotlinx.coroutines.flow.Flow
@@ -36,4 +37,19 @@ interface ProfileRepository {
      * @throws java.io.IOException if the picture could not be read or saved.
      */
     suspend fun setOwnPhoto(uri: String?)
+
+    val body: Flow<BodyInfo>
+
+    /**
+     * A new weight counts as weighed today. Leaving it out keeps the earlier ones.
+     *
+     * @throws java.io.IOException if it could not be saved.
+     */
+    suspend fun setBody(body: BodyInfo)
+
+    /** Whether the user has been asked about themselves, answered or not. */
+    val isWelcomed: Flow<Boolean>
+
+    /** @throws java.io.IOException if it could not be saved. */
+    suspend fun setWelcomed()
 }

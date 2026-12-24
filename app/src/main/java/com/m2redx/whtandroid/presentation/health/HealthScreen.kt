@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,8 +41,10 @@ import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.health.DayWorkout
 import com.m2redx.whtandroid.domain.health.WorkoutTotals
 import com.m2redx.whtandroid.domain.health.totals
+import com.m2redx.whtandroid.domain.model.BasalMetabolism
 import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.StepsAccess
+import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.presentation.DayHeader
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.dateOfPage
@@ -64,7 +67,9 @@ import java.time.ZoneId
 fun HealthRoute(
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddInfoClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
+    snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: HealthViewModel = hiltViewModel(),
@@ -72,6 +77,16 @@ fun HealthRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val steps by viewModel.steps.collectAsStateWithLifecycle()
+    val basal by viewModel.basal.collectAsStateWithLifecycle()
+    val weights by viewModel.weights.collectAsStateWithLifecycle()
+    val hasWeightFailed by viewModel.hasWeightFailed.collectAsStateWithLifecycle()
+    val weightFailedMessage = stringResource(R.string.weight_failed)
+    LaunchedEffect(hasWeightFailed) {
+        if (hasWeightFailed) {
+            snackbarHostState.showSnackbar(weightFailedMessage)
+            viewModel.onWeightFailureShown()
+        }
+    }
     val stepsActions = rememberStepsActions(onAnswer = viewModel::onStepsAnswer)
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshSteps()
@@ -86,9 +101,13 @@ fun HealthRoute(
             history = history,
             steps = steps,
             stepsActions = stepsActions,
+            basal = basal,
+            weights = weights,
+            onWeightChange = viewModel::setWeight,
             onDateChange = viewModel::selectDate,
             onEventClick = onEventClick,
             onAddWorkoutClick = onAddWorkoutClick,
+            onAddInfoClick = onAddInfoClick,
             bottomPadding = bottomPadding,
             modifier = modifier,
         )
@@ -102,9 +121,13 @@ fun HealthScreen(
     history: WorkoutHistory?,
     steps: StepsUiState?,
     stepsActions: StepsActions,
+    basal: BasalMetabolism?,
+    weights: List<WeightEntry>?,
+    onWeightChange: (LocalDate, Double?) -> Unit,
     onDateChange: (LocalDate) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
 ) {
@@ -138,10 +161,13 @@ fun HealthScreen(
                     StepsCard(steps, date, stepsActions, onDateChange, modifier = contentWidth)
                 }
             }
+            if (basal != null) {
+                item(key = "basal") { BasalCard(basal, onAddInfoClick, modifier = contentWidth) }
+            }
             val workouts = uiState.workouts[date]
             if (workouts != null) {
                 item(key = "workouts") {
-                    CardSection(title = stringResource(R.string.event_category_workout), modifier = contentWidth) {
+                    CardSection(title = stringResource(R.string.health_workouts), modifier = contentWidth) {
                         if (workouts.isEmpty()) {
                             NoWorkout(onAddClick = { onAddWorkoutClick(date) })
                         } else {
@@ -155,6 +181,11 @@ fun HealthScreen(
                 }
                 if (history != null) {
                     item(key = "progress") { ProgressCard(history, modifier = contentWidth) }
+                }
+            }
+            if (weights != null && date <= uiState.today) {
+                item(key = "weight") {
+                    WeightCard(weights, date, onChange = { onWeightChange(date, it) }, modifier = contentWidth)
                 }
             }
         }
@@ -274,9 +305,13 @@ private fun HealthPreview() {
                 history = WorkoutHistory(today.minusDays(29), today, emptyList()),
                 steps = StepsUiState(StepsAccess.ALLOWED, mapOf(today to 6_240L)),
                 stepsActions = StepsActions(),
+                basal = BasalMetabolism.Known(1_648),
+                weights = emptyList(),
+                onWeightChange = { _, _ -> },
                 onDateChange = {},
                 onEventClick = {},
                 onAddWorkoutClick = {},
+                onAddInfoClick = {},
             )
         }
     }

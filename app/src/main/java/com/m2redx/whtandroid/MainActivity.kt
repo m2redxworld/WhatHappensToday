@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.WhtApp
+import com.m2redx.whtandroid.presentation.welcome.WelcomeRoute
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val theme by viewModel.theme.collectAsStateWithLifecycle()
+            val isWelcomed by viewModel.isWelcomed.collectAsStateWithLifecycle()
             val darkTheme = when (theme) {
                 null -> return@setContent
                 ThemePreference.SYSTEM -> isSystemInDarkTheme()
@@ -40,7 +42,11 @@ class MainActivity : ComponentActivity() {
             }
 
             WhtTheme(darkTheme = darkTheme) {
-                WhtApp()
+                when (isWelcomed) {
+                    null -> Unit
+                    false -> WelcomeRoute()
+                    true -> WhtApp()
+                }
             }
         }
     }

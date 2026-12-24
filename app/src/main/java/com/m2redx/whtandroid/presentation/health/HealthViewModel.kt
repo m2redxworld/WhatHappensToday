@@ -6,8 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.health.DayWorkout
 import com.m2redx.whtandroid.domain.health.WorkoutReader
+import com.m2redx.whtandroid.domain.model.BasalMetabolism
 import com.m2redx.whtandroid.domain.model.StepsAccess
+import com.m2redx.whtandroid.domain.model.WeightEntry
+import com.m2redx.whtandroid.domain.model.basalMetabolism
+import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
+import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.presentation.steps.StepsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -19,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -26,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Workouts of the days from [from] to [to], both inclusive. */
 data class LoadedWorkouts(
@@ -53,6 +60,8 @@ data class WorkoutHistory(val from: LocalDate, val to: LocalDate, val workouts: 
 class HealthViewModel @Inject constructor(
     private val workoutReader: WorkoutReader,
     private val stepRepository: StepRepository,
+    profileRepository: ProfileRepository,
+    private val weightRepository: WeightRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -80,6 +89,40 @@ class HealthViewModel @Inject constructor(
         val from = today.minusDays(HISTORY_DAYS - 1)
         workoutReader.observeWorkouts(from, today, zone).map { WorkoutHistory(from, today, it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Null while loading. */
+    val basal: StateFlow<BasalMetabolism?> = combine(profileRepository.body, today) { body, (today, _) ->
+        body.basalMetabolism(today)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Null while loading. */
+    val weights: StateFlow<List<WeightEntry>?> =
+        weightRepository.observeWeights().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _hasWeightFailed = MutableStateFlow(false)
+    val hasWeightFailed: StateFlow<Boolean> = _hasWeightFailed.asStateFlow()
+
+    /** @param kilograms null removes the weight of that day. */
+    fun setWeight(date: LocalDate, kilograms: Double?) {
+        viewModelScope.launch {
+            try {
+                if (kilograms == null) {
+                    weightRepository.removeWeight(date)
+                } else {
+                    weightRepository.setWeight(date, kilograms)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not change the weight", e)
+                _hasWeightFailed.value = true
+            }
+        }
+    }
+
+    fun onWeightFailureShown() {
+        _hasWeightFailed.value = false
+    }
 
     /** Changes when the steps have to be read again at once. */
     private val stepsRequests = MutableStateFlow(0)

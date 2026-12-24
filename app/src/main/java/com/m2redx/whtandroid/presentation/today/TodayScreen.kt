@@ -18,11 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -74,6 +77,7 @@ private const val MAX_PROGRESS_SEGMENTS = 10
 @Composable
 fun TodayRoute(
     onEventClick: (EventItem) -> Unit,
+    onWeekClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
@@ -93,6 +97,7 @@ fun TodayRoute(
             onCompletedChange = viewModel::setCompleted,
             onUpdateFailureShown = viewModel::onUpdateFailureShown,
             onEventClick = onEventClick,
+            onWeekClick = onWeekClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             snackbarHostState = snackbarHostState,
@@ -110,6 +115,7 @@ fun TodayScreen(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
+    onWeekClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -135,6 +141,7 @@ fun TodayScreen(
             onTodayClick = { onDateChange(uiState.today) },
             onCompletedChange = onCompletedChange,
             onEventClick = onEventClick,
+            onWeekClick = onWeekClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             bottomPadding = bottomPadding,
@@ -149,6 +156,7 @@ private fun DayPage(
     onTodayClick: () -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onEventClick: (EventItem) -> Unit,
+    onWeekClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     bottomPadding: Dp,
@@ -170,15 +178,17 @@ private fun DayPage(
         if (items != null) {
             if (items.isEmpty()) {
                 item(key = "empty") { EmptyDay(isToday, contentWidth) }
+                if (isToday) item(key = "week") { WeekLink(onWeekClick, contentWidth) }
             } else {
                 item(key = "summary") {
                     DaySummary(
                         items = items,
                         next = uiState.nextItemOn(date),
                         now = uiState.now.takeIf { isToday },
-                        modifier = contentWidth.padding(bottom = 26.dp),
+                        modifier = contentWidth.padding(bottom = if (isToday) 4.dp else 26.dp),
                     )
                 }
+                if (isToday) item(key = "week") { WeekLink(onWeekClick, contentWidth.padding(bottom = 8.dp)) }
                 eventTimeline(items, uiState.now.takeIf { isToday }, onEventClick, onCompletedChange, contentWidth)
             }
         }
@@ -269,6 +279,14 @@ private fun Header(
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
+    }
+}
+
+@Composable
+private fun WeekLink(onClick: () -> Unit, modifier: Modifier = Modifier) = Box(modifier) {
+    TextButton(onClick = onClick, modifier = Modifier.align(Alignment.CenterEnd)) {
+        Text(stringResource(R.string.week_title))
+        Icon(painterResource(R.drawable.ic_next), contentDescription = null)
     }
 }
 
@@ -404,6 +422,7 @@ private fun EmptyTodayPreview() {
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                onWeekClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = remember { SnackbarHostState() },

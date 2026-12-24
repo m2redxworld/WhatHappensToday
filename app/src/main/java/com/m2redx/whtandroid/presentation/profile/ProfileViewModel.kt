@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.profile
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.Profile
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     /** Null while nothing is known about the user. */
     val profile: Profile?,
+    val body: BodyInfo = BodyInfo(),
     val pets: List<Pet> = emptyList(),
     val hasFailed: Boolean = false,
 )
@@ -36,13 +38,20 @@ class ProfileViewModel @Inject constructor(
 
     /** Null while loading. */
     val uiState: StateFlow<ProfileUiState?> =
-        combine(profileRepository.profile, petRepository.observePets(), hasFailed, ::ProfileUiState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        combine(
+            profileRepository.profile,
+            profileRepository.body,
+            petRepository.observePets(),
+            hasFailed,
+            ::ProfileUiState,
+        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setName(name: String) = launchReportingFailure { profileRepository.setOwnName(name.trim().ifEmpty { null }) }
 
     /** @param uri of the picture, or null to go back to the account's photo. */
     fun setPhoto(uri: String?) = launchReportingFailure { profileRepository.setOwnPhoto(uri) }
+
+    fun setBody(body: BodyInfo) = launchReportingFailure { profileRepository.setBody(body) }
 
     fun addPet(name: String, kind: PetKind) =
         launchReportingFailure { petRepository.savePet(Pet(UUID.randomUUID().toString(), name, kind)) }

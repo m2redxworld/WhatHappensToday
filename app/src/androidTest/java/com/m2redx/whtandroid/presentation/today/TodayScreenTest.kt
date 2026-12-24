@@ -122,6 +122,7 @@ class TodayScreenTest {
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                onWeekClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = SnackbarHostState(),

@@ -25,6 +25,9 @@ data object SettingsRoute
 data object ProfileRoute
 
 @Serializable
+data object WeekRoute
+
+@Serializable
 data class PetRoute(val petId: String)
 
 /**

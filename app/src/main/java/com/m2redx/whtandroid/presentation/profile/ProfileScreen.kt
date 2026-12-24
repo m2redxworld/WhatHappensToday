@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.component.SymbolBox
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.Profile
@@ -80,6 +82,7 @@ fun ProfileRoute(
                 onNameChange = viewModel::setName,
                 onPickPhoto = { photoRequest.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 onRemovePhoto = { viewModel.setPhoto(null) },
+                onBodyChange = viewModel::setBody,
                 onAddPet = viewModel::addPet,
                 onPetClick = onPetClick,
                 onFailureShown = viewModel::onFailureShown,
@@ -94,6 +97,7 @@ class ProfileActions(
     val onNameChange: (String) -> Unit = {},
     val onPickPhoto: () -> Unit = {},
     val onRemovePhoto: () -> Unit = {},
+    val onBodyChange: (BodyInfo) -> Unit = {},
     val onAddPet: (String, PetKind) -> Unit = { _, _ -> },
     val onPetClick: (Pet) -> Unit = {},
     val onFailureShown: () -> Unit = {},
@@ -103,6 +107,7 @@ class ProfileActions(
 @Composable
 internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, modifier: Modifier = Modifier) {
     var isNaming by rememberSaveable { mutableStateOf(false) }
+    var isEditingBody by rememberSaveable { mutableStateOf(false) }
     var isAddingPet by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val failedMessage = stringResource(R.string.form_failed)
@@ -141,6 +146,13 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                 CardSection(title = stringResource(R.string.profile_you)) {
                     You(uiState.profile, onNameClick = { isNaming = true }, actions)
                 }
+                CardSection(title = stringResource(R.string.body_title)) {
+                    Body(uiState.body)
+                    TextButton(onClick = { isEditingBody = true }, modifier = Modifier.align(Alignment.End)) {
+                        val isEmpty = uiState.body == BodyInfo()
+                        Text(stringResource(if (isEmpty) R.string.body_add else R.string.action_edit))
+                    }
+                }
                 CardSection(title = stringResource(R.string.profile_pets)) {
                     if (uiState.pets.isEmpty()) {
                         Text(
@@ -171,6 +183,16 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                 actions.onNameChange(it)
             },
             onDismiss = { isNaming = false },
+        )
+    }
+    if (isEditingBody) {
+        BodyDialog(
+            body = uiState.body,
+            onSave = {
+                isEditingBody = false
+                actions.onBodyChange(it)
+            },
+            onDismiss = { isEditingBody = false },
         )
     }
     if (isAddingPet) {
@@ -210,6 +232,41 @@ private fun You(profile: Profile?, onNameClick: () -> Unit, actions: ProfileActi
             TextButton(onClick = actions.onRemovePhoto) { Text(stringResource(R.string.profile_remove_photo)) }
         }
     }
+}
+
+/** Leaves out what is not known. */
+@Composable
+private fun Body(body: BodyInfo) {
+    if (body == BodyInfo()) {
+        Text(
+            text = stringResource(R.string.body_none),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    body.gender?.let { BodyRow(stringResource(R.string.body_gender), stringResource(it.label)) }
+    body.birthDate?.let { BodyRow(stringResource(R.string.body_birth_date), body.toInput().birthDate) }
+    body.heightCm?.let { BodyRow(stringResource(R.string.body_height_label), stringResource(R.string.body_cm, it)) }
+    body.weightKg?.let {
+        BodyRow(stringResource(R.string.body_weight_label), stringResource(R.string.body_kg, it.toWeightText()))
+    }
+}
+
+@Composable
+private fun BodyRow(label: String, value: String) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .semantics(mergeDescendants = true) {},
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(
+        text = label,
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(text = value, style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

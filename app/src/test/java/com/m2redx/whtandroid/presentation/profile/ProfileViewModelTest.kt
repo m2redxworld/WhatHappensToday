@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.profile
 
+import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakePetRepository
@@ -38,6 +39,9 @@ class ProfileViewModelTest {
         viewModel.addPet("Pamuk", PetKind.CAT)
         assertEquals("Ada Yılmaz", state().profile?.name)
         assertEquals(listOf("Pamuk" to PetKind.CAT), state().pets.map { it.name to it.kind })
+
+        viewModel.setBody(BodyInfo(heightCm = 170))
+        assertEquals(170, state().body.heightCm)
 
         viewModel.setPhoto("broken")
         assertTrue(state().hasFailed)

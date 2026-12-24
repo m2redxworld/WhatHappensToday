@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -54,6 +55,48 @@ class NavigationTest {
         InstrumentationRegistry.getInstrumentation().run {
             uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.RECORD_AUDIO)
         }
+        // The first test of a new installation is asked who it is.
+        val skip = hasText("Şimdi değil")
+        val today = hasContentDescription("Bugün")
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(skip or today).fetchSemanticsNodes().isNotEmpty() }
+        if (compose.onAllNodes(skip).fetchSemanticsNodes().isNotEmpty()) compose.onNode(skip).performScrollTo().performClick()
+        waitFor("Bugün")
+    }
+
+    @Test
+    fun bodyInfoGivesTheBasalMetabolismAndCanBeChanged() {
+        fun edit(weight: String) {
+            compose.onNode(hasSetTextAction() and hasText("Doğum tarihi")).performTextReplacement("24.12.1990")
+            compose.onNode(hasSetTextAction() and hasText("Boy (cm)")).performTextReplacement("180")
+            compose.onNode(hasSetTextAction() and hasText("Kilo (kg)")).performTextReplacement(weight)
+            press(hasText("Kaydet"))
+        }
+        compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
+        waitForText("Vücut bilgileri")
+        press(hasText("Ekle"))
+        press(hasText("Erkek"))
+        edit("80,5")
+        waitForText("80,5 kg")
+
+        press(hasText("Düzenle"))
+        edit("75")
+        waitForText("75 kg")
+        pressBack()
+        tab("Spor").performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodes(hasText("kcal / gün", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun theWeekOpensFromToday() {
+        waitForText("Haftalık özet")
+        compose.onNodeWithText("Haftalık özet").performScrollTo().performClick()
+        waitForText("Tamamlanan planlar")
+        compose.onNodeWithContentDescription("Sonraki hafta").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Önceki hafta").performClick()
+        compose.onNodeWithContentDescription("Sonraki hafta").assertIsEnabled()
+        pressBack()
         waitFor("Bugün")
     }
 
@@ -227,8 +270,8 @@ class NavigationTest {
 
         // Summed up on the health page, which leads back to the workout.
         compose.onNodeWithContentDescription("Geri").performClick()
-        waitFor("Sağlık")
-        tab("Sağlık").performClick().assertIsSelected()
+        waitFor("Spor")
+        tab("Spor").performClick().assertIsSelected()
         scrollTo(hasText(title))
         waitForText("10 × 22,5 kg, 8 tekrar, 10 × 22,5 kg")
         compose.onNodeWithText(title).performScrollTo().performClick()
@@ -304,14 +347,14 @@ class NavigationTest {
 
     @Test
     fun stepsAreOnlyShownAfterAsking() {
-        tab("Sağlık").performClick()
+        tab("Spor").performClick()
         waitForText("Adımları göster")
     }
 
     /** Relies on the sample workouts of debug builds. */
     @Test
     fun progressCanBeSeenForOneExercise() {
-        tab("Sağlık").performClick()
+        tab("Spor").performClick()
         scrollTo(hasText("Tüm hareketler"))
         compose.onNodeWithText("Tüm hareketler").performScrollTo().performClick()
         waitForText("Bench press")

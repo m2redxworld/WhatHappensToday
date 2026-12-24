@@ -4,7 +4,7 @@
 
     <string name="nav_today">Bugün</string>
     <string name="nav_calendar">Takvim</string>
-    <string name="nav_health">Sağlık</string>
+    <string name="nav_health">Spor</string>
     <string name="nav_settings">Ayarlar</string>
     <string name="action_cancel">Vazgeç</string>
     <string name="action_confirm">Onayla</string>
@@ -171,7 +171,7 @@
     <string name="steps_unsupported">Bu telefon Health Connect\'i desteklemediği için adımlar gösterilemiyor.</string>
     <string name="steps_failed">Adımlar okunamadı. Biraz sonra yeniden denenecek.</string>
     <string name="steps_privacy_title">Adım sayın nasıl kullanılır?</string>
-    <string name="steps_privacy_body">Uygulama, Health Connect\'ten yalnızca günlük adım sayını okur ve Sağlık sayfasında gösterir. Adımların uygulamada saklanmaz, değiştirilmez ve telefonundan dışarı gönderilmez. İzni istediğin zaman Health Connect ayarlarından kaldırabilirsin.</string>
+    <string name="steps_privacy_body">Uygulama, Health Connect\'ten yalnızca günlük adım sayını okur ve Spor sayfasında gösterir. Adımların uygulamada saklanmaz, değiştirilmez ve telefonundan dışarı gönderilmez. İzni istediğin zaman Health Connect ayarlarından kaldırabilirsin.</string>
 
     <string name="food_title">Yemek</string>
     <string name="food_meals">Öğünler</string>
@@ -288,6 +288,64 @@
     <string name="profile_pets">Evcil hayvanlar</string>
     <string name="profile_no_pets">Evcil hayvanını ekle; besleme, gezdirme gibi bakımlarını planla.</string>
     <string name="profile_privacy">Buraya yazdıkların ve seçtiğin fotoğraf yalnızca telefonunda durur.</string>
+
+    <string name="body_title">Vücut bilgileri</string>
+    <string name="body_none">Boy, kilo, cinsiyet ve doğum tarihini ekle; bazal metabolizman hesaplansın.</string>
+    <string name="body_add">Ekle</string>
+    <string name="body_gender">Cinsiyet</string>
+    <string name="body_female">Kadın</string>
+    <string name="body_male">Erkek</string>
+    <string name="body_birth_date">Doğum tarihi</string>
+    <string name="body_birth_date_format">gg.aa.yyyy</string>
+    <string name="body_birth_date_error">Gün, ay ve yılı yaz. Örnek: 24.12.1990</string>
+    <string name="body_height">Boy (cm)</string>
+    <string name="body_height_label">Boy</string>
+    <string name="body_height_error">50–250 arası</string>
+    <string name="body_cm">%1$d cm</string>
+    <string name="body_weight">Kilo (kg)</string>
+    <string name="body_weight_label">Kilo</string>
+    <string name="body_weight_error">20–400 arası</string>
+    <string name="body_kg">%1$s kg</string>
+
+    <string name="health_workouts">Antrenman</string>
+    <string name="weight_title">Kilo</string>
+    <string name="weight_none">Tartıldıkça kilonu gir, değişimini burada gör.</string>
+    <string name="weight_add">Kilo gir</string>
+    <string name="weight_change">Kaydı değiştir</string>
+    <string name="weight_field">Kilo (kg)</string>
+    <string name="weight_since">%1$s gününden beri %2$s kg</string>
+    <string name="weight_same">%1$s gününden beri aynı</string>
+    <string name="weight_failed">Kilo kaydedilemedi. Yeniden dene.</string>
+
+    <string name="week_title">Haftalık özet</string>
+    <string name="week_previous">Önceki hafta</string>
+    <string name="week_next">Sonraki hafta</string>
+    <string name="week_range">%1$s – %2$s</string>
+    <string name="week_same_days">Hafta sürdüğü için geçen haftanın aynı günleriyle karşılaştırılıyor.</string>
+    <string name="week_last">Geçen hafta: %1$s</string>
+    <string name="week_nothing">Kayıt yok</string>
+    <string name="week_plans">Tamamlanan planlar</string>
+    <string name="week_plans_value">%1$d / %2$d</string>
+    <string name="week_workouts">Antrenman</string>
+    <string name="week_workouts_value">%1$d antrenman, %2$d set</string>
+    <string name="week_steps">Adım, günlük ortalama</string>
+    <string name="week_food">Yemek, günlük ortalama</string>
+    <string name="week_calories">%1$s kcal</string>
+    <string name="week_weight">Kilo</string>
+    <string name="week_averages">Ortalamalarda yalnızca kaydı olan günler sayılır.</string>
+
+    <string name="basal_title">Bazal metabolizma</string>
+    <string name="basal_value">%1$s kcal / gün</string>
+    <string name="basal_explanation">Vücudunun tamamen dinlenirken bir günde harcadığı enerji. Mifflin-St Jeor formülüyle hesaplanan bir tahmindir.</string>
+    <string name="basal_missing">Hesaplamak için boy, kilo, cinsiyet ve doğum tarihi gerekli.</string>
+    <string name="basal_adults_only">Bu hesap 18 yaş ve üzeri için geçerli.</string>
+    <string name="basal_add_info">Bilgilerimi ekle</string>
+
+    <string name="welcome_title">Hoş geldin</string>
+    <string name="welcome_body">Seni biraz tanıyalım. Bazal metabolizman bu bilgilerle hesaplanır. İstediğini boş bırakabilir, sonra Profil\'den değiştirebilirsin.</string>
+    <string name="welcome_privacy">Bu bilgiler yalnızca telefonunda durur.</string>
+    <string name="welcome_save">Kaydet ve başla</string>
+    <string name="welcome_skip">Şimdi değil</string>
 
     <string name="pet_add">Evcil hayvan ekle</string>
     <string name="pet_edit">Evcil hayvanı düzenle</string>
