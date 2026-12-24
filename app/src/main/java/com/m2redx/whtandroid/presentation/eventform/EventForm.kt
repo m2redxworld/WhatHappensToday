@@ -53,6 +53,24 @@ data class EventForm(
 ) {
     val canSave: Boolean get() = title.isNotBlank()
 
+    val recurrence: RecurrenceRule?
+        get() = when (repeat) {
+            Repeat.NONE -> null
+            Repeat.DAILY -> RecurrenceRule.Daily
+            Repeat.WEEKLY -> RecurrenceRule.Weekly(weekDays)
+        }
+
+    /** The first day it takes place. A weekly plan can start on a day that is not one of its weekdays. */
+    val firstDate: LocalDate?
+        get() {
+            val rule = recurrence ?: return date
+            return date?.let { start -> generateSequence(start) { it.plusDays(1) }.take(7).firstOrNull(rule::matches) }
+        }
+
+    /** Leaves out the settings it follows, which arrive after the form is shown. */
+    fun hasSameContentAs(other: EventForm): Boolean =
+        this == other.copy(defaultReminder = defaultReminder, defaultRings = defaultRings)
+
     /** Minutes before the start, or before [AllDayReminderTime]. Null for no reminder. */
     val reminder: Int?
         get() {
@@ -116,11 +134,7 @@ data class EventForm(
     fun toEvent(existing: Event?, newId: String, now: Instant): Event {
         val start = date?.atTime(startTime ?: LocalTime.MIN)?.atZone(zone)
         val end = endTime?.let { date?.plusDays(if (endsNextDay) 1 else 0)?.atTime(it)?.atZone(zone) }
-        val rule = when (repeat) {
-            Repeat.NONE -> null
-            Repeat.DAILY -> RecurrenceRule.Daily
-            Repeat.WEEKLY -> RecurrenceRule.Weekly(weekDays)
-        }
+        val rule = recurrence
         return Event(
             id = existing?.id ?: newId,
             title = title.trim(),
@@ -210,10 +224,10 @@ fun suggestCategory(title: String): EventCategory {
 
 /** With any ending, such as "marketten", but not "marketing" or the town of Manavgat. */
 private val ShoppingWord =
-    Regex("""(?<!\p{L})(?:(?:süper)?market(?!ing)|alışveriş|manav(?!gat)|bakkal)""")
+    Regex("""(?<!\p{L})(?:(?:s[üu]per)?market(?!ing)|al[ıi][şs]veri[şs]|manav(?!gat)|bakkal)""")
 
 /** Not "sporcu" (athlete) or "koşul" (condition). */
 private val WorkoutWord =
-    Regex("""(?<!\p{L})(?:spor(?!cu|adik)|antrenman|idman|fitness|gym|koşu(?!l|ş)|yüzme|yoga|pilates)""")
+    Regex("""(?<!\p{L})(?:spor(?!cu|adik)|antrenman|idman|fitness|gym|ko[şs]u(?!l|ş)|y[üu]zme|yoga|pilates)""")
 
 private const val MINUTES_PER_DAY = 24 * 60

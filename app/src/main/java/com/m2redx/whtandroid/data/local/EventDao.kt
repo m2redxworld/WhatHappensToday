@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.data.local
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
@@ -55,6 +56,46 @@ interface EventDao {
     @Query("DELETE FROM events WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("SELECT * FROM event_completions WHERE eventId = :id")
+    suspend fun findCompletions(id: String): List<EventCompletionEntity>
+
+    @Query("SELECT * FROM shopping_items WHERE eventId = :id")
+    suspend fun findShoppingItems(id: String): List<ShoppingItemEntity>
+
+    @Transaction
+    @Query("SELECT * FROM workout_exercises WHERE eventId = :id")
+    suspend fun findExercises(id: String): List<ExerciseWithSets>
+
+    /** Everything that belongs to the event goes with it. Null when there is no such event. */
+    @Transaction
+    suspend fun deleteWithContent(id: String): DeletedEvent? {
+        val event = findById(id) ?: return null
+        val deleted = DeletedEvent(event, findCompletions(id), findShoppingItems(id), findExercises(id))
+        deleteById(id)
+        return deleted
+    }
+
+    @Insert
+    suspend fun insertContent(
+        completions: List<EventCompletionEntity>,
+        items: List<ShoppingItemEntity>,
+        exercises: List<WorkoutExerciseEntity>,
+        sets: List<WorkoutSetEntity>,
+    )
+
+    @Transaction
+    suspend fun restore(deleted: DeletedEvent) {
+        // Already restored.
+        if (findById(deleted.event.id) != null) return
+        upsert(deleted.event)
+        insertContent(
+            completions = deleted.completions,
+            items = deleted.items,
+            exercises = deleted.exercises.map { it.exercise },
+            sets = deleted.exercises.flatMap { it.sets },
+        )
+    }
+
     @Query("UPDATE events SET isCompleted = :isCompleted, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateCompleted(id: String, isCompleted: Boolean, updatedAt: Long)
 
@@ -64,3 +105,11 @@ interface EventDao {
     @Delete
     suspend fun removeCompletion(completion: EventCompletionEntity)
 }
+
+/** An event with all that was deleted along with it, to be able to put it back. */
+data class DeletedEvent(
+    val event: EventEntity,
+    val completions: List<EventCompletionEntity>,
+    val items: List<ShoppingItemEntity>,
+    val exercises: List<ExerciseWithSets>,
+)

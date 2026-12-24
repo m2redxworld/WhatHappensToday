@@ -40,6 +40,7 @@ import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
+import com.m2redx.whtandroid.domain.repository.Undo
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.io.IOException
@@ -136,7 +137,11 @@ class FakeEventRepository : EventRepository {
 
     override suspend fun saveEvent(event: Event) = events.update { all -> all.filter { it.id != event.id } + event }
 
-    override suspend fun deleteEvent(id: String) = events.update { all -> all.filter { it.id != id } }
+    override suspend fun deleteEvent(id: String): Undo {
+        val deleted = events.value.filter { it.id == id }
+        events.update { it - deleted.toSet() }
+        return Undo { events.update { it + deleted } }
+    }
 
     override suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean) =
         events.update { all -> all.map { if (it.id == event.id) it.copy(isCompleted = isCompleted) else it } }

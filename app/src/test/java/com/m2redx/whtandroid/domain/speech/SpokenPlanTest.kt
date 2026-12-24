@@ -117,6 +117,20 @@ class SpokenPlanTest {
     }
 
     @Test
+    fun `days and times typed without Turkish letters`() {
+        check("yarin 18:00de spor", "spor", 1, "18:00")
+        check("yarin aksam yedi bucukta annemi ara", "annemi ara", 1, "19:30")
+        check("Obur gun ogleden sonra 2'de kuafor", "kuafor", 2, "14:00")
+        check("3 subat sinav", "sinav", 41)
+        check("haftaya sali saat ucte toplanti", "toplanti", 5, "15:00")
+        checkRepeated("her persembe altida kurs", "kurs", "18:00", DayOfWeek.THURSDAY)
+        checkRepeated("carsambalari yoga", "yoga", null, DayOfWeek.WEDNESDAY)
+        checkRepeated("hafta ici 9'da toplanti", "toplanti", "09:00", *DayOfWeek.entries.take(5).toTypedArray())
+        listOf("Beste ile bulus", "Kırmızı şalı al", "Salih'i ara", "Altin al", "Ucak bileti al", "Pazar alisverisi")
+            .forEach { check(it, it, null) }
+    }
+
+    @Test
     fun `a sentence with only a time keeps its words as the title`() = check("yarın 18:00'de", "yarın 18:00'de", 1, "18:00")
 
     @Test

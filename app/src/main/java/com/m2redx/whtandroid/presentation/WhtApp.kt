@@ -4,11 +4,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -16,6 +24,7 @@ import androidx.navigation.toRoute
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.presentation.capture.CaptureRoute
 import com.m2redx.whtandroid.presentation.cycle.CycleRoute
+import com.m2redx.whtandroid.presentation.eventform.EventFormOutcome
 import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
 import com.m2redx.whtandroid.presentation.food.FoodPickerRoute
 import com.m2redx.whtandroid.presentation.intro.IntroScreen
@@ -35,6 +44,9 @@ import com.m2redx.whtandroid.presentation.navigation.SuggestionRoute
 import com.m2redx.whtandroid.presentation.navigation.WeekRoute
 import com.m2redx.whtandroid.presentation.navigation.WorkoutRoute
 import com.m2redx.whtandroid.presentation.navigation.contentRoute
+import com.m2redx.whtandroid.presentation.notice.Notice
+import com.m2redx.whtandroid.presentation.notice.NoticeHost
+import com.m2redx.whtandroid.presentation.notice.NoticeViewModel
 import com.m2redx.whtandroid.presentation.pet.PetRoute
 import com.m2redx.whtandroid.presentation.profile.ProfileRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
@@ -42,140 +54,172 @@ import com.m2redx.whtandroid.presentation.shopping.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.suggestion.SuggestionRoute
 import com.m2redx.whtandroid.presentation.week.WeekRoute
 import com.m2redx.whtandroid.presentation.workout.WorkoutRoute
+import java.time.LocalDate
 
 /** Root of the UI: the tabbed main screen, and the screens that open on top of it. */
 @Composable
-fun WhtApp(modifier: Modifier = Modifier) {
+fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val workoutTitle = stringResource(R.string.event_category_workout)
-    NavHost(
-        navController = navController,
-        startDestination = MainRoute,
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
-        enterTransition = { fadeIn(tween(FADE_MILLIS)) },
-        exitTransition = { fadeOut(tween(FADE_MILLIS)) },
-    ) {
-        composable<MainRoute> {
-            MainScreen(
-                onCaptureClick = { date ->
-                    navController.navigate(CaptureRoute(date?.toEpochDay())) { launchSingleTop = true }
-                },
-                onEventClick = { item ->
-                    if (item.meeting != null) {
-                        context.openMeeting(item.meeting)
-                    } else {
-                        val route = item.event.contentRoute(item.scheduledDate) ?: EventFormRoute(eventId = item.event.id)
-                        navController.navigate(route) { launchSingleTop = true }
+    val notice by noticeViewModel.notice.collectAsStateWithLifecycle()
+    var requestedDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    Box(modifier = modifier.background(MaterialTheme.colorScheme.background)) {
+        NavHost(
+            navController = navController,
+            startDestination = MainRoute,
+            enterTransition = { fadeIn(tween(FADE_MILLIS)) },
+            exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+        ) {
+            composable<MainRoute> {
+                MainScreen(
+                    requestedDate = requestedDate,
+                    onRequestedDateShown = { requestedDate = null },
+                    onCaptureClick = { date ->
+                        navController.navigate(CaptureRoute(date?.toEpochDay())) { launchSingleTop = true }
+                    },
+                    onEventClick = { item ->
+                        if (item.meeting != null) {
+                            context.openMeeting(item.meeting)
+                        } else {
+                            val route = item.event.contentRoute(item.scheduledDate) ?: EventFormRoute(eventId = item.event.id)
+                            navController.navigate(route) { launchSingleTop = true }
+                        }
+                    },
+                    onAddWorkoutClick = { date ->
+                        navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onAddFoodClick = { date, meal ->
+                        navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) { launchSingleTop = true }
+                    },
+                    onWeekClick = { navController.navigate(WeekRoute) { launchSingleTop = true } },
+                    onSuggestionsClick = { navController.navigate(SuggestionRoute) { launchSingleTop = true } },
+                    onProfileClick = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
+                    onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<CaptureRoute> { entry ->
+                val epochDay = entry.toRoute<CaptureRoute>().epochDay
+                // Naming the route keeps a double tap from closing the main screen as well.
+                CaptureRoute(
+                    onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
+                    onConfirm = {
+                        navController.navigate(EventFormRoute(title = it, epochDay = epochDay, isSpoken = true)) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable<EventFormRoute> { entry ->
+                val route = entry.toRoute<EventFormRoute>()
+                EventFormRoute(
+                    route = route,
+                    onBack = { navController.popBackStack<EventFormRoute>(inclusive = true) },
+                    onFinished = { outcome ->
+                        val created = (outcome as? EventFormOutcome.Saved)?.takeIf { it.isNew }?.event
+                        val content = created?.takeIf { route.petId == null }?.contentRoute(created.firstDate)
+                        when (outcome) {
+                            // The list or workout that opens is confirmation enough, and needs the room at the bottom.
+                            is EventFormOutcome.Saved -> if (content == null) {
+                                noticeViewModel.show(Notice.Saved(outcome.event, outcome.isNew, canShow = outcome.isElsewhere))
+                            }
+                            is EventFormOutcome.Deleted -> noticeViewModel.show(Notice.Deleted(outcome.undo))
+                            EventFormOutcome.Gone -> Unit
+                        }
+                        if (route.petId != null) {
+                            navController.popBackStack<EventFormRoute>(inclusive = true)
+                        } else {
+                            // Also closes the voice screen the text came from, or the screen the event was opened from.
+                            navController.popBackStack<MainRoute>(inclusive = false)
+                            content?.let { navController.navigate(it) }
+                        }
+                    },
+                )
+            }
+            composable<ShoppingListRoute> { entry ->
+                val route = entry.toRoute<ShoppingListRoute>()
+                ShoppingListRoute(
+                    route = route,
+                    onBack = { navController.popBackStack<ShoppingListRoute>(inclusive = true) },
+                    onEditEvent = {
+                        navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable<WorkoutRoute> { entry ->
+                val route = entry.toRoute<WorkoutRoute>()
+                WorkoutRoute(
+                    route = route,
+                    onBack = { navController.popBackStack<WorkoutRoute>(inclusive = true) },
+                    onEditEvent = {
+                        navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable<FoodPickerRoute> { entry ->
+                FoodPickerRoute(
+                    route = entry.toRoute(),
+                    onBack = { navController.popBackStack<FoodPickerRoute>(inclusive = true) },
+                )
+            }
+            composable<WeekRoute> {
+                WeekRoute(onBack = { navController.popBackStack<WeekRoute>(inclusive = true) })
+            }
+            composable<SuggestionRoute> {
+                SuggestionRoute(onBack = { navController.popBackStack<SuggestionRoute>(inclusive = true) })
+            }
+            composable<IntroRoute> {
+                IntroScreen(onDone = { navController.popBackStack<IntroRoute>(inclusive = true) })
+            }
+            composable<CycleRoute> {
+                CycleRoute(onBack = { navController.popBackStack<CycleRoute>(inclusive = true) })
+            }
+            composable<ProfileRoute> {
+                ProfileRoute(
+                    onBack = { navController.popBackStack<ProfileRoute>(inclusive = true) },
+                    onPetClick = { navController.navigate(PetRoute(it.id)) { launchSingleTop = true } },
+                    onCycleClick = { navController.navigate(CycleRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<PetRoute> { entry ->
+                val route = entry.toRoute<PetRoute>()
+                PetRoute(
+                    route = route,
+                    onBack = { navController.popBackStack<PetRoute>(inclusive = true) },
+                    onAddCare = { care, title ->
+                        navController.navigate(EventFormRoute(title = title, petId = route.petId, care = care.name)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onCareClick = {
+                        navController.navigate(EventFormRoute(eventId = it.id, petId = route.petId)) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable<SettingsRoute> {
+                SettingsRoute(
+                    onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) },
+                    onIntroClick = { navController.navigate(IntroRoute) { launchSingleTop = true } },
+                )
+            }
+        }
+        NoticeHost(
+            notice = notice,
+            onAction = {
+                when (it) {
+                    is Notice.Deleted -> noticeViewModel.undo(it)
+                    is Notice.Saved -> {
+                        noticeViewModel.dismiss(it)
+                        requestedDate = it.event.firstDate
+                        navController.popBackStack<MainRoute>(inclusive = false)
                     }
-                },
-                onAddWorkoutClick = { date ->
-                    navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
-                        launchSingleTop = true
-                    }
-                },
-                onAddFoodClick = { date, meal ->
-                    navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) { launchSingleTop = true }
-                },
-                onWeekClick = { navController.navigate(WeekRoute) { launchSingleTop = true } },
-                onSuggestionsClick = { navController.navigate(SuggestionRoute) { launchSingleTop = true } },
-                onProfileClick = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
-                onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
-            )
-        }
-        composable<CaptureRoute> { entry ->
-            val epochDay = entry.toRoute<CaptureRoute>().epochDay
-            // Naming the route keeps a double tap from closing the main screen as well.
-            CaptureRoute(
-                onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
-                onConfirm = {
-                    navController.navigate(EventFormRoute(title = it, epochDay = epochDay, isSpoken = true)) { launchSingleTop = true }
-                },
-            )
-        }
-        composable<EventFormRoute> { entry ->
-            val route = entry.toRoute<EventFormRoute>()
-            EventFormRoute(
-                route = route,
-                onBack = { navController.popBackStack<EventFormRoute>(inclusive = true) },
-                onFinished = { created ->
-                    if (route.petId != null) {
-                        navController.popBackStack<EventFormRoute>(inclusive = true)
-                        return@EventFormRoute
-                    }
-                    // Also closes the voice screen the text came from, or the screen the event was opened from.
-                    navController.popBackStack<MainRoute>(inclusive = false)
-                    created?.contentRoute(created.firstDate)?.let { navController.navigate(it) }
-                },
-            )
-        }
-        composable<ShoppingListRoute> { entry ->
-            val route = entry.toRoute<ShoppingListRoute>()
-            ShoppingListRoute(
-                route = route,
-                onBack = { navController.popBackStack<ShoppingListRoute>(inclusive = true) },
-                onEditEvent = {
-                    navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
-                },
-            )
-        }
-        composable<WorkoutRoute> { entry ->
-            val route = entry.toRoute<WorkoutRoute>()
-            WorkoutRoute(
-                route = route,
-                onBack = { navController.popBackStack<WorkoutRoute>(inclusive = true) },
-                onEditEvent = {
-                    navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
-                },
-            )
-        }
-        composable<FoodPickerRoute> { entry ->
-            FoodPickerRoute(
-                route = entry.toRoute(),
-                onBack = { navController.popBackStack<FoodPickerRoute>(inclusive = true) },
-            )
-        }
-        composable<WeekRoute> {
-            WeekRoute(onBack = { navController.popBackStack<WeekRoute>(inclusive = true) })
-        }
-        composable<SuggestionRoute> {
-            SuggestionRoute(onBack = { navController.popBackStack<SuggestionRoute>(inclusive = true) })
-        }
-        composable<IntroRoute> {
-            IntroScreen(onDone = { navController.popBackStack<IntroRoute>(inclusive = true) })
-        }
-        composable<CycleRoute> {
-            CycleRoute(onBack = { navController.popBackStack<CycleRoute>(inclusive = true) })
-        }
-        composable<ProfileRoute> {
-            ProfileRoute(
-                onBack = { navController.popBackStack<ProfileRoute>(inclusive = true) },
-                onPetClick = { navController.navigate(PetRoute(it.id)) { launchSingleTop = true } },
-                onCycleClick = { navController.navigate(CycleRoute) { launchSingleTop = true } },
-            )
-        }
-        composable<PetRoute> { entry ->
-            val route = entry.toRoute<PetRoute>()
-            PetRoute(
-                route = route,
-                onBack = { navController.popBackStack<PetRoute>(inclusive = true) },
-                onAddCare = { care, title ->
-                    navController.navigate(EventFormRoute(title = title, petId = route.petId, care = care.name)) {
-                        launchSingleTop = true
-                    }
-                },
-                onCareClick = {
-                    navController.navigate(EventFormRoute(eventId = it.id, petId = route.petId)) {
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
-        composable<SettingsRoute> {
-            SettingsRoute(
-                onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) },
-                onIntroClick = { navController.navigate(IntroRoute) { launchSingleTop = true } },
-            )
-        }
+                    Notice.Failed -> Unit
+                }
+            },
+            onDismiss = noticeViewModel::dismiss,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }

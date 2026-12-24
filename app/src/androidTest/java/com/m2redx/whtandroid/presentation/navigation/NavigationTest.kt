@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -96,8 +95,10 @@ class NavigationTest {
         compose.onNodeWithText("Haftalık özet").performScrollTo().performClick()
         waitForText("Tamamlanan planlar")
         compose.onNodeWithContentDescription("Sonraki hafta").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Önceki hafta").performClick()
-        compose.onNodeWithContentDescription("Sonraki hafta").assertIsEnabled()
+        press(hasContentDescription("Önceki hafta"))
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodes(hasContentDescription("Sonraki hafta") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
         pressBack()
         waitFor("Bugün")
     }
@@ -218,12 +219,43 @@ class NavigationTest {
 
         openEvent("$title yeni")
         compose.onNodeWithContentDescription("Sil").performClick()
-        compose.onNodeWithText("Sil").performClick()
 
         waitFor("Bugün")
         compose.waitUntil(TIMEOUT_MILLIS) {
             compose.onAllNodes(hasText("$title yeni")).fetchSemanticsNodes().isEmpty()
         }
+        press(hasText("Geri al"))
+        scrollTo(hasText("$title yeni"))
+    }
+
+    @Test
+    fun leavingTheFormAsksBeforeChangesAreLost() {
+        openForm("Deneme ${System.nanoTime()}")
+        compose.onNodeWithText("Not").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Not (isteğe bağlı)")).performTextReplacement("a")
+        Espresso.closeSoftKeyboard()
+
+        pressBack()
+        press(hasText("Düzenlemeye dön"))
+        compose.onNodeWithContentDescription("Geri").performClick()
+        press(hasText("Kaydetmeden çık"))
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodes(hasContentDescription("Onayla")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun anEventForAnotherDayCanBeShown() {
+        val title = "Deneme${System.nanoTime()}"
+        openForm("yarin $title")
+        waitForText("Yarın, tüm gün")
+        press(hasText("Kaydet"))
+
+        waitForText("Eklendi: Yarın, tüm gün")
+        press(hasText("Göster"))
+        waitForText(LocalDate.now().plusDays(1).toDayText())
+        // All-day events come first, so there is no need to scroll.
+        waitForText(title)
     }
 
     @Test
@@ -235,6 +267,7 @@ class NavigationTest {
         press(hasText("Kaydet"))
 
         waitForText("Liste boş. Aşağıya yaz ya da önerilerden seç.")
+        waitForText(LocalDate.now().toDayText(), substring = true)
         compose.onNode(hasSetTextAction()).performTextReplacement("2 litre süt, ekmek")
         compose.onNodeWithContentDescription("Listeye ekle").performClick()
         waitForText("Süt")
@@ -248,7 +281,6 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Düzenle").performClick()
         waitForText("Kaydı düzenle")
         compose.onNodeWithContentDescription("Sil").performClick()
-        compose.onNodeWithText("Sil").performClick()
         waitFor("Bugün")
     }
 
@@ -261,7 +293,8 @@ class NavigationTest {
         press(hasText("Kaydet"))
 
         waitForText("Henüz egzersiz yok. Aşağıdan ekleyebilirsin.")
-        compose.onNodeWithText("Egzersiz ekle").performClick()
+        // Appears once the keyboard has gone.
+        press(hasText("Egzersiz ekle"))
         compose.onNode(hasSetTextAction()).performTextReplacement("$title curl")
         waitForText("“$title curl” ekle")
         compose.onNodeWithText("“$title curl” ekle").performClick()
@@ -301,7 +334,6 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Düzenle").performClick()
         waitForText("Kaydı düzenle")
         compose.onNodeWithContentDescription("Sil").performClick()
-        compose.onNodeWithText("Sil").performClick()
         waitFor("Bugün")
     }
 
@@ -372,14 +404,12 @@ class NavigationTest {
     fun progressCanBeSeenForOneExercise() {
         tab("Spor").performClick()
         scrollTo(hasText("Tüm hareketler"))
-        compose.onNodeWithText("Tüm hareketler").performScrollTo().performClick()
-        waitForText("Bench press")
-        compose.onNodeWithText("Bench press").performClick()
+        press(hasText("Tüm hareketler"))
+        press(hasText("Bench press"))
         waitForText("En ağır set", substring = true)
         waitForText("70 kg", substring = true)
     }
 
-    /** For buttons that move along with the keyboard, where a touch could miss. */
     /** Saving a reminder would otherwise ask first. */
     private fun allowNotifications() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -388,10 +418,18 @@ class NavigationTest {
         }
     }
 
+    /** For buttons that move along with the keyboard or with content that is still loading, where a touch could miss. */
     private fun press(button: SemanticsMatcher) {
         val ready = button and hasClickAction() and isEnabled()
         compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(ready).fetchSemanticsNodes().size == 1 }
         compose.onNode(ready).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun openForm(sentence: String) {
+        compose.onNodeWithContentDescription("Sesle ekle").performClick()
+        compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(sentence)
+        press(hasContentDescription("Onayla"))
+        waitForText("Yeni kayıt")
     }
 
     private fun setField(set: String, label: String) =
@@ -400,7 +438,8 @@ class NavigationTest {
     private fun clickEvent(title: String) {
         waitFor("Bugün")
         scrollTo(hasText(title))
-        compose.onNodeWithText(title).performClick()
+        // A notice may still be in front of it.
+        press(hasText(title))
     }
 
     private fun scrollTo(node: SemanticsMatcher) = compose.waitUntil(TIMEOUT_MILLIS) {

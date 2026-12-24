@@ -3,6 +3,8 @@ package com.m2redx.whtandroid.presentation.eventform
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
+import com.m2redx.whtandroid.presentation.notice.Notice
+import com.m2redx.whtandroid.presentation.notice.NoticeViewModel
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.Clock
@@ -20,6 +22,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -100,7 +104,7 @@ class EventFormViewModelTest {
         viewModel(EventFormRoute(title = "İlk")).run {
             save()
             save()
-            assertTrue(uiState.value.isFinished)
+            assertNotNull(uiState.value.outcome)
         }
         val id = repository.events.value.single().id
 
@@ -112,7 +116,7 @@ class EventFormViewModelTest {
 
         viewModel(EventFormRoute(eventId = id)).run {
             delete()
-            assertTrue(uiState.value.isFinished)
+            assertNotNull(uiState.value.outcome)
         }
         assertTrue(repository.events.value.isEmpty())
     }
@@ -124,7 +128,8 @@ class EventFormViewModelTest {
 
         viewModel.save()
 
-        assertEquals(repository.events.value.single(), viewModel.uiState.value.created)
+        val outcome = viewModel.uiState.value.outcome
+        assertEquals(EventFormOutcome.Saved(repository.events.value.single(), isNew = true, isElsewhere = false), outcome)
         assertEquals(EventCategory.SHOPPING, repository.events.value.single().category)
         listOf("Marketing toplantısı", "Manavgat gezisi", "Dişçi", "Koşulları oku").forEach {
             assertEquals(it, EventCategory.GENERAL, suggestCategory(it))
@@ -132,6 +137,55 @@ class EventFormViewModelTest {
         listOf("Spor", "Akşam koşusu", "SPORA GİT").forEach {
             assertEquals(it, EventCategory.WORKOUT, suggestCategory(it))
         }
+    }
+
+    @Test
+    fun `only changes of the user are worth asking about`() {
+        val viewModel = viewModel(EventFormRoute(title = "yarın 18:00'de spor", isSpoken = true))
+        val original = viewModel.uiState.value.form!!
+        // Arrives after the form is shown.
+        assertEquals(15, original.reminder)
+        assertFalse(viewModel.uiState.value.hasChanges)
+
+        viewModel.setForm(original.copy(title = "Yüzme"))
+        assertTrue(viewModel.uiState.value.hasChanges)
+
+        viewModel.setForm(original)
+        assertFalse(viewModel.uiState.value.hasChanges)
+
+        viewModel.setForm(original.copy(reminderChoice = ReminderChoice(5)))
+        viewModel.save()
+        assertFalse(viewModel.uiState.value.hasChanges)
+    }
+
+    @Test
+    fun `tells when the event ends up on another day`() {
+        fun EventFormViewModel.isElsewhere() = (uiState.value.outcome as EventFormOutcome.Saved).isElsewhere
+
+        assertTrue(viewModel(EventFormRoute(title = "yarın spor", isSpoken = true)).apply { save() }.isElsewhere())
+        val id = repository.events.value.single().id
+        assertFalse(viewModel(EventFormRoute(eventId = id)).apply { save() }.isElsewhere())
+
+        val moved = viewModel(EventFormRoute(eventId = id))
+        moved.setForm(moved.uiState.value.form!!.withDate(LocalDate.of(2026, 12, 30)))
+        moved.save()
+        assertTrue(moved.isElsewhere())
+    }
+
+    @Test
+    fun `a deleted event can be put back`() {
+        viewModel(EventFormRoute(title = "Dişçi")).save()
+        val event = repository.events.value.single()
+        val viewModel = viewModel(EventFormRoute(eventId = event.id)).apply { delete() }
+        assertTrue(repository.events.value.isEmpty())
+
+        val notices = NoticeViewModel()
+        val notice = Notice.Deleted((viewModel.uiState.value.outcome as EventFormOutcome.Deleted).undo)
+        notices.show(notice)
+        notices.undo(notice)
+
+        assertEquals(listOf(event), repository.events.value)
+        assertNull(notices.notice.value)
     }
 
     @Test
@@ -143,7 +197,7 @@ class EventFormViewModelTest {
 
     @Test
     fun `closes when the event no longer exists`() {
-        assertTrue(viewModel(EventFormRoute(eventId = "gone")).uiState.value.isFinished)
+        assertEquals(EventFormOutcome.Gone, viewModel(EventFormRoute(eventId = "gone")).uiState.value.outcome)
     }
 
     private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, settings, clock)

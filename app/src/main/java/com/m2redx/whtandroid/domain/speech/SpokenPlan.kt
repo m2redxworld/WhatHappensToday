@@ -40,7 +40,7 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
     private val today = now.toLocalDate()
 
     /** Lowercase, with everything that was understood blanked out. Always as long as [text]. */
-    private val rest = StringBuilder(text.lowercase(TurkishLocale))
+    private val rest = StringBuilder(withTurkishLetters(text.lowercase(TurkishLocale)))
 
     private var date: LocalDate? = null
 
@@ -317,6 +317,26 @@ private const val MINUTES = """[:.]\d{2}|\s+buçuk"""
 private val WEEKDAY = Weekdays.keys.sortedByDescending { it.length }.joinToString("|", "(?:", ")")
 private val NUMBER = Numbers.keys.sortedByDescending { it.length }.joinToString("|", "(?:\\d{1,3}|", ")")
 
+/** "yarın" by "yarin", for everything the patterns below look for. "Geçe" is missing, because "gece" is a word too. */
+private val WithoutTurkishLetters: Map<String, String> = (
+    Weekdays.keys + Months + Numbers.keys.flatMap { it.split(' ') } + listOf(
+        "yarın", "yarım", "bugün", "öbür", "önümüzdeki", "gün", "günü", "günleri", "ayın", "içi", "buçuk", "çeyrek",
+        "öğle", "akşam", "akşamüstü", "yarısı", "arası", "civarı", "sularında", "için",
+    )
+    ).associateBy(::withoutTurkishLetters).filter { (plain, word) -> plain != word }
+
+/** Endings may follow. "Beste" is a name, not five o'clock. */
+private val PlainWord = Regex(
+    WORD_START + """(?!beste(?!\p{L}))""" + WithoutTurkishLetters.keys.sortedByDescending { it.length }.joinToString("|", "(?:", ")"),
+)
+
+/** Many people type without them. Keeps the length; words that do have such a letter are left alone. */
+private fun withTurkishLetters(lowercase: String): String =
+    PlainWord.replace(lowercase) { WithoutTurkishLetters.getValue(it.value) }
+
+private fun withoutTurkishLetters(word: String): String =
+    word.map { letter -> "ığüşöç".indexOf(letter).let { if (it < 0) letter else "igusoc"[it] } }.joinToString("")
+
 private fun words(pattern: String) = Regex(WORD_START + pattern + WORD_END)
 
 private val PartOfDay = words("(?:$PART)")
@@ -347,7 +367,7 @@ private val Weekend = words("""(?:bu\s+)?hafta\s?sonu""")
 /** "Pazar" is a market too, so it is only a day without an ending, and "cuma namazı" is a name. */
 private val Weekday = words(
     """(?:bu\s+|önümüzdeki\s+|gelecek\s+)?($WEEKDAY)(?:(?<!pazar)['’]?y[ae](?:\s+kadar)?|\s+günü)?""" +
-        """(?!\s+(?:namaz|alışveriş|yeri|pazarı|kahvaltı))""",
+        """(?!\s+(?:namaz|al[ıi][şs]veri[şs]|yeri|pazar[ıi]|kahvalt[ıi]))""",
 )
 private val Midnight = words("""gece\s+yarısı(?:nda)?""")
 private val TimeRange = words(

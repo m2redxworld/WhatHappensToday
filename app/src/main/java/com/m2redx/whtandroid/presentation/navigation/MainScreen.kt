@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,10 +56,13 @@ private val RailMinWidth = 600.dp
 /**
  * The tabs and the microphone button.
  *
+ * @param requestedDate a day to open on the first tab.
  * @param onCaptureClick gets the day on screen, or null for today.
  */
 @Composable
 fun MainScreen(
+    requestedDate: LocalDate?,
+    onRequestedDateShown: () -> Unit,
     onCaptureClick: (LocalDate?) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
@@ -73,6 +77,7 @@ fun MainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val currentTab = navController.currentTab()
     var shownDate by remember { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(requestedDate) { if (requestedDate != null) navController.openTab(MainTab.TODAY) }
     val useRail = LocalWindowInfo.current.containerDpSize.width >= RailMinWidth
 
     Scaffold(
@@ -132,6 +137,8 @@ fun MainScreen(
             ) {
                 composable<TodayTab> {
                     TodayRoute(
+                        requestedDate = requestedDate,
+                        onRequestedDateShown = onRequestedDateShown,
                         onEventClick = onEventClick,
                         onWeekClick = onWeekClick,
                         onSuggestionsClick = onSuggestionsClick,

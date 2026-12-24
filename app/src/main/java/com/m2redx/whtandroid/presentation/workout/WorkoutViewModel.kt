@@ -60,15 +60,15 @@ class WorkoutViewModel @AssistedInject constructor(
 
     /** Null while loading. */
     val uiState: StateFlow<WorkoutUiState?> = combine(
-        flow { emit(eventRepository.getEvent(route.eventId)?.title.orEmpty()) },
+        flow { emit(eventRepository.getEvent(route.eventId)) },
         workoutRepository.observeExercises(day),
         workoutRepository.observeUsedExercises(ExerciseKind.STRENGTH),
         workoutRepository.observeUsedExercises(ExerciseKind.ENDURANCE),
         hasFailed,
-    ) { title, exercises, strength, endurance, hasFailed ->
+    ) { event, exercises, strength, endurance, hasFailed ->
         WorkoutUiState(
-            title = title,
-            date = day.date,
+            title = event?.title.orEmpty(),
+            date = day.date ?: event?.firstDate,
             exercises = exercises,
             usedExercises = mapOf(ExerciseKind.STRENGTH to strength, ExerciseKind.ENDURANCE to endurance),
             hasFailed = hasFailed,

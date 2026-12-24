@@ -4,9 +4,14 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.m2redx.whtandroid.data.local.ShoppingItemEntity
 import com.m2redx.whtandroid.data.local.WhtDatabase
+import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
+import com.m2redx.whtandroid.data.local.toEntity
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.ExerciseKind
+import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import java.time.Clock
 import java.time.Instant
@@ -146,6 +151,29 @@ class OfflineEventRepositoryTest {
         assertTrue(idsOn(monday).isEmpty())
         val day = monday.toEpochDay()
         assertTrue(database.eventDao().observeCompletions(day, day).first().isEmpty())
+    }
+
+    @Test
+    fun undoingADeletionBringsEverythingBack() = runTest {
+        val event = event("a", monday.atTime(8, 0)).copy(recurrenceRule = "FREQ=DAILY")
+        val day = monday.toEpochDay()
+        repository.saveEvent(event)
+        repository.setCompleted(event, monday, isCompleted = true)
+        val milk = ShoppingItemEntity("milk", "a", day, "Süt", "2 litre", isChecked = true, createdAt = 1)
+        database.eventDao().insertContent(emptyList(), listOf(milk), emptyList(), emptyList())
+        database.workoutDao().insertExercise(WorkoutExerciseEntity(7, "a", day, "Squat", "squat", ExerciseKind.STRENGTH))
+        database.workoutDao().insertSet(SetValues.Strength(10, 60_000).toEntity(exerciseId = 7))
+        suspend fun content() = with(database.eventDao()) {
+            listOf(findById("a"), findCompletions("a"), findShoppingItems("a"), findExercises("a"))
+        }
+        val before = content()
+
+        val undo = repository.deleteEvent("a")
+        assertEquals(listOf(null, emptyList<Any>(), emptyList<Any>(), emptyList<Any>()), content())
+
+        undo()
+        undo()
+        assertEquals(before, content())
     }
 
     @Test

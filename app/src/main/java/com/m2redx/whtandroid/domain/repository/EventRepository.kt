@@ -6,6 +6,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 
+/** Takes back what was just done. */
+fun interface Undo {
+    suspend operator fun invoke()
+}
+
 interface EventRepository {
 
     /**
@@ -25,7 +30,8 @@ interface EventRepository {
     /** Creates the event, or updates the one with the same ID. */
     suspend fun saveEvent(event: Event)
 
-    suspend fun deleteEvent(id: String)
+    /** @return puts the event back as it was, with its completed days, lists and workouts. */
+    suspend fun deleteEvent(id: String): Undo
 
     /**
      * Marks an event as done or not done.

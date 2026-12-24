@@ -1,9 +1,12 @@
 package com.m2redx.whtandroid.presentation.eventform
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -29,11 +33,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,21 +53,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
-import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
@@ -70,7 +80,6 @@ import com.m2redx.whtandroid.core.time.toDayName
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toFullDateText
 import com.m2redx.whtandroid.core.time.toTimeText
-import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.presentation.AllDayReminderOptions
@@ -78,6 +87,7 @@ import com.m2redx.whtandroid.presentation.TimedReminderOptions
 import com.m2redx.whtandroid.presentation.label
 import com.m2redx.whtandroid.presentation.mustAskToNotify
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
+import com.m2redx.whtandroid.presentation.pet.recurrenceText
 import com.m2redx.whtandroid.presentation.reminderLabel
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -89,14 +99,12 @@ import java.time.ZonedDateTime
 fun EventFormRoute(
     route: EventFormRoute,
     onBack: () -> Unit,
-    onFinished: (created: Event?) -> Unit,
+    onFinished: (EventFormOutcome) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EventFormViewModel = hiltViewModel<EventFormViewModel, EventFormViewModel.Factory> { it.create(route) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState.isFinished) {
-        if (uiState.isFinished) onFinished(uiState.created)
-    }
+    LaunchedEffect(uiState.outcome) { uiState.outcome?.let(onFinished) }
     val context = LocalContext.current
     // The answer only decides whether the reminder will be shown; the event is saved either way.
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -146,12 +154,17 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
         }
     }
     var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var isConfirmingLeave by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = uiState.hasChanges) { isConfirmingLeave = true }
 
     val header = @Composable {
         FormHeader(
             isEditing = uiState.isEditing,
-            onBack = actions.onBack,
-            onDelete = { isConfirmingDelete = true },
+            onBack = { if (uiState.hasChanges) isConfirmingLeave = true else actions.onBack() },
+            // Can be taken back, so only what reaches further than this one day is worth a question.
+            onDelete = {
+                if (uiState.initialForm?.repeat == Repeat.NONE) actions.onDelete() else isConfirmingDelete = true
+            },
         )
     }
     val saveBar = @Composable {
@@ -190,46 +203,15 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
-                    TextFields(form = form, onFormChange = actions.onFormChange)
-                    CardSection(title = stringResource(R.string.form_section_type)) {
-                        ChipGroup {
-                            EventType.entries.forEach { type ->
-                                Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
-                            }
-                        }
-                    }
-                    CardSection(title = stringResource(R.string.form_section_category)) {
-                        ChipGroup {
-                            EventCategory.entries.forEach { category ->
-                                Chip(stringResource(category.label), category == form.category) {
-                                    actions.onFormChange(form.copy(category = category))
-                                }
-                            }
-                        }
-                        val hint = when (form.category) {
-                            EventCategory.GENERAL -> null
-                            EventCategory.SHOPPING -> R.string.form_shopping_hint
-                            EventCategory.WORKOUT -> R.string.form_workout_hint
-                        }
-                        if (hint != null && !uiState.isEditing) {
-                            Text(
-                                text = stringResource(hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    CardSection(title = stringResource(R.string.form_section_time)) {
-                        TimeFields(form = form, actions = actions)
-                    }
-                    if (form.date != null) {
-                        CardSection(title = stringResource(R.string.event_type_reminder)) {
-                            ReminderFields(form = form, onFormChange = actions.onFormChange)
-                        }
-                        CardSection(title = stringResource(R.string.form_section_repeat)) {
-                            RepeatFields(form = form, onFormChange = actions.onFormChange)
-                        }
-                    }
+                    OutlinedTextField(
+                        value = form.title,
+                        onValueChange = { actions.onFormChange(form.copy(title = it)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.form_field_title)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        shape = MaterialTheme.shapes.medium,
+                    )
+                    FormSections(form = form, isEditing = uiState.isEditing, actions = actions)
                 }
                 if (!areBarsFixed) saveBar()
             }
@@ -237,13 +219,29 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
     }
 
     if (isConfirmingDelete) {
-        DeleteDialog(
-            isRepeating = uiState.form?.repeat != Repeat.NONE,
+        ConfirmDialog(
+            title = stringResource(R.string.form_delete_title),
+            text = stringResource(R.string.form_delete_body_repeating),
+            confirm = stringResource(R.string.action_delete),
+            dismiss = stringResource(R.string.action_cancel),
             onConfirm = {
                 isConfirmingDelete = false
                 actions.onDelete()
             },
             onDismiss = { isConfirmingDelete = false },
+        )
+    }
+    if (isConfirmingLeave) {
+        ConfirmDialog(
+            title = stringResource(R.string.form_leave_title),
+            text = stringResource(R.string.form_leave_body),
+            confirm = stringResource(R.string.form_leave_confirm),
+            dismiss = stringResource(R.string.form_leave_stay),
+            onConfirm = {
+                isConfirmingLeave = false
+                actions.onBack()
+            },
+            onDismiss = { isConfirmingLeave = false },
         )
     }
 }
@@ -299,25 +297,173 @@ private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
     }
 }
 
+private enum class FormSection { TIME, REMINDER, REPEAT, TYPE, CATEGORY, NOTE }
+
+/** Everything but the title: what was chosen can be seen at a glance, and one part at a time is open to change it. */
 @Composable
-private fun TextFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
-    val keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
-            value = form.title,
-            onValueChange = { onFormChange(form.copy(title = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.form_field_title)) },
-            keyboardOptions = keyboardOptions,
-            shape = MaterialTheme.shapes.medium,
+private fun FormSections(form: EventForm, isEditing: Boolean, actions: EventFormActions) {
+    var openSection by rememberSaveable { mutableStateOf<FormSection?>(null) }
+
+    @Composable
+    fun Section(section: FormSection, label: String, value: String, content: @Composable ColumnScope.() -> Unit) =
+        ExpandableRow(
+            isExpanded = openSection == section,
+            onToggle = { openSection = if (openSection == section) null else section },
+            header = { SectionSummary(label, value) },
+            content = content,
         )
-        OutlinedTextField(
-            value = form.description,
-            onValueChange = { onFormChange(form.copy(description = it)) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.form_field_description)) },
-            keyboardOptions = keyboardOptions,
-            shape = MaterialTheme.shapes.medium,
+
+    FormCard {
+        ExpandableRow(
+            isExpanded = openSection == FormSection.TIME,
+            onToggle = { openSection = if (openSection == FormSection.TIME) null else FormSection.TIME },
+            header = { ScheduleSummary(form) },
+        ) {
+            TimeFields(form = form, actions = actions)
+        }
+    }
+    FormCard {
+        if (form.date != null) {
+            Section(FormSection.REMINDER, stringResource(R.string.event_type_reminder), reminderSummary(form)) {
+                ReminderFields(form = form, onFormChange = actions.onFormChange)
+            }
+            val repeat = form.recurrence?.let { recurrenceText(it) } ?: stringResource(R.string.form_repeat_none)
+            Section(FormSection.REPEAT, stringResource(R.string.form_section_repeat), repeat) {
+                RepeatFields(form = form, onFormChange = actions.onFormChange)
+            }
+        }
+        Section(FormSection.TYPE, stringResource(R.string.form_section_type), stringResource(form.type.label)) {
+            ChipGroup {
+                EventType.entries.forEach { type ->
+                    Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
+                }
+            }
+        }
+        Section(FormSection.CATEGORY, stringResource(R.string.form_section_category), stringResource(form.category.label)) {
+            CategoryFields(form = form, isEditing = isEditing, onFormChange = actions.onFormChange)
+        }
+        val note = form.description.trim().ifEmpty { stringResource(R.string.form_end_none) }
+        Section(FormSection.NOTE, stringResource(R.string.form_field_note), note) {
+            OutlinedTextField(
+                value = form.description,
+                onValueChange = { actions.onFormChange(form.copy(description = it)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.form_field_description)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                shape = MaterialTheme.shapes.medium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FormCard(content: @Composable ColumnScope.() -> Unit) = Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainer,
+) {
+    Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp), content = content)
+}
+
+@Composable
+private fun ExpandableRow(
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+    header: @Composable RowScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val rotation by animateFloatAsState(if (isExpanded) -90f else 90f, label = "arrow")
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics {
+                    if (isExpanded) collapse { onToggle(); true } else expand { onToggle(); true }
+                }
+                .heightIn(min = 52.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            header()
+            Icon(
+                painter = painterResource(R.drawable.ic_next),
+                contentDescription = null,
+                modifier = Modifier.rotate(rotation),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AnimatedVisibility(visible = isExpanded) {
+            Column(
+                modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Large, because a time that was misheard has to stand out. */
+@Composable
+private fun RowScope.ScheduleSummary(form: EventForm) = Column(
+    modifier = Modifier
+        .weight(1f)
+        .padding(vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(2.dp),
+) {
+    Text(text = scheduleText(form), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+    form.firstDate?.toFullDateText()?.let { date ->
+        Text(
+            text = if (form.repeat == Repeat.NONE) date else stringResource(R.string.form_first_day, date),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RowScope.SectionSummary(label: String, value: String) {
+    Text(text = label, style = MaterialTheme.typography.bodyLarge)
+    Text(
+        text = value,
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.End,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun reminderSummary(form: EventForm): String {
+    val label = reminderLabel(form.reminder, isAllDay = form.startTime == null)
+    return if (isReminderMissed(form)) stringResource(R.string.form_reminder_missed, label) else label
+}
+
+@Composable
+private fun isReminderMissed(form: EventForm): Boolean = remember(form) {
+    form.repeat == Repeat.NONE && form.reminderAt?.let { it <= ZonedDateTime.now() } == true
+}
+
+@Composable
+private fun CategoryFields(form: EventForm, isEditing: Boolean, onFormChange: (EventForm) -> Unit) {
+    ChipGroup {
+        EventCategory.entries.forEach { category ->
+            Chip(stringResource(category.label), category == form.category) { onFormChange(form.copy(category = category)) }
+        }
+    }
+    val hint = when (form.category) {
+        EventCategory.GENERAL -> null
+        EventCategory.SHOPPING -> R.string.form_shopping_hint
+        EventCategory.WORKOUT -> R.string.form_workout_hint
+    }
+    if (hint != null && !isEditing) {
+        Text(
+            text = stringResource(hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -392,9 +538,8 @@ private fun ReminderFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
         }
     }
     form.reminderAt?.let { at ->
-        val isPast = form.repeat == Repeat.NONE && remember(form) { at <= ZonedDateTime.now() }
         Text(
-            text = if (isPast) {
+            text = if (isReminderMissed(form)) {
                 stringResource(R.string.form_reminder_past)
             } else {
                 stringResource(R.string.form_reminder_at, at.toLocalDate().toDayText(), at.toLocalTime().toTimeText())
@@ -470,17 +615,20 @@ private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DeleteDialog(isRepeating: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.form_delete_title)) },
-        text = {
-            Text(stringResource(if (isRepeating) R.string.form_delete_body_repeating else R.string.form_delete_body))
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_delete)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
-}
+private fun ConfirmDialog(
+    title: String,
+    text: String,
+    confirm: String,
+    dismiss: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
+)
 
 @get:StringRes
 private val Repeat.label: Int

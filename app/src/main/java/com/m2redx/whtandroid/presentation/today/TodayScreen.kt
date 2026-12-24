@@ -74,9 +74,14 @@ private val MaxContentWidth = 640.dp
 /** Above this, separate progress segments become too thin to read. */
 private const val MAX_PROGRESS_SEGMENTS = 10
 
-/** @param onDateShown called with the day on screen, or null for today. */
+/**
+ * @param requestedDate a day to go to.
+ * @param onDateShown called with the day on screen, or null for today.
+ */
 @Composable
 fun TodayRoute(
+    requestedDate: LocalDate?,
+    onRequestedDateShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
@@ -90,6 +95,12 @@ fun TodayRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     uiState?.let { state ->
+        LaunchedEffect(requestedDate) {
+            requestedDate?.let {
+                viewModel.selectDate(it)
+                onRequestedDateShown()
+            }
+        }
         LaunchedEffect(state.selectedDate, state.today) {
             onDateShown(state.selectedDate.takeIf { it != state.today })
         }

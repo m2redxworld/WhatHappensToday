@@ -10,6 +10,7 @@ import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.Undo
 import com.m2redx.whtandroid.domain.speech.SpokenPlan
 import com.m2redx.whtandroid.domain.speech.readSpokenPlan
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
@@ -38,11 +39,26 @@ data class EventFormUiState(
     /** A save or delete is running. */
     val isBusy: Boolean = false,
     val hasFailed: Boolean = false,
-    /** The event was saved or deleted, so the screen can close. */
-    val isFinished: Boolean = false,
-    /** Set when a new event was saved. */
-    val created: Event? = null,
-)
+    /** What the form looked like when it was opened. */
+    val initialForm: EventForm? = null,
+    /** Set when there is nothing left to do here, so the screen can close. */
+    val outcome: EventFormOutcome? = null,
+) {
+    /** Leaving now would lose something. */
+    val hasChanges: Boolean
+        get() = outcome == null && form != null && initialForm != null && !form.hasSameContentAs(initialForm)
+}
+
+sealed interface EventFormOutcome {
+
+    /** @property isElsewhere it is on another day than the one the user came from. */
+    data class Saved(val event: Event, val isNew: Boolean, val isElsewhere: Boolean) : EventFormOutcome
+
+    data class Deleted(val undo: Undo) : EventFormOutcome
+
+    /** The event no longer exists, for example because it was deleted from another screen. */
+    data object Gone : EventFormOutcome
+}
 
 @HiltViewModel(assistedFactory = EventFormViewModel.Factory::class)
 class EventFormViewModel @AssistedInject constructor(
@@ -75,7 +91,7 @@ class EventFormViewModel @AssistedInject constructor(
                 zone = now.zone,
             )
             val care = route.care?.let(PetCare::valueOf)
-            _uiState.update { it.copy(form = if (care == null) form.withSchedule(spoken) else form.withScheduleFor(care)) }
+            open(if (care == null) form.withSchedule(spoken) else form.withScheduleFor(care))
             launchReportingFailure {
                 val settings = settingsRepository.reminders.first()
                 updateForm {
@@ -86,9 +102,11 @@ class EventFormViewModel @AssistedInject constructor(
             launchReportingFailure {
                 val event = eventRepository.getEvent(route.eventId)
                 existing = event
-                // The event is gone, for example deleted from another screen.
-                val form = event?.toForm()?.copy(defaultRings = settingsRepository.reminders.first().isAlarm)
-                _uiState.update { it.copy(form = form, isFinished = event == null) }
+                if (event == null) {
+                    _uiState.update { it.copy(outcome = EventFormOutcome.Gone) }
+                } else {
+                    open(event.toForm().copy(defaultRings = settingsRepository.reminders.first().isAlarm))
+                }
             }
         }
     }
@@ -110,27 +128,34 @@ class EventFormViewModel @AssistedInject constructor(
         finishAfter {
             val event = form.toEvent(existing, UUID.randomUUID().toString(), clock.instant())
             eventRepository.saveEvent(event)
-            if (existing == null) _uiState.update { it.copy(created = event) }
+            val earlierDate = existing.let { if (it == null) suggestedDate() else it.firstDate }
+            EventFormOutcome.Saved(
+                event = event,
+                isNew = existing == null,
+                isElsewhere = event.firstDate != null && event.firstDate != earlierDate,
+            )
         }
     }
 
     fun delete() {
         val event = existing ?: return
-        finishAfter { eventRepository.deleteEvent(event.id) }
+        finishAfter { EventFormOutcome.Deleted(eventRepository.deleteEvent(event.id)) }
     }
 
     fun onFailureShown() = _uiState.update { it.copy(hasFailed = false) }
 
+    private fun open(form: EventForm) = _uiState.update { it.copy(form = form, initialForm = form) }
+
     private fun updateForm(change: (EventForm) -> EventForm) =
         _uiState.update { state -> state.copy(form = state.form?.let(change)) }
 
-    private fun finishAfter(action: suspend () -> Unit) {
+    private fun finishAfter(action: suspend () -> EventFormOutcome) {
         // A double tap must not save twice.
-        if (_uiState.value.isBusy || _uiState.value.isFinished) return
+        if (_uiState.value.isBusy || _uiState.value.outcome != null) return
         _uiState.update { it.copy(isBusy = true) }
         launchReportingFailure {
-            action()
-            _uiState.update { it.copy(isFinished = true) }
+            val outcome = action()
+            _uiState.update { it.copy(outcome = outcome) }
         }
     }
 

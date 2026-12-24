@@ -9,6 +9,7 @@ import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.Undo
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
@@ -78,7 +79,10 @@ class OfflineEventRepository @Inject constructor(
         }
     }
 
-    override suspend fun deleteEvent(id: String) = eventDao.deleteById(id)
+    override suspend fun deleteEvent(id: String): Undo {
+        val deleted = eventDao.deleteWithContent(id)
+        return Undo { deleted?.let { eventDao.restore(it) } }
+    }
 
     override suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean) {
         if (event.recurrence == null) {

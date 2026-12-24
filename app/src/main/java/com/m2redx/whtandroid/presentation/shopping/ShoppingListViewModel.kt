@@ -63,17 +63,17 @@ class ShoppingListViewModel @AssistedInject constructor(
 
     /** Null while loading. */
     val uiState: StateFlow<ShoppingListUiState?> = combine(
-        flow { emit(eventRepository.getEvent(route.eventId)?.title.orEmpty()) },
+        flow { emit(eventRepository.getEvent(route.eventId)) },
         lists,
         shoppingRepository.observeFrequentProducts(),
         snapshotFlow { input },
         hasFailed,
-    ) { title, (items, leftovers), frequent, input, hasFailed ->
+    ) { event, (items, leftovers), frequent, input, hasFailed ->
         val names = items.map { it.name }
         val keys = names.map(::productKey).toSet()
         ShoppingListUiState(
-            title = title,
-            date = day.date,
+            title = event?.title.orEmpty(),
+            date = day.date ?: event?.firstDate,
             items = items,
             leftovers = leftovers.filter { productKey(it.name) !in keys },
             suggestions = ProductSuggestions.suggest(ShoppingEntry.parseLast(input).name, frequent, onList = names),
