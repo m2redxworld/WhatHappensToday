@@ -87,6 +87,14 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `days next to the month are loaded, so they can be swiped to`() = runTest {
+        repository.events.value = listOf(event("new year", LocalDate.of(2027, 1, 1)))
+        observeState()
+
+        assertEquals(listOf("new year"), state.itemsOn(LocalDate.of(2027, 1, 1)).map { it.event.id })
+    }
+
+    @Test
     fun `at midnight today moves on, but a picked day stays`() = runTest {
         observeState()
         time.minutes.value = today.plusDays(1).atStartOfDay(ISTANBUL)

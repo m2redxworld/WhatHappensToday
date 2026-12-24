@@ -14,6 +14,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
@@ -49,12 +50,13 @@ class EventFormViewModel @AssistedInject constructor(
     val uiState: StateFlow<EventFormUiState> = _uiState.asStateFlow()
 
     private var existing: Event? = null
+    private val suggestedDay = route.epochDay?.let(LocalDate::ofEpochDay)
 
     init {
         if (route.eventId == null) {
             val now = now()
             val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
-            _uiState.update { it.copy(form = EventForm(title = title, date = now.toLocalDate(), zone = now.zone)) }
+            _uiState.update { it.copy(form = EventForm(title = title, date = suggestedDate(), zone = now.zone)) }
             launchReportingFailure {
                 val default = settingsRepository.reminders.first().defaultMinutesBefore
                 updateForm { it.copy(defaultReminder = default) }
@@ -71,9 +73,9 @@ class EventFormViewModel @AssistedInject constructor(
 
     fun setForm(form: EventForm) = _uiState.update { it.copy(form = form) }
 
-    fun setType(type: EventType) = updateForm { it.withType(type, today = now().toLocalDate()) }
+    fun setType(type: EventType) = updateForm { it.withType(type, today = suggestedDate()) }
 
-    fun setDated(isDated: Boolean) = updateForm { it.withDate(if (isDated) now().toLocalDate() else null) }
+    fun setDated(isDated: Boolean) = updateForm { it.withDate(if (isDated) suggestedDate() else null) }
 
     fun setAllDay(isAllDay: Boolean) = updateForm {
         val nextHour = now().toLocalTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
@@ -120,6 +122,8 @@ class EventFormViewModel @AssistedInject constructor(
             }
         }
     }
+
+    private fun suggestedDate(): LocalDate = suggestedDay ?: now().toLocalDate()
 
     private fun now(): ZonedDateTime = clock.instant().atZone(ZoneId.systemDefault())
 

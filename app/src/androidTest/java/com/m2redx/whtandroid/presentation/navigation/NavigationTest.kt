@@ -1,6 +1,8 @@
 package com.m2redx.whtandroid.presentation.navigation
 
 import android.Manifest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -16,10 +18,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.m2redx.whtandroid.MainActivity
 import com.m2redx.whtandroid.core.time.toDayText
+import com.m2redx.whtandroid.core.time.toFullDateText
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Before
@@ -84,6 +89,23 @@ class NavigationTest {
     }
 
     @Test
+    fun calendarDaysCanBeSwipedAndNewEventsAreForThatDay() {
+        val tomorrow = LocalDate.now().plusDays(1)
+        tab("Takvim").performClick()
+        waitForText(LocalDate.now().toDayText())
+
+        compose.onNodeWithText(LocalDate.now().toDayText()).performTouchInput { swipeLeft() }
+        waitForText(tomorrow.toDayText())
+        compose.onNode(isSelectable() and isSelected() and hasContentDescription(tomorrow.toDayText(), substring = true))
+            .assertExists()
+
+        compose.onNodeWithContentDescription("Sesle ekle").performClick()
+        compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement("a")
+        compose.onNodeWithContentDescription("Onayla").performClick()
+        waitForText(tomorrow.toFullDateText())
+    }
+
+    @Test
     fun selectedTabSurvivesActivityRecreation() {
         tab("Takvim").performClick()
 
@@ -133,7 +155,7 @@ class NavigationTest {
     private fun openEvent(title: String) {
         waitFor("Bugün")
         compose.waitUntil(TIMEOUT_MILLIS) {
-            runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(title)) }.isSuccess
+            runCatching { compose.onNode(verticalList).performScrollToNode(hasText(title)) }.isSuccess
         }
         compose.onNodeWithText(title).performClick()
         compose.waitUntil(TIMEOUT_MILLIS) {
@@ -163,6 +185,9 @@ class NavigationTest {
     private fun tab(label: String) = compose.onNode(hasContentDescription(label) and isSelectable())
 
     private companion object {
+        /** The days are a horizontal list of their own. */
+        val verticalList = hasScrollToNodeAction() and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         const val TIMEOUT_MILLIS = 15_000L
     }
 }

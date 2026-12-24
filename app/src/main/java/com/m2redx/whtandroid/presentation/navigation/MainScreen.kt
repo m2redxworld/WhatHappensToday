@@ -23,7 +23,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -38,19 +40,23 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
 import com.m2redx.whtandroid.presentation.today.TodayRoute
+import java.time.LocalDate
 
 /** From this width on, tabs move to the side so they do not take up scarce height in landscape. */
 private val RailMinWidth = 600.dp
 
-/** The tabs and the microphone button. */
+/**
+ * The tabs and the microphone button.
+ *
+ * @param onCaptureClick gets the day on screen, or null for today.
+ */
 @Composable
 fun MainScreen(
-    onCaptureClick: () -> Unit,
+    onCaptureClick: (LocalDate?) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -58,6 +64,7 @@ fun MainScreen(
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentTab = navController.currentTab()
+    var shownDate by remember { mutableStateOf<LocalDate?>(null) }
     val useRail = LocalWindowInfo.current.containerDpSize.width >= RailMinWidth
 
     Scaffold(
@@ -69,7 +76,7 @@ fun MainScreen(
                 MainBottomBar(
                     currentTab = currentTab,
                     onTabClick = navController::openTab,
-                    onCaptureClick = onCaptureClick,
+                    onCaptureClick = { onCaptureClick(shownDate) },
                 )
             }
         },
@@ -94,7 +101,7 @@ fun MainScreen(
                 NavigationRail(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     containerColor = Color.Transparent,
-                    header = { CaptureButton(onCaptureClick, size = 64.dp) },
+                    header = { CaptureButton(onClick = { onCaptureClick(shownDate) }, size = 64.dp) },
                 ) {
                     MainTab.entries.forEach { tab ->
                         NavigationRailItem(
@@ -119,6 +126,7 @@ fun MainScreen(
                     TodayRoute(
                         onEventClick = onEventClick,
                         onSettingsClick = onSettingsClick,
+                        onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
                     )
@@ -126,6 +134,7 @@ fun MainScreen(
                 composable<CalendarTab> {
                     CalendarRoute(
                         onEventClick = onEventClick,
+                        onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
                     )

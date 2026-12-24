@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.presentation.calendar
 
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.LoadedDays
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -10,15 +11,15 @@ data class CalendarUiState(
     val today: LocalDate,
     val selectedDate: LocalDate,
     val now: LocalTime,
-    /** Events of the selected day's month; null while they are being loaded. */
-    val itemsByDate: Map<LocalDate, List<EventItem>>? = null,
+    /** After changing months, still the previous month until the new one arrives. */
+    val days: LoadedDays,
     val updateFailed: Boolean = false,
 ) {
     /** The month on screen is always the one the selected day is in. */
     val month: YearMonth get() = YearMonth.from(selectedDate)
     val selectedItems: List<EventItem> get() = itemsOn(selectedDate)
 
-    fun itemsOn(date: LocalDate): List<EventItem> = itemsByDate?.get(date).orEmpty()
+    fun itemsOn(date: LocalDate): List<EventItem> = days[date].orEmpty()
 }
 
 /** Weeks from Monday to Sunday. Days outside the month are null. */

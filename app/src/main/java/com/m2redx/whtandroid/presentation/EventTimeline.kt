@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,8 +65,7 @@ fun LazyListScope.eventTimeline(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     rowModifier: Modifier = Modifier,
 ) {
-    // All-day events have no start time and always stay above the marker.
-    val startedCount = if (now == null) items.size else items.count { it.startTime == null || it.startTime <= now }
+    val startedCount = items.startedCount(now)
 
     fun rows(range: IntRange) = itemsIndexed(items.slice(range), key = { _, item -> item.key }) { offset, item ->
         val index = range.first + offset
@@ -86,6 +86,37 @@ fun LazyListScope.eventTimeline(
         rows(startedCount until items.size)
     }
 }
+
+/** The same as [eventTimeline], for a few events inside something that scrolls as a whole. */
+@Composable
+fun EventTimeline(
+    items: List<EventItem>,
+    now: LocalTime?,
+    onEventClick: (EventItem) -> Unit,
+    onCompletedChange: (EventItem, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val startedCount = items.startedCount(now)
+    Column(modifier = modifier) {
+        items.forEachIndexed { index, item ->
+            if (now != null && index == startedCount) NowMarker(now)
+            key(item.key) {
+                TimelineRow(
+                    item = item,
+                    isFirst = index == 0 || (now != null && index == startedCount),
+                    isLast = index == items.lastIndex,
+                    onClick = { onEventClick(item) },
+                    onCompletedChange = { onCompletedChange(item, it) },
+                )
+            }
+        }
+        if (now != null && startedCount == items.size) NowMarker(now)
+    }
+}
+
+/** How many go above the marker. All-day events have no start time and always do. */
+private fun List<EventItem>.startedCount(now: LocalTime?): Int =
+    if (now == null) size else count { it.startTime == null || it.startTime <= now }
 
 @Composable
 private fun TimelineRow(

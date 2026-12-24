@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.today
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.plan.PlanReader
+import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
@@ -21,7 +22,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -36,6 +36,9 @@ class TodayViewModelTest {
     private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository())
     private val viewModel by lazy { TodayViewModel(repository, planReader, FakeProfileRepository(), time) }
 
+    private val state get() = checkNotNull(viewModel.uiState.value)
+    private val items get() = checkNotNull(state.days[state.selectedDate])
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -46,9 +49,8 @@ class TodayViewModelTest {
     fun `day without events is empty, not loading`() = runTest {
         observeState()
 
-        assertFalse(viewModel.uiState.value.isLoading)
-        assertEquals(today, viewModel.uiState.value.date)
-        assertTrue(viewModel.uiState.value.items.isEmpty())
+        assertEquals(today, state.selectedDate)
+        assertTrue(items.isEmpty())
     }
 
     @Test
@@ -60,10 +62,10 @@ class TodayViewModelTest {
             event("later", today.atTime(18, 0)),
         )
         observeState()
-        assertEquals("next", viewModel.uiState.value.nextItem?.event?.id)
+        assertEquals("next", state.nextItemOn(today)?.event?.id)
 
         time.minutes.value = today.atTime(18, 0).atZone(ISTANBUL)
-        assertNull(viewModel.uiState.value.nextItem)
+        assertNull(state.nextItemOn(today))
     }
 
     @Test
@@ -73,11 +75,11 @@ class TodayViewModelTest {
             event("task", today.atTime(10, 0)),
         )
         observeState()
-        assertEquals(0 to 1, viewModel.uiState.value.run { completedCount to completableCount })
+        assertEquals(0 to 1, items.run { completedCount to completableCount })
 
-        viewModel.setCompleted(viewModel.uiState.value.items.last(), isCompleted = true)
+        viewModel.setCompleted(items.last(), isCompleted = true)
 
-        assertEquals(1 to 1, viewModel.uiState.value.run { completedCount to completableCount })
+        assertEquals(1 to 1, items.run { completedCount to completableCount })
     }
 
     @Test
@@ -85,20 +87,45 @@ class TodayViewModelTest {
         repository.events.value = listOf(event("undated", null), event("dated", today.atTime(9, 0)))
         observeState()
 
-        assertEquals(listOf("dated"), viewModel.uiState.value.items.map { it.event.id })
-        assertEquals(listOf("undated"), viewModel.uiState.value.undatedItems.map { it.event.id })
+        assertEquals(listOf("dated"), items.map { it.event.id })
+        assertEquals(listOf("undated"), state.undatedItems.map { it.event.id })
     }
 
     @Test
     fun `list moves to the new day at midnight`() = runTest {
         repository.events.value = listOf(event("tomorrow", today.plusDays(1).atTime(9, 0)))
         observeState()
-        assertTrue(viewModel.uiState.value.items.isEmpty())
+        assertTrue(items.isEmpty())
 
         time.minutes.value = today.plusDays(1).atStartOfDay(ISTANBUL)
 
-        assertEquals(today.plusDays(1), viewModel.uiState.value.date)
-        assertEquals(listOf("tomorrow"), viewModel.uiState.value.items.map { it.event.id })
+        assertEquals(today.plusDays(1), state.selectedDate)
+        assertEquals(listOf("tomorrow"), items.map { it.event.id })
+    }
+
+    @Test
+    fun `picked day stays at midnight and its first open item is next`() = runTest {
+        val friday = today.plusDays(3)
+        repository.events.value = listOf(event("early", friday.atTime(8, 0)), event("late", friday.atTime(20, 0)))
+        observeState()
+
+        viewModel.selectDate(friday)
+        time.minutes.value = today.plusDays(1).atStartOfDay(ISTANBUL)
+
+        assertEquals(friday, state.selectedDate)
+        assertEquals(listOf("early", "late"), items.map { it.event.id })
+        assertEquals("early", state.nextItemOn(friday)?.event?.id)
+        // Neighbours are there before the user swipes to them; days further away are not known yet.
+        assertEquals(emptyList<EventItem>(), state.days[friday.plusDays(1)])
+        assertNull(state.days[friday.plusDays(30)])
+    }
+
+    @Test
+    fun `nothing is next on a day that has passed`() = runTest {
+        repository.events.value = listOf(event("missed", today.minusDays(1).atTime(20, 0)))
+        observeState()
+
+        assertNull(state.nextItemOn(today.minusDays(1)))
     }
 
     private fun TestScope.observeState() {

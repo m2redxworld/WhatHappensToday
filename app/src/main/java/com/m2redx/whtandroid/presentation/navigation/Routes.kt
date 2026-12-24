@@ -9,15 +9,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MainRoute
 
+/** @property epochDay the day new events are for, or null for today. */
 @Serializable
-data object CaptureRoute
+data class CaptureRoute(val epochDay: Long? = null)
 
 @Serializable
 data object SettingsRoute
 
-/** Edits the event with [eventId], or creates one starting from [title]. */
+/**
+ * Edits the event with [eventId], or creates one starting from [title].
+ *
+ * @property epochDay the day to suggest for a new event, or null for today.
+ */
 @Serializable
-data class EventFormRoute(val eventId: String? = null, val title: String = "")
+data class EventFormRoute(val eventId: String? = null, val title: String = "", val epochDay: Long? = null)
 
 // Tabs inside the main screen.
 @Serializable

@@ -8,9 +8,10 @@ import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.presentation.EventItem
-import com.m2redx.whtandroid.presentation.toItem
+import com.m2redx.whtandroid.presentation.observeDays
 import com.m2redx.whtandroid.presentation.toUndatedItem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,36 +35,43 @@ class TodayViewModel @Inject constructor(
 
     private val updateFailed = MutableStateFlow(false)
 
-    /** Reloads when the day or the device's time zone changes while the screen is open. */
+    /** Null follows today, so the screen moves along at midnight. */
+    private val pickedDate = MutableStateFlow<LocalDate?>(null)
+
+    /** The day on screen with a few on either side, so that swiping does not have to wait. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val todaysPlan = currentTime.minutes
-        .map { it.toLocalDate() to it.zone }
+    private val days = combine(currentTime.minutes, pickedDate) { now, picked ->
+        (picked ?: now.toLocalDate()) to now.zone
+    }
         .distinctUntilChanged()
         .flatMapLatest { (date, zone) ->
-            planReader.observeOccurrences(from = date, to = date, displayZone = zone)
-                .map { occurrences -> date to occurrences.map { it.toItem(zone) } }
+            planReader.observeDays(date.minusDays(DAYS_AROUND), date.plusDays(DAYS_AROUND), zone)
         }
 
-    val uiState: StateFlow<TodayUiState> = combine(
-        todaysPlan,
-        eventRepository.observeUndatedEvents(),
+    private val plan = combine(days, eventRepository.observeUndatedEvents(), ::Pair)
+
+    /** Null until the first days have been loaded. */
+    val uiState: StateFlow<TodayUiState?> = combine(
         currentTime.minutes,
+        pickedDate,
+        plan,
         updateFailed,
         profileRepository.profile,
-    ) { (date, items), undatedEvents, now, updateFailed, profile ->
+    ) { now, picked, (days, undatedEvents), updateFailed, profile ->
         TodayUiState(
-            isLoading = false,
-            date = date,
+            today = now.toLocalDate(),
             now = now.toLocalTime(),
-            items = items,
+            selectedDate = picked ?: now.toLocalDate(),
+            days = days,
             undatedItems = undatedEvents.map { it.toUndatedItem() },
-            nextItem = items.firstOrNull { item ->
-                !item.isCompleted && item.startTime != null && item.startTime > now.toLocalTime()
-            },
             updateFailed = updateFailed,
             profile = profile,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun selectDate(date: LocalDate) {
+        pickedDate.value = date.takeIf { it != uiState.value?.today }
+    }
 
     fun setCompleted(item: EventItem, isCompleted: Boolean) {
         viewModelScope.launch {
@@ -84,5 +92,6 @@ class TodayViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "TodayViewModel"
+        const val DAYS_AROUND = 3L
     }
 }

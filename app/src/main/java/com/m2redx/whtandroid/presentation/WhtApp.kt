@@ -36,7 +36,9 @@ fun WhtApp(modifier: Modifier = Modifier) {
     ) {
         composable<MainRoute> {
             MainScreen(
-                onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } },
+                onCaptureClick = { date ->
+                    navController.navigate(CaptureRoute(date?.toEpochDay())) { launchSingleTop = true }
+                },
                 onEventClick = { item ->
                     if (item.meeting != null) {
                         context.openMeeting(item.meeting)
@@ -47,11 +49,14 @@ fun WhtApp(modifier: Modifier = Modifier) {
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
             )
         }
-        composable<CaptureRoute> {
+        composable<CaptureRoute> { entry ->
+            val epochDay = entry.toRoute<CaptureRoute>().epochDay
             // Naming the route keeps a double tap from closing the main screen as well.
             CaptureRoute(
                 onClose = { navController.popBackStack<CaptureRoute>(inclusive = true) },
-                onConfirm = { navController.navigate(EventFormRoute(title = it)) { launchSingleTop = true } },
+                onConfirm = {
+                    navController.navigate(EventFormRoute(title = it, epochDay = epochDay)) { launchSingleTop = true }
+                },
             )
         }
         composable<EventFormRoute> { entry ->

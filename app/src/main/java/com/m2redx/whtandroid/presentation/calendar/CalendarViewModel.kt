@@ -7,7 +7,7 @@ import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.presentation.EventItem
-import com.m2redx.whtandroid.presentation.toItem
+import com.m2redx.whtandroid.presentation.observeDays
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -36,31 +35,28 @@ class CalendarViewModel @Inject constructor(
     private val updateFailed = MutableStateFlow(false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val loadedMonth = combine(currentTime.minutes, pickedDate) { now, picked ->
+    private val days = combine(currentTime.minutes, pickedDate) { now, picked ->
         YearMonth.from(picked ?: now.toLocalDate()) to now.zone
     }
         .distinctUntilChanged()
         .flatMapLatest { (month, zone) ->
-            planReader.observeOccurrences(from = month.atDay(1), to = month.atEndOfMonth(), displayZone = zone)
-                .map { occurrences -> occurrences.groupBy({ it.date }, { it.toItem(zone) }) }
-                .map { LoadedMonth(month, it) }
+            // The day before and after are one swipe away.
+            planReader.observeDays(month.atDay(1).minusDays(1), month.atEndOfMonth().plusDays(1), zone)
         }
 
     /** Null until the first month has been loaded. */
     val uiState: StateFlow<CalendarUiState?> = combine(
         currentTime.minutes,
         pickedDate,
-        loadedMonth,
+        days,
         updateFailed,
-    ) { now, picked, loaded, updateFailed ->
+    ) { now, picked, days, updateFailed ->
         val today = now.toLocalDate()
-        val selectedDate = picked ?: today
         CalendarUiState(
             today = today,
-            selectedDate = selectedDate,
+            selectedDate = picked ?: today,
             now = now.toLocalTime(),
-            // After changing months, the previous month's events are here until the new ones arrive.
-            itemsByDate = loaded.itemsByDate.takeIf { loaded.month == YearMonth.from(selectedDate) },
+            days = days,
             updateFailed = updateFailed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -96,8 +92,6 @@ class CalendarViewModel @Inject constructor(
         val month = change(YearMonth.from(pickedDate.value ?: today))
         selectDate(if (month == YearMonth.from(today)) today else month.atDay(1))
     }
-
-    private class LoadedMonth(val month: YearMonth, val itemsByDate: Map<LocalDate, List<EventItem>>)
 
     private companion object {
         const val TAG = "CalendarViewModel"

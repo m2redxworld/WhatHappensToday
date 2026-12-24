@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -47,6 +48,14 @@ class EventFormViewModelTest {
         val viewModel = viewModel(EventFormRoute(title = "ilaç al"))
 
         assertEquals("İlaç al", viewModel.uiState.value.form?.title)
+    }
+
+    @Test
+    fun `new event is for the day it was opened from, or else today`() {
+        val friday = LocalDate.of(2026, 12, 25)
+
+        assertEquals(friday, viewModel(EventFormRoute(title = "a", epochDay = friday.toEpochDay())).uiState.value.form?.date)
+        assertEquals(LocalDate.of(2026, 12, 22), viewModel(EventFormRoute(title = "a")).uiState.value.form?.date)
     }
 
     @Test

@@ -1,20 +1,33 @@
 package com.m2redx.whtandroid.presentation.today
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.LoadedDays
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,11 +39,12 @@ class TodayScreenTest {
     val compose = createComposeRule()
 
     private val today = LocalDate.of(2026, 12, 22)
+    private val shownDays = mutableListOf<LocalDate>()
     private val changes = mutableListOf<Pair<String, Boolean>>()
 
     @Test
     fun emptyDayShowsDateAndEmptyState() {
-        show(TodayUiState(isLoading = false, date = today))
+        show(emptyList())
 
         compose.onNodeWithText("22 Aralık Salı").assertIsDisplayed()
         compose.onNodeWithText("Bugün için plan yok").assertIsDisplayed()
@@ -38,7 +52,7 @@ class TodayScreenTest {
 
     @Test
     fun connectedUserIsGreetedByFirstName() {
-        show(TodayUiState(profile = Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null)))
+        show(emptyList(), Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null))
 
         compose.onNodeWithText("Merhaba, Ada").assertIsDisplayed()
     }
@@ -46,11 +60,7 @@ class TodayScreenTest {
     @Test
     fun onlyCompletableItemsHaveACheckbox() {
         show(
-            TodayUiState(
-                isLoading = false,
-                date = today,
-                items = listOf(item("toplantı", EventType.EVENT), item("görev", EventType.TASK)),
-            ),
+            listOf(item("toplantı", EventType.EVENT), item("görev", EventType.TASK)),
         )
 
         // Fails if the meeting has a checkbox too, because the match must be unique.
@@ -62,27 +72,53 @@ class TodayScreenTest {
     @Test
     fun nowMarkerSeparatesPastFromUpcoming() {
         show(
-            TodayUiState(
-                isLoading = false,
-                date = today,
-                now = LocalTime.of(12, 0),
-                items = listOf(
-                    item("geçmiş", EventType.TASK),
-                    item("gelecek", EventType.TASK).copy(startTime = LocalTime.of(18, 0)),
-                ),
+            listOf(
+                item("geçmiş", EventType.TASK),
+                item("gelecek", EventType.TASK).copy(startTime = LocalTime.of(18, 0)),
             ),
         )
 
         val past = compose.onNodeWithText("geçmiş").getUnclippedBoundsInRoot()
         val now = compose.onNodeWithText("Şimdi").getUnclippedBoundsInRoot()
-        val upcoming = compose.onNodeWithText("gelecek").getUnclippedBoundsInRoot()
+        val upcoming = compose.onNode(hasText("gelecek") and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue(past.bottom <= now.top && now.bottom <= upcoming.top)
     }
 
-    private fun show(state: TodayUiState) = compose.setContent {
+    @Test
+    fun swipingLeftOpensTheNextDayAndTheButtonReturns() {
+        show(emptyList())
+
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Yarın").assertIsDisplayed()
+        compose.onNodeWithText("23 Aralık Çarşamba").assertIsDisplayed()
+
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.onNodeWithText("Dün").assertIsDisplayed()
+
+        compose.onNode(hasText("Bugüne dön") and isPlaced).performClick()
+        compose.onNodeWithText("What Happens Today?").assertIsDisplayed()
+        assertEquals(listOf(1L, 0L, -1L, 0L), shownDays.map { ChronoUnit.DAYS.between(today, it) })
+    }
+
+    /** Leaves out the next page, which is prepared before it comes into view. */
+    private val isPlaced = SemanticsMatcher("is placed") { it.layoutInfo.isPlaced }
+
+    private fun show(items: List<EventItem>, profile: Profile? = null) = compose.setContent {
+        var selectedDate by remember { mutableStateOf(today) }
         WhtTheme {
             TodayScreen(
-                uiState = state,
+                uiState = TodayUiState(
+                    today = today,
+                    now = LocalTime.of(12, 0),
+                    selectedDate = selectedDate,
+                    days = LoadedDays(today.minusDays(3), today.plusDays(3), mapOf(today to items)),
+                    profile = profile,
+                ),
+                onDateChange = {
+                    shownDays += it
+                    selectedDate = it
+                },
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
                 onEventClick = {},

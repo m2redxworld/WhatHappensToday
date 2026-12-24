@@ -27,11 +27,17 @@
     <string name="today_title_end" translatable="false">Today?</string>
     <string name="today_greeting">Merhaba</string>
     <string name="today_greeting_name">Merhaba, %1$s</string>
+    <string name="today_return">Bugüne dön</string>
+    <string name="day_yesterday">Dün</string>
+    <string name="day_tomorrow">Yarın</string>
+    <string name="day_days_ago">%1$d gün önce</string>
+    <string name="day_days_later">%1$d gün sonra</string>
+    <string name="day_summary_open_count">%1$d açık iş</string>
+    <string name="today_summary_first">İlk sırada, %1$s</string>
     <string name="today_summary_next">Sırada, %1$s</string>
     <string name="today_in_minutes">%1$d dk sonra</string>
     <string name="today_in_hours">%1$d sa sonra</string>
     <string name="today_in_hours_minutes">%1$d sa %2$d dk sonra</string>
-    <string name="today_summary_plan_count">Bugün %1$d planın var</string>
     <string name="today_summary_nothing_scheduled">Günün geri kalanı sakin.</string>
     <string name="today_summary_all_done">Hepsi tamam, eline sağlık.</string>
     <string name="today_summary_progress">%1$d / %2$d tamamlandı</string>

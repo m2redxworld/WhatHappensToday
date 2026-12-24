@@ -1,13 +1,16 @@
 package com.m2redx.whtandroid.presentation.calendar
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -37,26 +40,34 @@ import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toMonthName
 import com.m2redx.whtandroid.presentation.EventItem
-import com.m2redx.whtandroid.presentation.eventTimeline
+import com.m2redx.whtandroid.presentation.EventTimeline
+import com.m2redx.whtandroid.presentation.LoadedDays
+import com.m2redx.whtandroid.presentation.dateOfPage
+import com.m2redx.whtandroid.presentation.rememberDayPagerState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 
 private val MaxContentWidth = 640.dp
 
+/** @param onDateShown called with the selected day, or null for today. */
 @Composable
 fun CalendarRoute(
     onEventClick: (EventItem) -> Unit,
+    onDateShown: (LocalDate?) -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    uiState?.let {
+    uiState?.let { state ->
+        LaunchedEffect(state.selectedDate, state.today) {
+            onDateShown(state.selectedDate.takeIf { it != state.today })
+        }
         CalendarScreen(
-            uiState = it,
-            onDateClick = viewModel::selectDate,
+            uiState = state,
+            onDateSelect = viewModel::selectDate,
             onPreviousMonthClick = viewModel::showPreviousMonth,
             onNextMonthClick = viewModel::showNextMonth,
             onCompletedChange = viewModel::setCompleted,
@@ -73,7 +84,7 @@ fun CalendarRoute(
 @Composable
 fun CalendarScreen(
     uiState: CalendarUiState,
-    onDateClick: (LocalDate) -> Unit,
+    onDateSelect: (LocalDate) -> Unit,
     onPreviousMonthClick: () -> Unit,
     onNextMonthClick: () -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
@@ -91,6 +102,8 @@ fun CalendarScreen(
         }
     }
 
+    // Out here because the list below drops the pager while it is scrolled out of view.
+    val pagerState = rememberDayPagerState(uiState.selectedDate, onDateSelect)
     val fullWidth = Modifier
         .widthIn(max = MaxContentWidth)
         .fillMaxWidth()
@@ -105,27 +118,50 @@ fun CalendarScreen(
         }
         item(key = "month") {
             // A little wider than the rest, so the first and last numbers line up with the text.
-            MonthGrid(uiState, onDateClick, fullWidth.padding(horizontal = 13.dp))
+            MonthGrid(uiState, onDateSelect, fullWidth.padding(horizontal = 13.dp))
         }
-        item(key = "day") { DayHeader(uiState, contentWidth) }
-        if (uiState.itemsByDate != null && uiState.selectedItems.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    text = stringResource(R.string.calendar_empty_day),
-                    modifier = contentWidth,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        item(key = "day") {
+            HorizontalPager(
+                state = pagerState,
+                // Leaves room to swipe on days with little or nothing planned.
+                modifier = fullWidth.heightIn(min = 280.dp),
+                verticalAlignment = Alignment.Top,
+                key = { it },
+            ) { page ->
+                val date = dateOfPage(page)
+                DayPlan(
+                    date = date,
+                    items = uiState.days[date],
+                    now = uiState.now.takeIf { date == uiState.today },
+                    onEventClick = onEventClick,
+                    onCompletedChange = onCompletedChange,
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
         }
-        if (uiState.selectedItems.isNotEmpty()) {
-            eventTimeline(
-                items = uiState.selectedItems,
-                now = uiState.now.takeIf { uiState.selectedDate == uiState.today },
-                onEventClick = onEventClick,
-                onCompletedChange = onCompletedChange,
-                rowModifier = contentWidth,
+    }
+}
+
+/** @param items null while they are being loaded. */
+@Composable
+private fun DayPlan(
+    date: LocalDate,
+    items: List<EventItem>?,
+    now: LocalTime?,
+    onEventClick: (EventItem) -> Unit,
+    onCompletedChange: (EventItem, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        DayHeader(date, planCount = items.orEmpty().size)
+        when {
+            items == null -> Unit
+            items.isEmpty() -> Text(
+                text = stringResource(R.string.calendar_empty_day),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            else -> EventTimeline(items, now, onEventClick, onCompletedChange)
         }
     }
 }
@@ -164,23 +200,23 @@ private fun MonthHeader(
 }
 
 @Composable
-private fun DayHeader(uiState: CalendarUiState, modifier: Modifier = Modifier) {
+private fun DayHeader(date: LocalDate, planCount: Int, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.padding(top = 24.dp, bottom = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = uiState.selectedDate.toDayText(),
+            text = date.toDayText(),
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        if (uiState.selectedItems.isNotEmpty()) {
+        if (planCount > 0) {
             Text(
-                text = stringResource(R.string.calendar_plan_count, uiState.selectedItems.size),
+                text = stringResource(R.string.calendar_plan_count, planCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -195,8 +231,8 @@ private fun CalendarPreview() {
     WhtTheme {
         Surface {
             CalendarScreen(
-                uiState = CalendarUiState(today, today, LocalTime.NOON, itemsByDate = emptyMap()),
-                onDateClick = {},
+                uiState = CalendarUiState(today, today, LocalTime.NOON, LoadedDays(today, today, emptyMap())),
+                onDateSelect = {},
                 onPreviousMonthClick = {},
                 onNextMonthClick = {},
                 onCompletedChange = { _, _ -> },

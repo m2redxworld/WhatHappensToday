@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -47,11 +50,15 @@ import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.EventItem
+import com.m2redx.whtandroid.presentation.LoadedDays
 import com.m2redx.whtandroid.presentation.ProfilePicture
+import com.m2redx.whtandroid.presentation.dateOfPage
 import com.m2redx.whtandroid.presentation.eventTimeline
+import com.m2redx.whtandroid.presentation.rememberDayPagerState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /** Keeps lines readable on tablets and in landscape. */
 private val MaxContentWidth = 640.dp
@@ -59,32 +66,41 @@ private val MaxContentWidth = 640.dp
 /** Above this, separate progress segments become too thin to read. */
 private const val MAX_PROGRESS_SEGMENTS = 10
 
+/** @param onDateShown called with the day on screen, or null for today. */
 @Composable
 fun TodayRoute(
     onEventClick: (EventItem) -> Unit,
     onSettingsClick: () -> Unit,
+    onDateShown: (LocalDate?) -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayScreen(
-        uiState = uiState,
-        onCompletedChange = viewModel::setCompleted,
-        onUpdateFailureShown = viewModel::onUpdateFailureShown,
-        onEventClick = onEventClick,
-        onSettingsClick = onSettingsClick,
-        snackbarHostState = snackbarHostState,
-        bottomPadding = bottomPadding,
-        modifier = modifier,
-    )
+    uiState?.let { state ->
+        LaunchedEffect(state.selectedDate, state.today) {
+            onDateShown(state.selectedDate.takeIf { it != state.today })
+        }
+        TodayScreen(
+            uiState = state,
+            onDateChange = viewModel::selectDate,
+            onCompletedChange = viewModel::setCompleted,
+            onUpdateFailureShown = viewModel::onUpdateFailureShown,
+            onEventClick = onEventClick,
+            onSettingsClick = onSettingsClick,
+            snackbarHostState = snackbarHostState,
+            bottomPadding = bottomPadding,
+            modifier = modifier,
+        )
+    }
 }
 
 /** @param bottomPadding height of whatever floats over the end of the list. */
 @Composable
 fun TodayScreen(
     uiState: TodayUiState,
+    onDateChange: (LocalDate) -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
@@ -101,81 +117,133 @@ fun TodayScreen(
         }
     }
 
+    HorizontalPager(
+        state = rememberDayPagerState(uiState.selectedDate, onDateChange),
+        modifier = modifier.fillMaxSize(),
+        key = { it },
+    ) { page ->
+        DayPage(
+            uiState = uiState,
+            date = dateOfPage(page),
+            onTodayClick = { onDateChange(uiState.today) },
+            onCompletedChange = onCompletedChange,
+            onEventClick = onEventClick,
+            onSettingsClick = onSettingsClick,
+            bottomPadding = bottomPadding,
+        )
+    }
+}
+
+@Composable
+private fun DayPage(
+    uiState: TodayUiState,
+    date: LocalDate,
+    onTodayClick: () -> Unit,
+    onCompletedChange: (EventItem, Boolean) -> Unit,
+    onEventClick: (EventItem) -> Unit,
+    onSettingsClick: () -> Unit,
+    bottomPadding: Dp,
+) {
+    val isToday = date == uiState.today
+    val items = uiState.days[date]
     val contentWidth = Modifier
         .widthIn(max = MaxContentWidth)
         .fillMaxWidth()
         .padding(horizontal = 20.dp)
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding + 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "header") {
-            Header(uiState.date, uiState.profile, onSettingsClick, contentWidth)
+            Header(date, uiState.today, uiState.profile, onTodayClick, onSettingsClick, contentWidth)
         }
-        if (!uiState.isLoading) {
-            if (uiState.items.isEmpty()) {
-                item(key = "empty") { EmptyDay(modifier = contentWidth) }
+        if (items != null) {
+            if (items.isEmpty()) {
+                item(key = "empty") { EmptyDay(isToday, contentWidth) }
             } else {
                 item(key = "summary") {
-                    DaySummary(uiState = uiState, modifier = contentWidth.padding(bottom = 26.dp))
-                }
-                eventTimeline(uiState.items, uiState.now, onEventClick, onCompletedChange, contentWidth)
-            }
-            if (uiState.undatedItems.isNotEmpty()) {
-                item(key = "undated-title") {
-                    Text(
-                        text = stringResource(R.string.today_undated_title),
-                        modifier = contentWidth
-                            .padding(top = 12.dp, bottom = 16.dp)
-                            .semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                    DaySummary(
+                        items = items,
+                        next = uiState.nextItemOn(date),
+                        now = uiState.now.takeIf { isToday },
+                        modifier = contentWidth.padding(bottom = 26.dp),
                     )
                 }
-                eventTimeline(uiState.undatedItems, now = null, onEventClick, onCompletedChange, contentWidth)
+                eventTimeline(items, uiState.now.takeIf { isToday }, onEventClick, onCompletedChange, contentWidth)
             }
+        }
+        if (isToday && uiState.undatedItems.isNotEmpty()) {
+            item(key = "undated-title") {
+                Text(
+                    text = stringResource(R.string.today_undated_title),
+                    modifier = contentWidth
+                        .padding(top = 12.dp, bottom = 16.dp)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            eventTimeline(uiState.undatedItems, now = null, onEventClick, onCompletedChange, contentWidth)
         }
     }
 }
 
 @Composable
 private fun Header(
-    date: LocalDate?,
+    date: LocalDate,
+    today: LocalDate,
     profile: Profile?,
+    onTodayClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isToday = date == today
     Column(modifier = modifier) {
         Row(
+            modifier = Modifier.heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProfilePicture(profile?.photoPath)
             Column(modifier = Modifier.weight(1f)) {
+                if (isToday) {
+                    Text(
+                        text = date.toDayText(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Text(
-                    // Keeps its line while loading so the content below does not jump.
-                    text = date?.toDayText().orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = profile?.let { stringResource(R.string.today_greeting_name, it.firstName ?: it.name) }
-                        ?: stringResource(R.string.today_greeting),
+                    text = when {
+                        !isToday -> relativeDayText(ChronoUnit.DAYS.between(today, date).toInt())
+                        profile != null -> stringResource(R.string.today_greeting_name, profile.firstName ?: profile.name)
+                        else -> stringResource(R.string.today_greeting)
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (!isToday) {
+                FilledTonalButton(onClick = onTodayClick, contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.today_return))
+                }
+            }
             RoundIconButton(R.drawable.ic_settings, stringResource(R.string.nav_settings), onSettingsClick)
         }
         val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = mutedColor)) { append(stringResource(R.string.today_title_start)) }
-                append(" ")
-                append(stringResource(R.string.today_title_end))
+                if (isToday) {
+                    withStyle(SpanStyle(color = mutedColor)) { append(stringResource(R.string.today_title_start)) }
+                    append(" ")
+                    append(stringResource(R.string.today_title_end))
+                } else {
+                    append(date.toDayText())
+                    if (date.year != today.year) withStyle(SpanStyle(color = mutedColor)) { append(" ${date.year}") }
+                }
             },
             modifier = Modifier
                 .padding(vertical = 20.dp)
@@ -187,11 +255,20 @@ private fun Header(
 }
 
 @Composable
-private fun DaySummary(uiState: TodayUiState, modifier: Modifier = Modifier) {
-    val next = uiState.nextItem
-    val total = uiState.completableCount
-    val completed = uiState.completedCount
-    val planCount = stringResource(R.string.today_summary_plan_count, uiState.items.size)
+private fun relativeDayText(daysFromToday: Int): String = when (daysFromToday) {
+    -1 -> stringResource(R.string.day_yesterday)
+    1 -> stringResource(R.string.day_tomorrow)
+    else -> stringResource(
+        if (daysFromToday < 0) R.string.day_days_ago else R.string.day_days_later,
+        abs(daysFromToday),
+    )
+}
+
+/** @param now null when the day is not today. */
+@Composable
+private fun DaySummary(items: List<EventItem>, next: EventItem?, now: LocalTime?, modifier: Modifier = Modifier) {
+    val total = items.completableCount
+    val completed = items.completedCount
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -200,17 +277,21 @@ private fun DaySummary(uiState: TodayUiState, modifier: Modifier = Modifier) {
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
             val smallColor = MaterialTheme.colorScheme.onSurfaceVariant
+            val start = next?.startTime
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = next?.startTime?.let { stringResource(R.string.today_summary_next, it.toTimeText()) }
-                        ?: planCount,
+                    text = when {
+                        start == null -> stringResource(R.string.calendar_plan_count, items.size)
+                        now == null -> stringResource(R.string.today_summary_first, start.toTimeText())
+                        else -> stringResource(R.string.today_summary_next, start.toTimeText())
+                    },
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = smallColor,
                 )
-                if (next?.startTime != null && uiState.now != null) {
+                if (start != null && now != null) {
                     Text(
-                        text = timeUntilText(uiState.now, next.startTime),
+                        text = timeUntilText(now, start),
                         style = MaterialTheme.typography.bodyMedium,
                         color = smallColor,
                     )
@@ -220,7 +301,9 @@ private fun DaySummary(uiState: TodayUiState, modifier: Modifier = Modifier) {
                 text = when {
                     next != null -> next.event.title
                     total > 0 && completed == total -> stringResource(R.string.today_summary_all_done)
-                    else -> stringResource(R.string.today_summary_nothing_scheduled)
+                    now != null -> stringResource(R.string.today_summary_nothing_scheduled)
+                    total > 0 -> stringResource(R.string.day_summary_open_count, total - completed)
+                    else -> items.first().event.title
                 },
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.titleLarge,
@@ -280,14 +363,14 @@ private fun timeUntilText(now: LocalTime, start: LocalTime): String {
 }
 
 @Composable
-private fun EmptyDay(modifier: Modifier = Modifier) {
+private fun EmptyDay(isToday: Boolean, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = stringResource(R.string.today_empty_title),
+            text = stringResource(if (isToday) R.string.today_empty_title else R.string.calendar_empty_day),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
@@ -304,10 +387,12 @@ private fun EmptyDay(modifier: Modifier = Modifier) {
 @PreviewLightDark
 @Composable
 private fun EmptyTodayPreview() {
+    val today = LocalDate.of(2026, 12, 22)
     WhtTheme {
         Surface {
             TodayScreen(
-                uiState = TodayUiState(isLoading = false, date = LocalDate.of(2026, 12, 22)),
+                uiState = TodayUiState(today, LocalTime.NOON, days = LoadedDays(today, today, emptyMap())),
+                onDateChange = {},
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
                 onEventClick = {},
