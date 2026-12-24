@@ -45,6 +45,7 @@ import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.presentation.intro.IntroScreen
 import com.m2redx.whtandroid.presentation.profile.BodyFields
 import com.m2redx.whtandroid.presentation.profile.toInput
 import java.time.LocalDate
@@ -53,6 +54,11 @@ import java.time.LocalDate
 fun WelcomeRoute(modifier: Modifier = Modifier, viewModel: WelcomeViewModel = hiltViewModel()) {
     val known by viewModel.known.collectAsStateWithLifecycle()
     val hasFailed by viewModel.hasFailed.collectAsStateWithLifecycle()
+    var isIntroduced by rememberSaveable { mutableStateOf(false) }
+    if (!isIntroduced) {
+        IntroScreen(onDone = { isIntroduced = true }, modifier = modifier)
+        return
+    }
     known?.let {
         WelcomeScreen(it, hasFailed, viewModel::save, viewModel::skip, viewModel::onFailureShown, modifier)
     }

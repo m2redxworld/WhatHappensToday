@@ -51,6 +51,7 @@ class DataStoreSettingsRepository @Inject constructor(
                     NO_REMINDER -> null
                     else -> saved
                 },
+                isAlarm = preferences[REMINDERS_RING] ?: defaults.isAlarm,
             )
         }
         .distinctUntilChanged()
@@ -59,6 +60,7 @@ class DataStoreSettingsRepository @Inject constructor(
         dataStore.edit {
             it[REMINDERS_ENABLED] = settings.isEnabled
             it[DEFAULT_REMINDER] = settings.defaultMinutesBefore ?: NO_REMINDER
+            it[REMINDERS_RING] = settings.isAlarm
         }
     }
 
@@ -89,6 +91,7 @@ class DataStoreSettingsRepository @Inject constructor(
         const val NO_REMINDER = -1
         val THEME = stringPreferencesKey("theme")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
+        val REMINDERS_RING = booleanPreferencesKey("reminders_ring")
         val DEFAULT_REMINDER = intPreferencesKey("default_reminder")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")

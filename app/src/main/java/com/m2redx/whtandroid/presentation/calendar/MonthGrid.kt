@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,8 +34,10 @@ import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toShortDayName
+import com.m2redx.whtandroid.domain.model.CycleDay
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 
 private val DayShape = RoundedCornerShape(16.dp)
 
@@ -67,6 +70,7 @@ internal fun MonthGrid(uiState: CalendarUiState, onDateClick: (LocalDate) -> Uni
                         Day(
                             date = date,
                             planCount = uiState.itemsOn(date).size,
+                            cycleDay = uiState.cycleDays[date],
                             today = uiState.today,
                             isSelected = date == uiState.selectedDate,
                             onClick = { onDateClick(date) },
@@ -76,13 +80,52 @@ internal fun MonthGrid(uiState: CalendarUiState, onDateClick: (LocalDate) -> Uni
                 }
             }
         }
+        val shown = uiState.cycleDays.filterKeys { YearMonth.from(it) == uiState.month }.values.toSet()
+        if (shown.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier
+                    .padding(start = 7.dp, top = 6.dp)
+                    // Every day already says it to screen readers.
+                    .clearAndSetSemantics {},
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                shown.sorted().forEach {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CycleMark(it, MaterialTheme.colorScheme.tertiary)
+                        Text(
+                            text = stringResource(it.label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
+
+/** Filled once it is certain, a ring while it is an estimate. */
+@Composable
+private fun CycleMark(day: CycleDay, color: Color) = Box(
+    Modifier
+        .size(7.dp)
+        .then(if (day == CycleDay.ENTERED) Modifier.background(color, CircleShape) else Modifier.border(1.5.dp, color, CircleShape)),
+)
+
+private val CycleDay.label: Int
+    get() = when (this) {
+        CycleDay.ENTERED -> R.string.cycle_day_entered
+        CycleDay.EXPECTED -> R.string.cycle_day_expected
+    }
 
 @Composable
 private fun Day(
     date: LocalDate,
     planCount: Int,
+    cycleDay: CycleDay?,
     today: LocalDate,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -93,7 +136,7 @@ private fun Day(
         if (isToday) R.string.calendar_today_description else R.string.calendar_day_description,
         date.toDayText(),
         planCount,
-    )
+    ) + cycleDay?.let { ", " + stringResource(it.label) }.orEmpty()
     val background = when {
         isSelected -> Modifier.background(MaterialTheme.brandColors.accent)
         date < today -> Modifier
@@ -129,6 +172,7 @@ private fun Day(
             },
             maxLines = 1,
         )
+        if (cycleDay != null) CycleMark(cycleDay, if (isSelected) Color.White else MaterialTheme.colorScheme.tertiary)
         Row(
             // Takes up its space without plans too, so all numbers in a week are level.
             modifier = Modifier

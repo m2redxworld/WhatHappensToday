@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -72,6 +73,7 @@ import com.m2redx.whtandroid.presentation.reminderLabel
 @Composable
 fun SettingsRoute(
     onBack: () -> Unit,
+    onIntroClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -82,6 +84,11 @@ fun SettingsRoute(
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         canNotify = context.canNotify()
     }
+    val alarmRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        canNotify = context.canNotify()
+        viewModel.tryAlarm()
+    }
+    var isAlarmMuted by remember { mutableStateOf(false) }
     var calendarAccess by rememberSaveable { mutableStateOf(CalendarAccess.NOT_GRANTED) }
     val calendarRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         calendarAccess = if (granted) CalendarAccess.GRANTED else CalendarAccess.REFUSED
@@ -94,6 +101,7 @@ fun SettingsRoute(
     // Checked every time, because the user can change it in the system's settings meanwhile.
     LifecycleResumeEffect(Unit) {
         canNotify = context.canNotify()
+        isAlarmMuted = context.isAlarmMuted()
         if (context.canReadCalendar()) {
             calendarAccess = CalendarAccess.GRANTED
             viewModel.loadCalendars()
@@ -113,6 +121,15 @@ fun SettingsRoute(
             }
         },
         onOpenNotificationSettings = { context.openNotificationSettings() },
+        isAlarmMuted = isAlarmMuted,
+        onTryAlarm = {
+            isAlarmMuted = context.isAlarmMuted()
+            if (context.mustAskToNotify()) {
+                alarmRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.tryAlarm()
+            }
+        },
         calendarAccess = calendarAccess,
         onCalendarChange = {
             if (it.isEnabled && !context.canReadCalendar()) {
@@ -125,12 +142,16 @@ fun SettingsRoute(
         onConnectGoogle = { activity?.let(viewModel::connectGoogle) },
         onDisconnectGoogle = viewModel::disconnectGoogle,
         onBack = onBack,
+        onIntroClick = onIntroClick,
         modifier = modifier,
     )
 }
 
 /** Also false when the user has blocked the app's notifications on an older Android version. */
 private fun Context.canNotify() = NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+private fun Context.isAlarmMuted() =
+    getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM) == 0
 
 private fun Context.canReadCalendar() =
     ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -146,12 +167,15 @@ fun SettingsScreen(
     onThemeChange: (ThemePreference) -> Unit,
     onRemindersChange: (ReminderSettings) -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    isAlarmMuted: Boolean,
+    onTryAlarm: () -> Unit,
     calendarAccess: CalendarAccess,
     onCalendarChange: (CalendarSettings) -> Unit,
     onOpenAppSettings: () -> Unit,
     onConnectGoogle: () -> Unit,
     onDisconnectGoogle: () -> Unit,
     onBack: () -> Unit,
+    onIntroClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -197,6 +221,7 @@ fun SettingsScreen(
             CardSection(title = stringResource(R.string.settings_notifications)) {
                 uiState.reminders?.let {
                     ReminderSettings(it, canNotify, onRemindersChange, onOpenNotificationSettings)
+                    if (it.isEnabled && canNotify) AlarmSettings(it, isAlarmMuted, onRemindersChange, onTryAlarm)
                 }
             }
             CardSection(title = stringResource(R.string.settings_meetings)) {
@@ -210,6 +235,9 @@ fun SettingsScreen(
             CardSection(title = stringResource(R.string.settings_privacy)) {
                 InfoRow(R.string.settings_data_on_device, R.string.settings_data_on_device_body)
                 InfoRow(R.string.settings_speech, R.string.settings_speech_body)
+            }
+            TextButton(onClick = onIntroClick, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.intro_again))
             }
         }
     }
@@ -275,6 +303,32 @@ private fun ColumnScope.ReminderSettings(
             },
             onDismiss = { isChoosing = false },
         )
+    }
+}
+
+@Composable
+private fun ColumnScope.AlarmSettings(
+    settings: ReminderSettings,
+    isMuted: Boolean,
+    onChange: (ReminderSettings) -> Unit,
+    onTry: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = settings.isAlarm, role = Role.Switch) { onChange(settings.copy(isAlarm = it)) }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val body = if (isMuted) R.string.settings_ring_muted else R.string.settings_ring_body
+        RowText(stringResource(R.string.reminder_ring), stringResource(body), Modifier.weight(1f))
+        Switch(checked = settings.isAlarm, onCheckedChange = null)
+    }
+    if (settings.isAlarm) {
+        TextButton(onClick = onTry, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(R.string.settings_ring_try))
+        }
     }
 }
 
@@ -367,12 +421,15 @@ private fun SettingsPreview() {
             onThemeChange = {},
             onRemindersChange = {},
             onOpenNotificationSettings = {},
+            isAlarmMuted = false,
+            onTryAlarm = {},
             calendarAccess = CalendarAccess.NOT_GRANTED,
             onCalendarChange = {},
             onOpenAppSettings = {},
             onConnectGoogle = {},
             onDisconnectGoogle = {},
             onBack = {},
+            onIntroClick = {},
         )
     }
 }

@@ -14,6 +14,7 @@ import java.time.ZoneId
  * @property recurrenceRule RRULE text understood by [RecurrenceRule.parse], or null for a one-off event.
  * @property reminderMinutesBefore null for no reminder. See [effectiveReminderMinutes].
  * @property petId the pet it takes care of, if any.
+ * @property ringsAsAlarm whether the reminder rings until it is stopped; null follows [ReminderSettings.isAlarm].
  * @property isCompleted only meaningful for one-off events; recurring events are completed per day.
  */
 data class Event(
@@ -32,6 +33,7 @@ data class Event(
     val updatedAt: Long,
     val category: EventCategory = EventCategory.GENERAL,
     val petId: String? = null,
+    val ringsAsAlarm: Boolean? = null,
 ) {
     /** Null for one-off events and for rules the app does not support, which are treated as one-off. */
     val recurrence: RecurrenceRule?

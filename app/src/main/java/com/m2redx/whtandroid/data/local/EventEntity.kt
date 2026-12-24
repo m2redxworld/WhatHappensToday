@@ -26,6 +26,7 @@ data class EventEntity(
     // Events saved before there were categories get this one.
     @ColumnInfo(defaultValue = "GENERAL") val category: EventCategory,
     val petId: String? = null,
+    val ringsAsAlarm: Boolean? = null,
 )
 
 fun EventEntity.toDomain() = Event(
@@ -44,6 +45,7 @@ fun EventEntity.toDomain() = Event(
     updatedAt = updatedAt,
     category = category,
     petId = petId,
+    ringsAsAlarm = ringsAsAlarm,
 )
 
 fun Event.toEntity() = EventEntity(
@@ -62,4 +64,5 @@ fun Event.toEntity() = EventEntity(
     updatedAt = updatedAt,
     category = category,
     petId = petId,
+    ringsAsAlarm = ringsAsAlarm,
 )

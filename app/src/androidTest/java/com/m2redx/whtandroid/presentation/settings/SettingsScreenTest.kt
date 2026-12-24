@@ -44,7 +44,7 @@ class SettingsScreenTest {
     fun remindersCanBeTurnedOffAndGetAnotherDefault() {
         show(canNotify = true)
 
-        compose.onNode(isToggleable()).assertIsOn().performClick()
+        compose.onNode(isToggleable() and hasText("Hatırlatma bildirimleri")).assertIsOn().performClick()
         compose.onNodeWithText("Varsayılan hatırlatma").performScrollTo().performClick()
         compose.onNodeWithText("1 saat önce").performClick()
 
@@ -52,6 +52,15 @@ class SettingsScreenTest {
             listOf(ReminderSettings(isEnabled = false), ReminderSettings(defaultMinutesBefore = 60)),
             changes,
         )
+    }
+
+    @Test
+    fun remindersCanStopRinging() {
+        show(canNotify = true)
+
+        compose.onNode(isToggleable() and hasText("Alarm gibi çal")).performScrollTo().assertIsOn().performClick()
+
+        assertEquals(listOf(ReminderSettings(isAlarm = false)), changes)
     }
 
     @Test
@@ -115,12 +124,15 @@ class SettingsScreenTest {
                 onThemeChange = {},
                 onRemindersChange = { changes += it },
                 onOpenNotificationSettings = {},
+                isAlarmMuted = false,
+                onTryAlarm = {},
                 calendarAccess = calendarAccess,
                 onCalendarChange = { calendarChanges += it },
                 onOpenAppSettings = {},
                 onConnectGoogle = { accountClicks += "connect" },
                 onDisconnectGoogle = { accountClicks += "disconnect" },
                 onBack = {},
+                onIntroClick = {},
             )
         }
     }

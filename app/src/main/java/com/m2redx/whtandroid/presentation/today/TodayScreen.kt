@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +79,7 @@ private const val MAX_PROGRESS_SEGMENTS = 10
 fun TodayRoute(
     onEventClick: (EventItem) -> Unit,
     onWeekClick: () -> Unit,
+    onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
@@ -98,6 +100,7 @@ fun TodayRoute(
             onUpdateFailureShown = viewModel::onUpdateFailureShown,
             onEventClick = onEventClick,
             onWeekClick = onWeekClick,
+            onSuggestionsClick = onSuggestionsClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             snackbarHostState = snackbarHostState,
@@ -116,6 +119,7 @@ fun TodayScreen(
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
     onWeekClick: () -> Unit,
+    onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -142,6 +146,7 @@ fun TodayScreen(
             onCompletedChange = onCompletedChange,
             onEventClick = onEventClick,
             onWeekClick = onWeekClick,
+            onSuggestionsClick = onSuggestionsClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             bottomPadding = bottomPadding,
@@ -157,6 +162,7 @@ private fun DayPage(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onWeekClick: () -> Unit,
+    onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     bottomPadding: Dp,
@@ -178,7 +184,7 @@ private fun DayPage(
         if (items != null) {
             if (items.isEmpty()) {
                 item(key = "empty") { EmptyDay(isToday, contentWidth) }
-                if (isToday) item(key = "week") { WeekLink(onWeekClick, contentWidth) }
+                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth) }
             } else {
                 item(key = "summary") {
                     DaySummary(
@@ -188,7 +194,7 @@ private fun DayPage(
                         modifier = contentWidth.padding(bottom = if (isToday) 4.dp else 26.dp),
                     )
                 }
-                if (isToday) item(key = "week") { WeekLink(onWeekClick, contentWidth.padding(bottom = 8.dp)) }
+                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth.padding(bottom = 8.dp)) }
                 eventTimeline(items, uiState.now.takeIf { isToday }, onEventClick, onCompletedChange, contentWidth)
             }
         }
@@ -283,11 +289,16 @@ private fun Header(
 }
 
 @Composable
-private fun WeekLink(onClick: () -> Unit, modifier: Modifier = Modifier) = Box(modifier) {
-    TextButton(onClick = onClick, modifier = Modifier.align(Alignment.CenterEnd)) {
-        Text(stringResource(R.string.week_title))
-        Icon(painterResource(R.drawable.ic_next), contentDescription = null)
+private fun DayLinks(onSuggestionsClick: () -> Unit, onWeekClick: () -> Unit, modifier: Modifier = Modifier) =
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.SpaceBetween) {
+        DayLink(stringResource(R.string.suggestions_title), onSuggestionsClick)
+        DayLink(stringResource(R.string.week_title), onWeekClick)
     }
+
+@Composable
+private fun DayLink(text: String, onClick: () -> Unit) = TextButton(onClick = onClick) {
+    Text(text)
+    Icon(painterResource(R.drawable.ic_next), contentDescription = null)
 }
 
 /** @param now null when the day is not today. */
@@ -423,6 +434,7 @@ private fun EmptyTodayPreview() {
                 onUpdateFailureShown = {},
                 onEventClick = {},
                 onWeekClick = {},
+                onSuggestionsClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = remember { SnackbarHostState() },

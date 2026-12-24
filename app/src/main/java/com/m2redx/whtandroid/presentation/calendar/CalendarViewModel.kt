@@ -4,7 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.model.toCycleDays
 import com.m2redx.whtandroid.domain.plan.PlanReader
+import com.m2redx.whtandroid.domain.repository.CycleRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.observeDays
@@ -27,6 +29,7 @@ import kotlinx.coroutines.launch
 class CalendarViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val planReader: PlanReader,
+    cycleRepository: CycleRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -44,13 +47,18 @@ class CalendarViewModel @Inject constructor(
             planReader.observeDays(month.atDay(1).minusDays(1), month.atEndOfMonth().plusDays(1), zone)
         }
 
+    private val periods = combine(cycleRepository.settings, cycleRepository.observePeriods()) { settings, periods ->
+        if (settings.isOn) periods else emptyList()
+    }
+
     /** Null until the first month has been loaded. */
     val uiState: StateFlow<CalendarUiState?> = combine(
         currentTime.minutes,
         pickedDate,
         days,
         updateFailed,
-    ) { now, picked, days, updateFailed ->
+        periods,
+    ) { now, picked, days, updateFailed, periods ->
         val today = now.toLocalDate()
         CalendarUiState(
             today = today,
@@ -58,6 +66,7 @@ class CalendarViewModel @Inject constructor(
             now = now.toLocalTime(),
             days = days,
             updateFailed = updateFailed,
+            cycleDays = periods.toCycleDays(today),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

@@ -18,14 +18,22 @@ fun EventOccurrence.reminderAt(displayZone: ZoneId): Instant? {
 
 /** Wakes the app at one moment, even if it is not running. */
 interface ReminderScheduler {
-    /** Replaces the previous moment. */
-    fun schedule(at: Instant)
+    /**
+     * Replaces the previous moment.
+     *
+     * @param isAlarm the user expects to be woken, so the phone may not save power by being late.
+     */
+    fun schedule(at: Instant, isAlarm: Boolean)
 
     fun cancel()
 }
 
 interface ReminderNotifier {
-    fun show(occurrence: EventOccurrence)
+    /** @param isAlarm rings until it is stopped, instead of a short sound. */
+    fun show(occurrence: EventOccurrence, isAlarm: Boolean)
+
+    /** Rings at once, so that the user can hear whether it works. */
+    fun showExample()
 }
 
 /** Remembers up to when reminders have been handled, so none is shown twice or lost while the phone is off. */

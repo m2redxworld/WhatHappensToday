@@ -1,5 +1,7 @@
 package com.m2redx.whtandroid.domain.reminder
 
+import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import java.time.Clock
@@ -38,7 +40,8 @@ class ReminderCoordinator @Inject constructor(
     }
 
     suspend fun refresh() = mutex.withLock {
-        if (!settingsRepository.reminders.first().isEnabled) {
+        val settings = settingsRepository.reminders.first()
+        if (!settings.isEnabled) {
             scheduler.cancel()
             // Turning reminders on again must not bring up everything from the time they were off.
             history.setLastCheck(null)
@@ -66,13 +69,16 @@ class ReminderCoordinator @Inject constructor(
                 // An event saved after its reminder time is one the user already knows about.
                 at > missedSince && at <= now && at.toEpochMilli() >= occurrence.event.updatedAt
             }
-            .forEach { (_, occurrence) -> notifier.show(occurrence) }
+            .forEach { (_, occurrence) -> notifier.show(occurrence, occurrence.isAlarm(settings)) }
         history.setLastCheck(now)
 
         val next = reminders.map { (at, _) -> at }.filter { it > now }.minOrNull()
         // With nothing to remind about soon, look again when the horizon is reached.
-        scheduler.schedule(minOf(next ?: horizon, horizon))
+        val isAlarm = reminders.any { (at, occurrence) -> at == next && occurrence.isAlarm(settings) }
+        scheduler.schedule(minOf(next ?: horizon, horizon), isAlarm && next!! <= horizon)
     }
+
+    private fun EventOccurrence.isAlarm(settings: ReminderSettings) = event.ringsAsAlarm ?: settings.isAlarm
 
     private companion object {
         /** After this, a missed reminder is no longer useful. */

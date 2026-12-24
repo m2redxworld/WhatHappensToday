@@ -11,6 +11,7 @@ import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
+import com.m2redx.whtandroid.domain.reminder.ReminderNotifier
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
@@ -42,6 +43,7 @@ class SettingsViewModel @Inject constructor(
     private val calendarRepository: DeviceCalendarRepository,
     private val profileRepository: ProfileRepository,
     private val googleSignIn: GoogleSignIn,
+    private val reminderNotifier: ReminderNotifier,
 ) : ViewModel() {
 
     private val calendars = MutableStateFlow(emptyList<DeviceCalendar>())
@@ -65,6 +67,8 @@ class SettingsViewModel @Inject constructor(
     fun setTheme(theme: ThemePreference) = save { settingsRepository.setTheme(theme) }
 
     fun setReminders(settings: ReminderSettings) = save { settingsRepository.setReminders(settings) }
+
+    fun tryAlarm() = reminderNotifier.showExample()
 
     fun setCalendar(settings: CalendarSettings) = save { settingsRepository.setCalendar(settings) }
 

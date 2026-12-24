@@ -44,11 +44,13 @@ internal val PetCare.label: Int
 internal fun scheduleText(event: Event): String {
     val start = event.startAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.of(event.timezone)) }
         ?: return stringResource(R.string.pet_no_date)
-    val day = when (val rule = event.recurrence) {
-        null -> start.toLocalDate().toDayText()
-        RecurrenceRule.Daily -> stringResource(R.string.form_repeat_daily)
-        is RecurrenceRule.Weekly ->
-            rule.days.singleOrNull()?.toDayName() ?: rule.days.sorted().joinToString { it.toShortDayName() }
-    }
+    val day = event.recurrence?.let { recurrenceText(it) } ?: start.toLocalDate().toDayText()
     return if (event.isAllDay) day else "$day, ${start.toLocalTime().toTimeText()}"
+}
+
+@Composable
+internal fun recurrenceText(rule: RecurrenceRule): String = when (rule) {
+    RecurrenceRule.Daily -> stringResource(R.string.form_repeat_daily)
+    is RecurrenceRule.Weekly ->
+        rule.days.singleOrNull()?.toDayName() ?: rule.days.sorted().joinToString { it.toShortDayName() }
 }

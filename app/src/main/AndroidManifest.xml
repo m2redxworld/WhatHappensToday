@@ -85,7 +85,7 @@
             </intent-filter>
         </receiver>
         <receiver
-            android:name=".data.reminder.ReminderDoneReceiver"
+            android:name=".data.reminder.ReminderActionReceiver"
             android:exported="false" />
     </application>
 

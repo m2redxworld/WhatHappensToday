@@ -402,6 +402,7 @@ private fun ReminderFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        SwitchRow(stringResource(R.string.reminder_ring), form.rings) { onFormChange(form.copy(ringsChoice = it)) }
     }
 }
 

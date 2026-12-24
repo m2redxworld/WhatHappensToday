@@ -123,6 +123,7 @@ class TodayScreenTest {
                 onUpdateFailureShown = {},
                 onEventClick = {},
                 onWeekClick = {},
+                onSuggestionsClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = SnackbarHostState(),

@@ -35,7 +35,7 @@ class DataStoreSettingsRepositoryTest {
     @Test
     fun `no default reminder is remembered as a choice`() = runBlocking {
         withRepository { assertEquals(ReminderSettings(isEnabled = true, defaultMinutesBefore = 15), it.reminders.first()) }
-        val none = ReminderSettings(isEnabled = false, defaultMinutesBefore = null)
+        val none = ReminderSettings(isEnabled = false, defaultMinutesBefore = null, isAlarm = false)
 
         withRepository { it.setReminders(none) }
 

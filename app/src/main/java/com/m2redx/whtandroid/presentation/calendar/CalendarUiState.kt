@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.calendar
 
+import com.m2redx.whtandroid.domain.model.CycleDay
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.LoadedDays
 import java.time.DayOfWeek
@@ -14,6 +15,8 @@ data class CalendarUiState(
     /** After changing months, still the previous month until the new one arrives. */
     val days: LoadedDays,
     val updateFailed: Boolean = false,
+    /** Empty unless the user follows their cycle. */
+    val cycleDays: Map<LocalDate, CycleDay> = emptyMap(),
 ) {
     /** The month on screen is always the one the selected day is in. */
     val month: YearMonth get() = YearMonth.from(selectedDate)

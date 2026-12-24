@@ -29,6 +29,7 @@ data class ReminderChoice(val minutesBefore: Int?)
  * @property weekDays used when [repeat] is weekly; never empty then.
  * @property reminderChoice null until the user picks one, so the suggestion can still follow the other fields.
  * @property defaultReminder suggested for events with a start time.
+ * @property ringsChoice whether the reminder is an alarm; null until the user picks, and follows [defaultRings].
  * @property petId the pet it takes care of, if any.
  * @property zone all dates and times are in this zone. Existing events keep the one they were planned in.
  */
@@ -45,6 +46,8 @@ data class EventForm(
     val reminderChoice: ReminderChoice? = null,
     val defaultReminder: Int? = null,
     val petId: String? = null,
+    val ringsChoice: Boolean? = null,
+    val defaultRings: Boolean = true,
     val zone: ZoneId,
 ) {
     val canSave: Boolean get() = title.isNotBlank()
@@ -67,6 +70,8 @@ data class EventForm(
                 else -> minutes
             }
         }
+
+    val rings: Boolean get() = ringsChoice ?: defaultRings
 
     /** The first time a reminder is due. */
     val reminderAt: ZonedDateTime?
@@ -131,6 +136,7 @@ data class EventForm(
             updatedAt = now.toEpochMilli(),
             category = category,
             petId = petId,
+            ringsAsAlarm = ringsChoice,
         )
     }
 }
@@ -155,6 +161,7 @@ fun Event.toForm(): EventForm {
         weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
         reminderChoice = ReminderChoice(effectiveReminderMinutes),
         petId = petId,
+        ringsChoice = ringsAsAlarm,
         zone = zone,
     )
 }

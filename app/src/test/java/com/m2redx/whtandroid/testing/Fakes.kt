@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.testing
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.CalendarSettings
+import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventDay
@@ -15,6 +16,7 @@ import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.ListProgress
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.Period
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
@@ -26,6 +28,9 @@ import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.domain.model.WorkoutSet
 import com.m2redx.whtandroid.domain.nameKey
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
+import com.m2redx.whtandroid.domain.reminder.ReminderNotifier
+import com.m2redx.whtandroid.domain.repository.CycleRepository
+import com.m2redx.whtandroid.domain.repository.CycleSettings
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
@@ -34,6 +39,7 @@ import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
+import com.m2redx.whtandroid.domain.repository.SuggestionRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.io.IOException
@@ -284,4 +290,52 @@ class FakeWeightRepository : WeightRepository {
     }
 
     override suspend fun removeWeight(date: LocalDate) = weights.update { all -> all.filter { it.date != date } }
+}
+
+class FakeSuggestionRepository : SuggestionRepository {
+    override val rhythm = MutableStateFlow(DayRhythm())
+    override val accepted = MutableStateFlow(emptySet<String>())
+    override val dismissed = MutableStateFlow(emptySet<String>())
+
+    override suspend fun setRhythm(rhythm: DayRhythm) {
+        this.rhythm.value = rhythm
+    }
+
+    override suspend fun accept(key: String) = accepted.update { it + key }
+
+    override suspend fun dismiss(key: String) = dismissed.update { it + key }
+
+    override suspend fun restoreDismissed() {
+        dismissed.value = emptySet()
+    }
+}
+
+class FakeReminderNotifier : ReminderNotifier {
+    var examples = 0
+
+    override fun show(occurrence: EventOccurrence, isAlarm: Boolean) = Unit
+
+    override fun showExample() {
+        examples++
+    }
+}
+
+class FakeCycleRepository : CycleRepository {
+    override val settings = MutableStateFlow(CycleSettings())
+    val periods = MutableStateFlow(emptyList<Period>())
+
+    override suspend fun setSettings(settings: CycleSettings) {
+        this.settings.value = settings
+    }
+
+    override fun observePeriods(): Flow<List<Period>> = periods
+
+    override suspend fun savePeriod(period: Period, replaced: Period?) =
+        periods.update { all -> (all - setOfNotNull(replaced) + period).sortedByDescending { it.start } }
+
+    override suspend fun removePeriod(period: Period) = periods.update { it - period }
+
+    override suspend fun removeAll() {
+        periods.value = emptyList()
+    }
 }

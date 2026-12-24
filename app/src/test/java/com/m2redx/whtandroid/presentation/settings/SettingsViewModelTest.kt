@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.core.account.SignInResult
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeProfileRepository
+import com.m2redx.whtandroid.testing.FakeReminderNotifier
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,9 @@ class SettingsViewModelTest {
 
     private val signIn = FakeGoogleSignIn()
     private val viewModel by lazy {
-        SettingsViewModel(FakeSettingsRepository(), FakeDeviceCalendarRepository(), FakeProfileRepository(), signIn)
+        SettingsViewModel(
+            FakeSettingsRepository(), FakeDeviceCalendarRepository(), FakeProfileRepository(), signIn, FakeReminderNotifier(),
+        )
     }
     private val account get() = viewModel.uiState.value.account
 

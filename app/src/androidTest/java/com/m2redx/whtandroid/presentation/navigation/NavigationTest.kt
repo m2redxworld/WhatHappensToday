@@ -55,11 +55,13 @@ class NavigationTest {
         InstrumentationRegistry.getInstrumentation().run {
             uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.RECORD_AUDIO)
         }
-        // The first test of a new installation is asked who it is.
-        val skip = hasText("Şimdi değil")
+        // The first test of a new installation is shown around and asked who it is.
         val today = hasContentDescription("Bugün")
-        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(skip or today).fetchSemanticsNodes().isNotEmpty() }
-        if (compose.onAllNodes(skip).fetchSemanticsNodes().isNotEmpty()) compose.onNode(skip).performScrollTo().performClick()
+        listOf("Atla", "Şimdi değil").forEach { text ->
+            val skip = hasText(text)
+            compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(skip or today).fetchSemanticsNodes().isNotEmpty() }
+            if (compose.onAllNodes(skip).fetchSemanticsNodes().isNotEmpty()) press(skip)
+        }
         waitFor("Bugün")
     }
 
@@ -96,6 +98,25 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Sonraki hafta").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Önceki hafta").performClick()
         compose.onNodeWithContentDescription("Sonraki hafta").assertIsEnabled()
+        pressBack()
+        waitFor("Bugün")
+    }
+
+    @Test
+    fun aSuggestionIsOnlyPlannedOnceItIsAdded() {
+        allowNotifications()
+        val name = "Vitamin${System.nanoTime()}"
+        waitForText("Öneriler")
+        compose.onNodeWithText("Öneriler").performScrollTo().performClick()
+        waitForText("İlaç ve vitamin")
+        compose.onNodeWithText("İlaç ve vitamin").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement(name)
+        press(hasText("Kaydet"))
+
+        val add = hasContentDescription("$name, ekle")
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(add).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(add).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(add).fetchSemanticsNodes().isEmpty() }
         pressBack()
         waitFor("Bugün")
     }
@@ -316,12 +337,7 @@ class NavigationTest {
 
     @Test
     fun aPetIsCaredForFromTheProfile() {
-        // Saving a reminder would otherwise ask first.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            InstrumentationRegistry.getInstrumentation().run {
-                uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        allowNotifications()
         val name = "Pati${System.nanoTime()}"
         waitFor("Bugün")
         compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
@@ -364,6 +380,14 @@ class NavigationTest {
     }
 
     /** For buttons that move along with the keyboard, where a touch could miss. */
+    /** Saving a reminder would otherwise ask first. */
+    private fun allowNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        InstrumentationRegistry.getInstrumentation().run {
+            uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     private fun press(button: SemanticsMatcher) {
         val ready = button and hasClickAction() and isEnabled()
         compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(ready).fetchSemanticsNodes().size == 1 }

@@ -67,6 +67,7 @@ import com.m2redx.whtandroid.presentation.pet.label
 fun ProfileRoute(
     onBack: () -> Unit,
     onPetClick: (Pet) -> Unit,
+    onCycleClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -85,6 +86,7 @@ fun ProfileRoute(
                 onBodyChange = viewModel::setBody,
                 onAddPet = viewModel::addPet,
                 onPetClick = onPetClick,
+                onCycleClick = onCycleClick,
                 onFailureShown = viewModel::onFailureShown,
                 onBack = onBack,
             ),
@@ -100,6 +102,7 @@ class ProfileActions(
     val onBodyChange: (BodyInfo) -> Unit = {},
     val onAddPet: (String, PetKind) -> Unit = { _, _ -> },
     val onPetClick: (Pet) -> Unit = {},
+    val onCycleClick: () -> Unit = {},
     val onFailureShown: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
@@ -152,6 +155,9 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                         val isEmpty = uiState.body == BodyInfo()
                         Text(stringResource(if (isEmpty) R.string.body_add else R.string.action_edit))
                     }
+                }
+                if (uiState.offersCycle) {
+                    CardSection(title = stringResource(R.string.cycle_title)) { CycleRow(actions.onCycleClick) }
                 }
                 CardSection(title = stringResource(R.string.profile_pets)) {
                     if (uiState.pets.isEmpty()) {
@@ -267,6 +273,24 @@ private fun BodyRow(label: String, value: String) = Row(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(text = value, style = MaterialTheme.typography.bodyLarge)
+}
+
+@Composable
+private fun CycleRow(onClick: () -> Unit) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .clip(MaterialTheme.shapes.small)
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        text = stringResource(R.string.cycle_profile_body),
+        modifier = Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Icon(painterResource(R.drawable.ic_next), contentDescription = null)
 }
 
 @Composable

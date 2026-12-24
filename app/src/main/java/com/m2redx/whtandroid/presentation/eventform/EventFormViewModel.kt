@@ -70,15 +70,18 @@ class EventFormViewModel @AssistedInject constructor(
             val care = route.care?.let(PetCare::valueOf)
             _uiState.update { it.copy(form = if (care == null) form else form.withScheduleFor(care)) }
             launchReportingFailure {
-                val default = settingsRepository.reminders.first().defaultMinutesBefore
-                updateForm { it.copy(defaultReminder = default) }
+                val settings = settingsRepository.reminders.first()
+                updateForm {
+                    it.copy(defaultReminder = settings.defaultMinutesBefore, defaultRings = settings.isAlarm)
+                }
             }
         } else {
             launchReportingFailure {
                 val event = eventRepository.getEvent(route.eventId)
                 existing = event
                 // The event is gone, for example deleted from another screen.
-                _uiState.update { it.copy(form = event?.toForm(), isFinished = event == null) }
+                val form = event?.toForm()?.copy(defaultRings = settingsRepository.reminders.first().isAlarm)
+                _uiState.update { it.copy(form = form, isFinished = event == null) }
             }
         }
     }

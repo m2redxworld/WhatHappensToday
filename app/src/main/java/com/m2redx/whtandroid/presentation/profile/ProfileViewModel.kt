@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.Profile
+import com.m2redx.whtandroid.domain.repository.CycleRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +27,8 @@ data class ProfileUiState(
     val profile: Profile?,
     val body: BodyInfo = BodyInfo(),
     val pets: List<Pet> = emptyList(),
+    /** Whether to offer it: to women, and to anyone who already uses it. */
+    val offersCycle: Boolean = false,
     val hasFailed: Boolean = false,
 )
 
@@ -32,6 +36,7 @@ data class ProfileUiState(
 class ProfileViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val petRepository: PetRepository,
+    cycleRepository: CycleRepository,
 ) : ViewModel() {
 
     private val hasFailed = MutableStateFlow(false)
@@ -42,9 +47,11 @@ class ProfileViewModel @Inject constructor(
             profileRepository.profile,
             profileRepository.body,
             petRepository.observePets(),
+            cycleRepository.settings,
             hasFailed,
-            ::ProfileUiState,
-        ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        ) { profile, body, pets, cycle, hasFailed ->
+            ProfileUiState(profile, body, pets, body.gender == Gender.FEMALE || cycle.isOn, hasFailed)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setName(name: String) = launchReportingFailure { profileRepository.setOwnName(name.trim().ifEmpty { null }) }
 

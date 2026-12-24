@@ -64,6 +64,7 @@ fun MainScreen(
     onAddWorkoutClick: (LocalDate) -> Unit,
     onAddFoodClick: (LocalDate, Meal) -> Unit,
     onWeekClick: () -> Unit,
+    onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -133,6 +134,7 @@ fun MainScreen(
                     TodayRoute(
                         onEventClick = onEventClick,
                         onWeekClick = onWeekClick,
+                        onSuggestionsClick = onSuggestionsClick,
                         onProfileClick = onProfileClick,
                         onSettingsClick = onSettingsClick,
                         onDateShown = { shownDate = it },

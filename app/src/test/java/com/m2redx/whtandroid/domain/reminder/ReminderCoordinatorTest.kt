@@ -31,6 +31,8 @@ class ReminderCoordinatorTest {
     private val events = FakeEventRepository()
     private val settings = FakeSettingsRepository()
     private val shown = mutableListOf<String>()
+    private val rung = mutableListOf<String>()
+    private var rings = false
     private var alarm: Instant? = null
     private val clock = MutableClock(at(today.atTime(12, 0)))
     private val originalZone = TimeZone.getDefault()
@@ -39,7 +41,8 @@ class ReminderCoordinatorTest {
         eventRepository = events,
         settingsRepository = settings,
         scheduler = object : ReminderScheduler {
-            override fun schedule(at: Instant) {
+            override fun schedule(at: Instant, isAlarm: Boolean) {
+                rings = isAlarm
                 alarm = at
             }
 
@@ -48,9 +51,12 @@ class ReminderCoordinatorTest {
             }
         },
         notifier = object : ReminderNotifier {
-            override fun show(occurrence: EventOccurrence) {
+            override fun show(occurrence: EventOccurrence, isAlarm: Boolean) {
                 shown += occurrence.event.id
+                if (isAlarm) rung += occurrence.event.id
             }
+
+            override fun showExample() = Unit
         },
         history = object : ReminderHistory {
             private var last: Instant? = null
@@ -84,6 +90,29 @@ class ReminderCoordinatorTest {
 
         assertEquals(listOf("meeting"), shown)
         assertEquals(at(today.atTime(16, 0)), alarm)
+    }
+
+    @Test
+    fun `events ring as the settings say unless they say otherwise`() = runTest {
+        settings.reminders.value = ReminderSettings(isAlarm = false)
+        events.events.value = listOf(
+            event("quiet", today.atTime(13, 0), minutesBefore = 0),
+            event("loud", today.atTime(14, 0), minutesBefore = 0).copy(ringsAsAlarm = true),
+        )
+        coordinator.refresh()
+        assertEquals(false, rings)
+
+        clock.now = at(today.atTime(13, 0))
+        coordinator.refresh()
+        assertEquals(true, rings)
+
+        clock.now = at(today.atTime(14, 0))
+        coordinator.refresh()
+        assertEquals(listOf("quiet", "loud"), shown)
+        assertEquals(listOf("loud"), rung)
+
+        // Nothing is near, so waking up in a week is only a check.
+        assertEquals(false, rings)
     }
 
     @Test
