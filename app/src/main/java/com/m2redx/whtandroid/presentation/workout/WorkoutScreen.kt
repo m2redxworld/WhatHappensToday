@@ -518,20 +518,25 @@ private fun DurationRow(number: Int?, values: SetValues, onClick: () -> Unit) {
 
 /** For example "10 × 100 kg" or "30 dk · 5 km". */
 @Composable
-private fun setText(values: SetValues): String = when (values) {
+internal fun setText(values: SetValues): String = when (values) {
     is SetValues.Strength -> {
         val reps = values.reps ?: 0
         values.weightGrams?.let { stringResource(R.string.workout_reps_and_weight, reps, it.toThousandsText()) }
             ?: stringResource(R.string.workout_reps, reps)
     }
-    is SetValues.Endurance -> {
-        val minutes = values.seconds?.div(60)?.takeIf { it > 0 }?.let { stringResource(R.string.workout_minutes, it) }
-        val seconds = values.seconds?.rem(60)?.takeIf { it > 0 }?.let { stringResource(R.string.workout_seconds, it) }
-        val duration = listOfNotNull(minutes, seconds).joinToString(" ").ifEmpty { null }
-        val distance = values.meters?.let { stringResource(R.string.workout_kilometers, it.toThousandsText()) }
-        listOfNotNull(duration, distance).joinToString(" · ")
-    }
+    is SetValues.Endurance ->
+        listOfNotNull(values.seconds?.let { durationText(it) }, values.meters?.let { distanceText(it) })
+            .joinToString(" · ")
 }
+
+@Composable
+internal fun durationText(seconds: Int): String = listOfNotNull(
+    (seconds / 60).takeIf { it > 0 }?.let { stringResource(R.string.workout_minutes, it) },
+    (seconds % 60).takeIf { it > 0 }?.let { stringResource(R.string.workout_seconds, it) },
+).joinToString(" ")
+
+@Composable
+internal fun distanceText(meters: Int): String = stringResource(R.string.workout_kilometers, meters.toThousandsText())
 
 /** @param onRemove null for a new entry. */
 @Composable

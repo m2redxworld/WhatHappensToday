@@ -4,6 +4,7 @@
 
     <string name="nav_today">Bugün</string>
     <string name="nav_calendar">Takvim</string>
+    <string name="nav_health">Sağlık</string>
     <string name="nav_settings">Ayarlar</string>
     <string name="action_cancel">Vazgeç</string>
     <string name="action_confirm">Onayla</string>
@@ -148,6 +149,15 @@
     <string name="workout_remove_exercise">%1$s, sil</string>
     <string name="workout_remove_title">%1$s silinsin mi?</string>
     <string name="workout_remove_body">Girdiğin değerler de silinir. Bu işlem geri alınamaz.</string>
+
+    <string name="health_no_workout">Bu gün için spor kaydı yok.</string>
+    <string name="health_add_workout">Spor ekle</string>
+    <string name="health_no_exercises">Egzersiz girilmedi. Eklemek için dokun.</string>
+    <string name="health_not_done">Henüz girilmedi</string>
+    <string name="health_total_exercises">egzersiz</string>
+    <string name="health_total_sets">set</string>
+    <string name="health_total_duration">süre</string>
+    <string name="health_total_distance">mesafe</string>
 
     <string name="meeting_source">Telefon takvimi</string>
     <string name="meeting_untitled">Başlıksız</string>

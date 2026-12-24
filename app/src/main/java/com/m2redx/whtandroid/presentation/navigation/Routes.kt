@@ -54,6 +54,9 @@ data object TodayTab
 @Serializable
 data object CalendarTab
 
+@Serializable
+data object HealthTab
+
 enum class MainTab(
     val route: Any,
     @param:StringRes val label: Int,
@@ -61,4 +64,5 @@ enum class MainTab(
 ) {
     TODAY(TodayTab, R.string.nav_today, R.drawable.ic_today),
     CALENDAR(CalendarTab, R.string.nav_calendar, R.drawable.ic_event),
+    HEALTH(HealthTab, R.string.nav_health, R.drawable.ic_health),
 }

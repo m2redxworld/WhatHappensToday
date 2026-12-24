@@ -54,11 +54,11 @@ import com.m2redx.whtandroid.presentation.LoadedDays
 import com.m2redx.whtandroid.presentation.ProfilePicture
 import com.m2redx.whtandroid.presentation.dateOfPage
 import com.m2redx.whtandroid.presentation.eventTimeline
+import com.m2redx.whtandroid.presentation.relativeDayText
 import com.m2redx.whtandroid.presentation.rememberDayPagerState
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
-import kotlin.math.abs
 
 /** Keeps lines readable on tablets and in landscape. */
 private val MaxContentWidth = 640.dp
@@ -216,7 +216,7 @@ private fun Header(
                 }
                 Text(
                     text = when {
-                        !isToday -> relativeDayText(ChronoUnit.DAYS.between(today, date).toInt())
+                        !isToday -> relativeDayText(date, today)
                         profile != null -> stringResource(R.string.today_greeting_name, profile.firstName ?: profile.name)
                         else -> stringResource(R.string.today_greeting)
                     },
@@ -252,16 +252,6 @@ private fun Header(
             color = MaterialTheme.colorScheme.onBackground,
         )
     }
-}
-
-@Composable
-private fun relativeDayText(daysFromToday: Int): String = when (daysFromToday) {
-    -1 -> stringResource(R.string.day_yesterday)
-    1 -> stringResource(R.string.day_tomorrow)
-    else -> stringResource(
-        if (daysFromToday < 0) R.string.day_days_ago else R.string.day_days_later,
-        abs(daysFromToday),
-    )
 }
 
 /** @param now null when the day is not today. */

@@ -43,6 +43,7 @@ import androidx.navigation.compose.rememberNavController
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
+import com.m2redx.whtandroid.presentation.health.HealthRoute
 import com.m2redx.whtandroid.presentation.today.TodayRoute
 import java.time.LocalDate
 
@@ -58,6 +59,7 @@ private val RailMinWidth = 600.dp
 fun MainScreen(
     onCaptureClick: (LocalDate?) -> Unit,
     onEventClick: (EventItem) -> Unit,
+    onAddWorkoutClick: (LocalDate) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -136,6 +138,14 @@ fun MainScreen(
                         onEventClick = onEventClick,
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
+                        bottomPadding = bottomPadding,
+                    )
+                }
+                composable<HealthTab> {
+                    HealthRoute(
+                        onEventClick = onEventClick,
+                        onAddWorkoutClick = onAddWorkoutClick,
+                        onDateShown = { shownDate = it },
                         bottomPadding = bottomPadding,
                     )
                 }

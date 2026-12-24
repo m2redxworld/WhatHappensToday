@@ -219,6 +219,15 @@ class NavigationTest {
         waitForText("3. set")
         setField("1. set", "Kilo (kg)").assert(hasText("22,5"))
 
+        // Summed up on the health page, which leads back to the workout.
+        compose.onNodeWithContentDescription("Geri").performClick()
+        waitFor("Sağlık")
+        tab("Sağlık").performClick().assertIsSelected()
+        waitForText(title)
+        waitForText("10 × 22,5 kg, 8 tekrar, 10 × 22,5 kg")
+        compose.onNodeWithText(title).performScrollTo().performClick()
+        waitForText("3. set")
+
         compose.onNodeWithContentDescription("Düzenle").performClick()
         waitForText("Kaydı düzenle")
         compose.onNodeWithContentDescription("Sil").performClick()

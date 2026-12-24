@@ -8,10 +8,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.presentation.capture.CaptureRoute
 import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
@@ -32,6 +34,7 @@ import com.m2redx.whtandroid.presentation.workout.WorkoutRoute
 fun WhtApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val context = LocalContext.current
+    val workoutTitle = stringResource(R.string.event_category_workout)
     NavHost(
         navController = navController,
         startDestination = MainRoute,
@@ -50,6 +53,11 @@ fun WhtApp(modifier: Modifier = Modifier) {
                     } else {
                         val route = item.event.contentRoute(item.scheduledDate) ?: EventFormRoute(eventId = item.event.id)
                         navController.navigate(route) { launchSingleTop = true }
+                    }
+                },
+                onAddWorkoutClick = { date ->
+                    navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
+                        launchSingleTop = true
                     }
                 },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },

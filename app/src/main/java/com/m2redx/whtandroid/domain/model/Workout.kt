@@ -16,7 +16,11 @@ data class Exercise(
     val kind: ExerciseKind,
     val sets: List<WorkoutSet>,
     val previousSets: List<SetValues>,
-)
+) {
+    /** What was really done: sets are chosen before they are filled in. */
+    val doneSets: List<SetValues>
+        get() = sets.map { it.values }.filter { it !is SetValues.Strength || it.reps != null }
+}
 
 data class WorkoutSet(val id: Long, val values: SetValues) {
     /** Chosen but not done yet. */
