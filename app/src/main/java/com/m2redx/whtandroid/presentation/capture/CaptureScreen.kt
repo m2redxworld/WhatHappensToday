@@ -2,10 +2,7 @@ package com.m2redx.whtandroid.presentation.capture
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,6 +79,7 @@ import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.domain.speech.SpeechFailure
+import com.m2redx.whtandroid.presentation.openAppSettings
 
 /** @param onConfirm receives the text to create an event from. */
 @Composable
@@ -137,9 +135,6 @@ fun CaptureRoute(
 
 private fun Context.canRecordAudio() =
     ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-private fun Context.openAppSettings() =
-    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

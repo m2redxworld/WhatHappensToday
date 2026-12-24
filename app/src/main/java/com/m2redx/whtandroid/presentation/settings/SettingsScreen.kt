@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.settings
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,10 +60,12 @@ import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.TimedReminderOptions
 import com.m2redx.whtandroid.presentation.mustAskToNotify
+import com.m2redx.whtandroid.presentation.openAppSettings
 import com.m2redx.whtandroid.presentation.reminderLabel
 
 @Composable
@@ -76,9 +80,24 @@ fun SettingsRoute(
     val notificationRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         canNotify = context.canNotify()
     }
+    var calendarAccess by rememberSaveable { mutableStateOf(CalendarAccess.NOT_GRANTED) }
+    val calendarRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        calendarAccess = if (granted) CalendarAccess.GRANTED else CalendarAccess.REFUSED
+        if (granted) {
+            viewModel.loadCalendars()
+            // Only now, so that the plan is read again with access.
+            uiState.calendar?.let { viewModel.setCalendar(it.copy(isEnabled = true)) }
+        }
+    }
     // Checked every time, because the user can change it in the system's settings meanwhile.
     LifecycleResumeEffect(Unit) {
         canNotify = context.canNotify()
+        if (context.canReadCalendar()) {
+            calendarAccess = CalendarAccess.GRANTED
+            viewModel.loadCalendars()
+        } else if (calendarAccess == CalendarAccess.GRANTED) {
+            calendarAccess = CalendarAccess.NOT_GRANTED
+        }
         onPauseOrDispose {}
     }
     SettingsScreen(
@@ -92,6 +111,15 @@ fun SettingsRoute(
             }
         },
         onOpenNotificationSettings = { context.openNotificationSettings() },
+        calendarAccess = calendarAccess,
+        onCalendarChange = {
+            if (it.isEnabled && !context.canReadCalendar()) {
+                calendarRequest.launch(Manifest.permission.READ_CALENDAR)
+            } else {
+                viewModel.setCalendar(it)
+            }
+        },
+        onOpenAppSettings = { context.openAppSettings() },
         onBack = onBack,
         modifier = modifier,
     )
@@ -99,6 +127,9 @@ fun SettingsRoute(
 
 /** Also false when the user has blocked the app's notifications on an older Android version. */
 private fun Context.canNotify() = NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+private fun Context.canReadCalendar() =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
 private fun Context.openNotificationSettings() = startActivity(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
@@ -111,6 +142,9 @@ fun SettingsScreen(
     onThemeChange: (ThemePreference) -> Unit,
     onRemindersChange: (ReminderSettings) -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    calendarAccess: CalendarAccess,
+    onCalendarChange: (CalendarSettings) -> Unit,
+    onOpenAppSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -157,6 +191,11 @@ fun SettingsScreen(
             CardSection(title = stringResource(R.string.settings_notifications)) {
                 uiState.reminders?.let {
                     ReminderSettings(it, canNotify, onRemindersChange, onOpenNotificationSettings)
+                }
+            }
+            CardSection(title = stringResource(R.string.settings_meetings)) {
+                uiState.calendar?.let {
+                    CalendarSettingsSection(it, uiState.calendars, calendarAccess, onCalendarChange, onOpenAppSettings)
                 }
             }
             CardSection(title = stringResource(R.string.settings_account)) {
@@ -264,7 +303,7 @@ private fun DefaultReminderDialog(selected: Int?, onSelect: (Int?) -> Unit, onDi
 }
 
 @Composable
-private fun RowText(title: String, body: String, modifier: Modifier = Modifier) {
+internal fun RowText(title: String, body: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             text = title,
@@ -317,11 +356,14 @@ private val ThemePreference.label: Int
 private fun SettingsPreview() {
     WhtTheme {
         SettingsScreen(
-            uiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
+            uiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings(), CalendarSettings()),
             canNotify = true,
             onThemeChange = {},
             onRemindersChange = {},
             onOpenNotificationSettings = {},
+            calendarAccess = CalendarAccess.NOT_GRANTED,
+            onCalendarChange = {},
+            onOpenAppSettings = {},
             onBack = {},
         )
     }

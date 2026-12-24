@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.data.settings
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,16 @@ class DataStoreSettingsRepositoryTest {
         withRepository { it.setReminders(none) }
 
         withRepository { assertEquals(none, it.reminders.first()) }
+    }
+
+    @Test
+    fun `calendar choice is remembered, even when nothing is selected`() = runBlocking {
+        withRepository { assertEquals(CalendarSettings(isEnabled = false, selectedIds = null), it.calendar.first()) }
+
+        listOf(setOf(3L, 7L), emptySet(), null).forEach { ids ->
+            withRepository { it.setCalendar(CalendarSettings(isEnabled = true, selectedIds = ids)) }
+            withRepository { assertEquals(CalendarSettings(isEnabled = true, selectedIds = ids), it.calendar.first()) }
+        }
     }
 
     /** Only one DataStore may use a file at a time, so each block gets its own and closes it. */

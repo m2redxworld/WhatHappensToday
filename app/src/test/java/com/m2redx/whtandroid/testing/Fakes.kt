@@ -1,11 +1,14 @@
 package com.m2redx.whtandroid.testing
 
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.model.CalendarSettings
+import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
+import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import java.time.LocalDate
@@ -27,6 +30,21 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setReminders(settings: ReminderSettings) {
         reminders.value = settings
     }
+
+    override val calendar = MutableStateFlow(CalendarSettings())
+
+    override suspend fun setCalendar(settings: CalendarSettings) {
+        calendar.value = settings
+    }
+}
+
+class FakeDeviceCalendarRepository : DeviceCalendarRepository {
+    val meetings = MutableStateFlow(emptyList<EventOccurrence>())
+
+    override suspend fun getCalendars() = emptyList<DeviceCalendar>()
+
+    override fun observeMeetings(from: LocalDate, to: LocalDate, displayZone: ZoneId, settings: CalendarSettings) =
+        meetings.map { all -> all.filter { it.date in from..to } }
 }
 
 class FakeCurrentTime(now: ZonedDateTime) : CurrentTime {

@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
@@ -60,6 +62,26 @@ class DataStoreSettingsRepository @Inject constructor(
         }
     }
 
+    override val calendar: Flow<CalendarSettings> = preferences
+        .map { preferences ->
+            CalendarSettings(
+                isEnabled = preferences[CALENDAR_ENABLED] ?: false,
+                selectedIds = preferences[CALENDAR_IDS]?.mapNotNull { it.toLongOrNull() }?.toSet(),
+            )
+        }
+        .distinctUntilChanged()
+
+    override suspend fun setCalendar(settings: CalendarSettings) {
+        dataStore.edit {
+            it[CALENDAR_ENABLED] = settings.isEnabled
+            if (settings.selectedIds == null) {
+                it.remove(CALENDAR_IDS)
+            } else {
+                it[CALENDAR_IDS] = settings.selectedIds.map(Long::toString).toSet()
+            }
+        }
+    }
+
     private companion object {
         const val TAG = "SettingsRepository"
 
@@ -68,5 +90,7 @@ class DataStoreSettingsRepository @Inject constructor(
         val THEME = stringPreferencesKey("theme")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val DEFAULT_REMINDER = intPreferencesKey("default_reminder")
+        val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
+        val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")
     }
 }

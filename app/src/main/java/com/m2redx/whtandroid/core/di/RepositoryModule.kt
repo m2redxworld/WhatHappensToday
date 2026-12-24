@@ -1,8 +1,10 @@
 package com.m2redx.whtandroid.core.di
 
+import com.m2redx.whtandroid.data.calendar.AndroidCalendarRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
 import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
+import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.speech.SpeechTranscriber
@@ -20,6 +22,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindSettingsRepository(repository: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds
+    fun bindDeviceCalendarRepository(repository: AndroidCalendarRepository): DeviceCalendarRepository
 
     @Binds
     fun bindSpeechTranscriber(transcriber: AndroidSpeechTranscriber): SpeechTranscriber

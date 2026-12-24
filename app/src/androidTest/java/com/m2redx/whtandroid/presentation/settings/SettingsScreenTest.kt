@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.CalendarSettings
+import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import org.junit.Assert.assertEquals
@@ -23,6 +25,7 @@ class SettingsScreenTest {
     val compose = createComposeRule()
 
     private val changes = mutableListOf<ReminderSettings>()
+    private val calendarChanges = mutableListOf<CalendarSettings>()
 
     @Test
     fun unfinishedFeaturesAreLabelledAndCannotBePressed() {
@@ -56,14 +59,41 @@ class SettingsScreenTest {
         compose.onNodeWithText("Bildirimlere izin ver").performScrollTo().assertIsDisplayed()
     }
 
-    private fun show(canNotify: Boolean) = compose.setContent {
+    @Test
+    fun calendarsCanBeLeftOut() {
+        val own = DeviceCalendar(1, "İş", "a@example.com", isOwn = true)
+        val holidays = DeviceCalendar(2, "Tatiller", "a@example.com", isOwn = false)
+        show(
+            canNotify = true,
+            SettingsUiState(
+                calendar = CalendarSettings(isEnabled = true),
+                calendars = listOf(own, holidays),
+            ),
+            CalendarAccess.GRANTED,
+        )
+
+        compose.onNodeWithText("1 seçili").performScrollTo().performClick()
+        compose.onNode(isToggleable() and hasText("Tatiller")).assertIsOff()
+        compose.onNode(isToggleable() and hasText("İş")).assertIsOn().performClick()
+
+        assertEquals(listOf(CalendarSettings(isEnabled = true, selectedIds = emptySet())), calendarChanges)
+    }
+
+    private fun show(
+        canNotify: Boolean,
+        uiState: SettingsUiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
+        calendarAccess: CalendarAccess = CalendarAccess.NOT_GRANTED,
+    ) = compose.setContent {
         WhtTheme {
             SettingsScreen(
-                uiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
+                uiState = uiState,
                 canNotify = canNotify,
                 onThemeChange = {},
                 onRemindersChange = { changes += it },
                 onOpenNotificationSettings = {},
+                calendarAccess = calendarAccess,
+                onCalendarChange = { calendarChanges += it },
+                onOpenAppSettings = {},
                 onBack = {},
             )
         }

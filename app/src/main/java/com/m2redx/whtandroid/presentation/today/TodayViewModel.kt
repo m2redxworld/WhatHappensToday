@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.toItem
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class TodayViewModel @Inject constructor(
     private val eventRepository: EventRepository,
+    private val planReader: PlanReader,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -36,7 +38,7 @@ class TodayViewModel @Inject constructor(
         .map { it.toLocalDate() to it.zone }
         .distinctUntilChanged()
         .flatMapLatest { (date, zone) ->
-            eventRepository.observeOccurrences(from = date, to = date, displayZone = zone)
+            planReader.observeOccurrences(from = date, to = date, displayZone = zone)
                 .map { occurrences -> date to occurrences.map { it.toItem(zone) } }
         }
 

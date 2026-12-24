@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.toItem
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val eventRepository: EventRepository,
+    private val planReader: PlanReader,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -39,7 +41,7 @@ class CalendarViewModel @Inject constructor(
     }
         .distinctUntilChanged()
         .flatMapLatest { (month, zone) ->
-            eventRepository.observeOccurrences(from = month.atDay(1), to = month.atEndOfMonth(), displayZone = zone)
+            planReader.observeOccurrences(from = month.atDay(1), to = month.atEndOfMonth(), displayZone = zone)
                 .map { occurrences -> occurrences.groupBy({ it.date }, { it.toItem(zone) }) }
                 .map { LoadedMonth(month, it) }
         }

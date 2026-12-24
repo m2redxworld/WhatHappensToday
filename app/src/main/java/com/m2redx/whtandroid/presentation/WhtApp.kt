@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -25,6 +26,7 @@ import com.m2redx.whtandroid.presentation.settings.SettingsRoute
 @Composable
 fun WhtApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     NavHost(
         navController = navController,
         startDestination = MainRoute,
@@ -35,7 +37,13 @@ fun WhtApp(modifier: Modifier = Modifier) {
         composable<MainRoute> {
             MainScreen(
                 onCaptureClick = { navController.navigate(CaptureRoute) { launchSingleTop = true } },
-                onEventClick = { navController.navigate(EventFormRoute(eventId = it.event.id)) { launchSingleTop = true } },
+                onEventClick = { item ->
+                    if (item.meeting != null) {
+                        context.openMeeting(item.meeting)
+                    } else {
+                        navController.navigate(EventFormRoute(eventId = item.event.id)) { launchSingleTop = true }
+                    }
+                },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
             )
         }

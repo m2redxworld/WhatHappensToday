@@ -121,7 +121,10 @@ private fun TimelineRow(
             modifier = Modifier
                 .weight(1f)
                 .clip(MaterialTheme.shapes.small)
-                .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onClick)
+                .clickable(
+                    onClickLabel = stringResource(if (item.meeting == null) R.string.action_edit else R.string.meeting_open),
+                    onClick = onClick,
+                )
                 .padding(bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -134,7 +137,11 @@ private fun TimelineRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = listOfNotNull(stringResource(event.type.label), event.description).joinToString(" · "),
+                text = listOfNotNull(
+                    stringResource(event.type.label),
+                    item.meeting?.let { stringResource(R.string.meeting_source) },
+                    event.description,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = mutedColor,
                 maxLines = 2,

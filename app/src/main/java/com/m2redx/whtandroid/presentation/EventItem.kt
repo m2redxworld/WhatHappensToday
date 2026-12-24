@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation
 
+import com.m2redx.whtandroid.domain.model.DeviceMeeting
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import java.time.LocalDate
@@ -14,6 +15,8 @@ data class EventItem(
     val startTime: LocalTime?,
     val endTime: LocalTime?,
     val isCompleted: Boolean,
+    /** Set when this comes from the phone's calendar and can only be changed there. */
+    val meeting: DeviceMeeting? = null,
 ) {
     /** Unique within a list, even when a recurring event appears more than once. */
     val key: String get() = "${event.id}@$scheduledDate"
@@ -25,6 +28,7 @@ fun EventOccurrence.toItem(displayZone: ZoneId) = EventItem(
     startTime = startAt?.atZone(displayZone)?.toLocalTime(),
     endTime = endAt?.atZone(displayZone)?.toLocalTime(),
     isCompleted = isCompleted,
+    meeting = meeting,
 )
 
 fun Event.toUndatedItem() = EventItem(

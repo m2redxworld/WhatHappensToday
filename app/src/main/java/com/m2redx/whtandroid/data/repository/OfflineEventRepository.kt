@@ -54,7 +54,7 @@ class OfflineEventRepository @Inject constructor(
                     displayZone = displayZone,
                     completedDates = completedDates[entity.id].orEmpty().toSet(),
                 )
-            }.sortedWith(DISPLAY_ORDER)
+            }.sortedWith(EventOccurrence.DisplayOrder)
         }.flowOn(Dispatchers.Default)
     }
 
@@ -81,9 +81,4 @@ class OfflineEventRepository @Inject constructor(
     }
 
     private fun LocalDate.utcStartMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-    private companion object {
-        // Null start times (all-day events) sort first.
-        val DISPLAY_ORDER = compareBy<EventOccurrence>({ it.date }, { it.startAt }, { it.event.title })
-    }
 }

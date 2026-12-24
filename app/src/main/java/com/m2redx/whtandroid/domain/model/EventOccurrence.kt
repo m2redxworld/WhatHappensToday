@@ -9,6 +9,7 @@ import java.time.LocalDate
  * @property date day to show it under, in the viewer's time zone.
  * @property scheduledDate day in the event's own time zone. It does not change when the user travels,
  * so completions of recurring events are stored against it.
+ * @property meeting set when this comes from the phone's calendar. Such an [event] is not in the app's database.
  * @property startAt null for all-day events.
  */
 data class EventOccurrence(
@@ -18,4 +19,13 @@ data class EventOccurrence(
     val startAt: Instant?,
     val endAt: Instant?,
     val isCompleted: Boolean,
-)
+    val meeting: DeviceMeeting? = null,
+) {
+    companion object {
+        /** By day; within a day, all-day events first (they have no start), then by start time. */
+        val DisplayOrder: Comparator<EventOccurrence> = compareBy({ it.date }, { it.startAt }, { it.event.title })
+    }
+}
+
+/** Where to find a meeting in the phone's calendar: one instance of an event that may repeat. */
+data class DeviceMeeting(val eventId: Long, val begin: Instant, val end: Instant)

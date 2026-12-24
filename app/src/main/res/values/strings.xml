@@ -87,6 +87,11 @@
     <string name="form_delete_body">Bu işlem geri alınamaz.</string>
     <string name="form_delete_body_repeating">Bütün tekrarları da silinir. Bu işlem geri alınamaz.</string>
 
+    <string name="meeting_source">Telefon takvimi</string>
+    <string name="meeting_untitled">Başlıksız</string>
+    <string name="meeting_open">Takvim uygulamasında aç</string>
+    <string name="meeting_no_calendar_app">Bu telefonda takvim uygulaması yok.</string>
+
     <string name="reminder_channel">Hatırlatmalar</string>
     <string name="reminder_today">Bugün</string>
     <string name="reminder_tomorrow">Yarın</string>
@@ -112,9 +117,17 @@
     <string name="settings_open_notifications">Bildirimlere izin ver</string>
     <string name="settings_default_reminder">Varsayılan hatırlatma</string>
     <string name="settings_default_reminder_body">Saati olan yeni kayıtlara uygulanır</string>
+    <string name="settings_meetings">Toplantılar</string>
+    <string name="settings_calendar">Telefon takvimini göster</string>
+    <string name="settings_calendar_body">Toplantıların planında görünür. Takvimin yalnızca okunur, değiştirilmez.</string>
+    <string name="settings_calendar_refused">Bunun için takvim izni gerekiyor.</string>
+    <string name="settings_calendars">Takvimler</string>
+    <string name="settings_calendars_body">Planında görünecek takvimler</string>
+    <string name="settings_calendars_none">Bu telefonda takvim bulunamadı</string>
+    <string name="settings_calendars_selected">%1$d seçili</string>
     <string name="settings_account">Hesap</string>
     <string name="settings_google">Google ile bağlan</string>
-    <string name="settings_google_body">Profilin ve toplantıların için</string>
+    <string name="settings_google_body">Profil adın ve fotoğrafın için</string>
     <string name="settings_privacy">Gizlilik</string>
     <string name="settings_data_on_device">Verilerin bu telefonda</string>
     <string name="settings_data_on_device_body">Kayıtların bulut yedeğine eklenmez</string>
