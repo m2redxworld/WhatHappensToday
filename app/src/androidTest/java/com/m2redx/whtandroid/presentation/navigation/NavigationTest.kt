@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.navigation
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -17,10 +18,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import com.m2redx.whtandroid.MainActivity
@@ -178,6 +181,53 @@ class NavigationTest {
         compose.onNodeWithText("Sil").performClick()
         waitFor("Bugün")
     }
+
+    @Test
+    fun workoutSetsAreLoggedOneByOne() {
+        val title = "Spor ${System.nanoTime()}"
+        compose.onNodeWithContentDescription("Sesle ekle").performClick()
+        compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(title)
+        compose.onNodeWithContentDescription("Onayla").performClick()
+        compose.onNodeWithText("Kaydet").performClick()
+
+        waitForText("Henüz egzersiz yok. Aşağıdan ekleyebilirsin.")
+        compose.onNodeWithText("Egzersiz ekle").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("$title curl")
+        waitForText("“$title curl” ekle")
+        compose.onNodeWithText("“$title curl” ekle").performClick()
+
+        waitForText("Set sayısı seç")
+        compose.onNodeWithText("Set sayısı seç").performClick()
+        waitForText("3 set")
+        compose.onNodeWithText("3 set").performClick()
+        waitForText("3. set")
+        setField("1. set", "Tekrar").performTextReplacement("10")
+        setField("1. set", "Kilo (kg)").performTextReplacement("22,5")
+        setField("2. set", "Tekrar").performTextReplacement("8")
+        waitForText("İlk seti boş olanlara kopyala")
+        Espresso.closeSoftKeyboard()
+        compose.onNodeWithText("İlk seti boş olanlara kopyala").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodes(hasSetTextAction() and hasText("22,5")).fetchSemanticsNodes().size == 2
+        }
+        setField("2. set", "Tekrar").assert(hasText("8"))
+        setField("3. set", "Tekrar").assert(hasText("10"))
+
+        // Saved without a button.
+        compose.onNodeWithContentDescription("Geri").performClick()
+        clickEvent(title)
+        waitForText("3. set")
+        setField("1. set", "Kilo (kg)").assert(hasText("22,5"))
+
+        compose.onNodeWithContentDescription("Düzenle").performClick()
+        waitForText("Kaydı düzenle")
+        compose.onNodeWithContentDescription("Sil").performClick()
+        compose.onNodeWithText("Sil").performClick()
+        waitFor("Bugün")
+    }
+
+    private fun setField(set: String, label: String) =
+        compose.onNode(hasSetTextAction() and hasContentDescription(set) and hasText(label))
 
     private fun clickEvent(title: String) {
         waitFor("Bugün")

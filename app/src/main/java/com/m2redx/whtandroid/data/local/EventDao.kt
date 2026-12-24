@@ -38,11 +38,15 @@ interface EventDao {
     @Query("UPDATE shopping_items SET epochDay = :to WHERE eventId = :eventId AND epochDay = :from")
     suspend fun moveShoppingList(eventId: String, from: Long, to: Long)
 
-    /** Lists are kept per day once an event repeats, so its list has to follow when that changes. */
+    @Query("UPDATE workout_exercises SET epochDay = :to WHERE eventId = :eventId AND epochDay = :from")
+    suspend fun moveWorkout(eventId: String, from: Long, to: Long)
+
+    /** Lists and workouts are kept per day once an event repeats, so they have to follow when that changes. */
     @Transaction
-    suspend fun upsertMovingList(event: EventEntity, from: Long, to: Long) {
+    suspend fun upsertMovingContent(event: EventEntity, from: Long, to: Long) {
         upsert(event)
         moveShoppingList(event.id, from, to)
+        moveWorkout(event.id, from, to)
     }
 
     @Upsert

@@ -9,6 +9,7 @@ import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
+import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.observeDays
 import com.m2redx.whtandroid.presentation.toUndatedItem
@@ -32,6 +33,7 @@ class TodayViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val planReader: PlanReader,
     shoppingRepository: ShoppingRepository,
+    workoutRepository: WorkoutRepository,
     profileRepository: ProfileRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
@@ -54,7 +56,13 @@ class TodayViewModel @Inject constructor(
     private val undatedItems = combine(
         eventRepository.observeUndatedEvents(),
         shoppingRepository.observeProgress(),
-    ) { events, progress -> events.map { it.toUndatedItem(progress[it.dayFor(scheduledDate = null)]) } }
+        workoutRepository.observeExerciseCounts(),
+    ) { events, progress, exerciseCounts ->
+        events.map {
+            val day = it.dayFor(scheduledDate = null)
+            it.toUndatedItem(progress[day], exerciseCounts[day] ?: 0)
+        }
+    }
 
     private val plan = combine(days, undatedItems, ::Pair)
 

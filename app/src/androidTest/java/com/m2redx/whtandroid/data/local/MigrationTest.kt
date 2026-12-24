@@ -9,6 +9,7 @@ import com.m2redx.whtandroid.domain.model.EventCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,7 +30,7 @@ class MigrationTest {
             )
             db.execSQL("INSERT INTO event_completions (eventId, scheduledEpochDay) VALUES ('a', 20000)")
         }
-        helper.runMigrationsAndValidate(NAME, 2, true).close()
+        helper.runMigrationsAndValidate(NAME, 3, true).close()
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.databaseBuilder(context, WhtDatabase::class.java, NAME).build()
@@ -43,6 +44,27 @@ class MigrationTest {
             database.close()
             context.deleteDatabase(NAME)
         }
+    }
+
+    @Test
+    fun shoppingListsFromVersion2AreKept() {
+        helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events (id, title, type, isAllDay, timezone, isCompleted, createdAt, updatedAt, category)
+                VALUES ('a', 'Market', 'TASK', 0, 'Europe/Istanbul', 0, 1, 2, 'SHOPPING')
+                """,
+            )
+            db.execSQL("INSERT INTO shopping_items VALUES ('i', 'a', 0, 'Süt', '2 litre', 0, 1)")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 3, true).use { db ->
+            db.query("SELECT name FROM shopping_items").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Süt", cursor.getString(0))
+            }
+        }
+        ApplicationProvider.getApplicationContext<Context>().deleteDatabase(NAME)
     }
 
     private companion object {

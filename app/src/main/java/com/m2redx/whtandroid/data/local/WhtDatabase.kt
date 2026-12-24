@@ -5,12 +5,21 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [EventEntity::class, EventCompletionEntity::class, ShoppingItemEntity::class, ShoppingProductEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [
+        EventEntity::class,
+        EventCompletionEntity::class,
+        ShoppingItemEntity::class,
+        ShoppingProductEntity::class,
+        WorkoutExerciseEntity::class,
+        WorkoutSetEntity::class,
+    ],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class WhtDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
 
     abstract fun shoppingDao(): ShoppingDao
+
+    abstract fun workoutDao(): WorkoutDao
 }

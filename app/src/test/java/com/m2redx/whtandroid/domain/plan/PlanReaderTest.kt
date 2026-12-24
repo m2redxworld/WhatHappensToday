@@ -10,6 +10,7 @@ import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import com.m2redx.whtandroid.testing.FakeShoppingRepository
+import com.m2redx.whtandroid.testing.FakeWorkoutRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -26,7 +27,9 @@ class PlanReaderTest {
     private val events = FakeEventRepository()
     private val calendars = FakeDeviceCalendarRepository()
     private val settings = FakeSettingsRepository()
-    private val reader = PlanReader(events, calendars, settings, FakeShoppingRepository())
+    private val shopping = FakeShoppingRepository()
+    private val workouts = FakeWorkoutRepository()
+    private val reader = PlanReader(events, calendars, settings, shopping, workouts)
 
     @Test
     fun `meetings are sorted in between own events, but only when the user wants them`() = runTest {

@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import com.m2redx.whtandroid.data.local.EventDao
 import com.m2redx.whtandroid.data.local.ShoppingDao
 import com.m2redx.whtandroid.data.local.WhtDatabase
+import com.m2redx.whtandroid.data.local.WorkoutDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,5 +38,8 @@ abstract class DatabaseModule {
 
         @Provides
         fun provideShoppingDao(database: WhtDatabase): ShoppingDao = database.shoppingDao()
+
+        @Provides
+        fun provideWorkoutDao(database: WhtDatabase): WorkoutDao = database.workoutDao()
     }
 }

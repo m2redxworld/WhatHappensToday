@@ -6,4 +6,7 @@ enum class EventCategory {
 
     /** Has a shopping list. */
     SHOPPING,
+
+    /** Has exercises with sets. */
+    WORKOUT,
 }

@@ -5,19 +5,24 @@ import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.Exercise
+import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.ListProgress
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
+import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.model.ShoppingItem
 import com.m2redx.whtandroid.domain.model.ThemePreference
+import com.m2redx.whtandroid.domain.model.WorkoutSet
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
+import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -129,5 +134,47 @@ class FakeShoppingRepository : ShoppingRepository {
         val moved = leftovers.value.filter { it.id in ids }
         leftovers.update { it - moved.toSet() }
         lists.update { it + (day to it[day].orEmpty() + moved) }
+    }
+}
+
+class FakeWorkoutRepository : WorkoutRepository {
+    val workouts = MutableStateFlow(emptyMap<EventDay, List<Exercise>>())
+    private var nextId = 1L
+
+    override fun observeExercises(day: EventDay) = workouts.map { it[day].orEmpty() }
+
+    override fun observeExerciseCounts() = workouts.map { all -> all.mapValues { (_, exercises) -> exercises.size } }
+
+    override fun observeUsedExercises(kind: ExerciseKind) = workouts.map { all ->
+        all.values.flatten().filter { it.kind == kind }.sortedByDescending { it.id }.map { it.name }
+    }
+
+    override suspend fun addExercise(day: EventDay, name: String, kind: ExerciseKind) = workouts.update { all ->
+        all + (day to all[day].orEmpty() + Exercise(nextId++, name, kind, sets = emptyList(), previousSets = emptyList()))
+    }
+
+    override suspend fun removeExercise(id: Long) = workouts.update { all ->
+        all.mapValues { (_, exercises) -> exercises.filter { it.id != id } }
+    }
+
+    override suspend fun setSetCount(exerciseId: Long, count: Int) = changeSets { exercise, sets ->
+        if (exercise.id == exerciseId) {
+            sets.take(count) + List(maxOf(0, count - sets.size)) { WorkoutSet(nextId++, SetValues.Strength(null, null)) }
+        } else {
+            sets
+        }
+    }
+
+    override suspend fun addSet(exerciseId: Long, values: SetValues) = changeSets { exercise, sets ->
+        if (exercise.id == exerciseId) sets + WorkoutSet(nextId++, values) else sets
+    }
+
+    override suspend fun updateSet(id: Long, values: SetValues) =
+        changeSets { _, sets -> sets.map { if (it.id == id) it.copy(values = values) else it } }
+
+    override suspend fun removeSet(id: Long) = changeSets { _, sets -> sets.filter { it.id != id } }
+
+    private fun changeSets(change: (Exercise, List<WorkoutSet>) -> List<WorkoutSet>) = workouts.update { all ->
+        all.mapValues { (_, exercises) -> exercises.map { it.copy(sets = change(it, it.sets)) } }
     }
 }

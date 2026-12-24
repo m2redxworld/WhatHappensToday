@@ -52,8 +52,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -63,12 +61,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
-import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.domain.model.ShoppingItem
+import com.m2redx.whtandroid.presentation.DetailHeader
 import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
 import java.time.LocalDate
 
@@ -207,47 +205,18 @@ fun ShoppingListScreen(
 
 @Composable
 private fun Header(uiState: ShoppingListUiState?, actions: ShoppingListActions) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            modifier = Modifier
-                .widthIn(max = MaxContentWidth)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RoundIconButton(R.drawable.ic_back, stringResource(R.string.action_back), actions.onBack)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = uiState?.title.orEmpty(),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val items = uiState?.items.orEmpty()
-                val progress = when {
-                    items.isEmpty() -> null
-                    items.all { it.isChecked } -> stringResource(R.string.shopping_all_done)
-                    else -> stringResource(R.string.shopping_progress, items.count { it.isChecked }, items.size)
-                }
-                val details = listOfNotNull(uiState?.date?.toDayText(), progress)
-                if (details.isNotEmpty()) {
-                    Text(
-                        text = details.joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            RoundIconButton(R.drawable.ic_edit, stringResource(R.string.action_edit), actions.onEditEvent)
-        }
+    val items = uiState?.items.orEmpty()
+    val progress = when {
+        items.isEmpty() -> null
+        items.all { it.isChecked } -> stringResource(R.string.shopping_all_done)
+        else -> stringResource(R.string.shopping_progress, items.count { it.isChecked }, items.size)
     }
+    DetailHeader(
+        title = uiState?.title.orEmpty(),
+        details = listOfNotNull(uiState?.date?.toDayText(), progress),
+        onBack = actions.onBack,
+        onEdit = actions.onEditEvent,
+    )
 }
 
 @Composable

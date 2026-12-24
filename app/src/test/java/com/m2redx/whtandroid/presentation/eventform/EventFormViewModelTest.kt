@@ -111,8 +111,11 @@ class EventFormViewModelTest {
 
         assertEquals(repository.events.value.single(), viewModel.uiState.value.created)
         assertEquals(EventCategory.SHOPPING, repository.events.value.single().category)
-        listOf("Marketing toplantısı", "Manavgat gezisi", "Dişçi").forEach {
+        listOf("Marketing toplantısı", "Manavgat gezisi", "Dişçi", "Koşulları oku").forEach {
             assertEquals(it, EventCategory.GENERAL, suggestCategory(it))
+        }
+        listOf("Spor", "Akşam koşusu", "SPORA GİT").forEach {
+            assertEquals(it, EventCategory.WORKOUT, suggestCategory(it))
         }
     }
 

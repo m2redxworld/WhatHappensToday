@@ -73,8 +73,8 @@ class OfflineEventRepository @Inject constructor(
         val day = (event.firstDate ?: existing?.firstDate)?.toEpochDay()
         when {
             wasRecurring == null || wasRecurring == isRecurring || day == null -> eventDao.upsert(event.toEntity())
-            isRecurring -> eventDao.upsertMovingList(event.toEntity(), from = ONE_OFF_DAY, to = day)
-            else -> eventDao.upsertMovingList(event.toEntity(), from = day, to = ONE_OFF_DAY)
+            isRecurring -> eventDao.upsertMovingContent(event.toEntity(), from = ONE_OFF_DAY, to = day)
+            else -> eventDao.upsertMovingContent(event.toEntity(), from = day, to = ONE_OFF_DAY)
         }
     }
 

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,7 +48,6 @@ import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
-import com.m2redx.whtandroid.domain.model.ListProgress
 import java.time.LocalTime
 
 private val NodeWidth = 12.dp
@@ -159,6 +159,7 @@ private fun TimelineRow(
                         when {
                             item.meeting != null -> R.string.meeting_open
                             event.category == EventCategory.SHOPPING -> R.string.shopping_open
+                            event.category == EventCategory.WORKOUT -> R.string.workout_open
                             else -> R.string.action_edit
                         },
                     ),
@@ -179,7 +180,7 @@ private fun TimelineRow(
                 text = listOfNotNull(
                     stringResource(event.type.label),
                     item.meeting?.let { stringResource(R.string.meeting_source) },
-                    categoryText(event.category, item.listProgress),
+                    categoryText(item),
                     event.description,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -195,11 +196,14 @@ private fun TimelineRow(
 }
 
 @Composable
-private fun categoryText(category: EventCategory, progress: ListProgress?): String? = when (category) {
+private fun categoryText(item: EventItem): String? = when (item.event.category) {
     EventCategory.GENERAL -> null
     EventCategory.SHOPPING ->
-        progress?.let { stringResource(R.string.shopping_progress, it.checked, it.total) }
+        item.listProgress?.let { stringResource(R.string.shopping_progress, it.checked, it.total) }
             ?: stringResource(R.string.event_category_shopping)
+    EventCategory.WORKOUT ->
+        item.exerciseCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.workout_exercise_count, it, it) }
+            ?: stringResource(R.string.event_category_workout)
 }
 
 @Composable
@@ -298,4 +302,5 @@ internal val EventCategory.label: Int
     get() = when (this) {
         EventCategory.GENERAL -> R.string.event_category_general
         EventCategory.SHOPPING -> R.string.event_category_shopping
+        EventCategory.WORKOUT -> R.string.event_category_workout
     }

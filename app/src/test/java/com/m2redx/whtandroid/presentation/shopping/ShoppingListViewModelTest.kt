@@ -2,7 +2,7 @@ package com.m2redx.whtandroid.presentation.shopping
 
 import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.ShoppingItem
-import com.m2redx.whtandroid.presentation.navigation.toShoppingListRoute
+import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeShoppingRepository
 import java.time.LocalDate
@@ -25,7 +25,8 @@ class ShoppingListViewModelTest {
 
     private val repository = FakeShoppingRepository()
     private val day = EventDay("a", LocalDate.of(2026, 12, 26))
-    private val viewModel by lazy { ShoppingListViewModel(day.toShoppingListRoute(), FakeEventRepository(), repository) }
+    private val route = ShoppingListRoute(day.eventId, day.date?.toEpochDay())
+    private val viewModel by lazy { ShoppingListViewModel(route, FakeEventRepository(), repository) }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

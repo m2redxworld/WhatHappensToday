@@ -154,14 +154,22 @@ fun Event.toForm(): EventForm {
     )
 }
 
-/** Recognises shopping by its title. Only a suggestion: the user sees it in the form and can change it. */
+/** Recognises the subject by the title. Only a suggestion: the user sees it in the form and can change it. */
 fun suggestCategory(title: String): EventCategory {
-    val isShopping = ShoppingWord.containsMatchIn(title.lowercase(TurkishLocale))
-    return if (isShopping) EventCategory.SHOPPING else EventCategory.GENERAL
+    val lowercase = title.lowercase(TurkishLocale)
+    return when {
+        ShoppingWord.containsMatchIn(lowercase) -> EventCategory.SHOPPING
+        WorkoutWord.containsMatchIn(lowercase) -> EventCategory.WORKOUT
+        else -> EventCategory.GENERAL
+    }
 }
 
 /** With any ending, such as "marketten", but not "marketing" or the town of Manavgat. */
 private val ShoppingWord =
     Regex("""(?<!\p{L})(?:(?:süper)?market(?!ing)|alışveriş|manav(?!gat)|bakkal)""")
+
+/** Not "sporcu" (athlete) or "koşul" (condition). */
+private val WorkoutWord =
+    Regex("""(?<!\p{L})(?:spor(?!cu|adik)|antrenman|idman|fitness|gym|koşu(?!l|ş)|yüzme|yoga|pilates)""")
 
 private const val MINUTES_PER_DAY = 24 * 60

@@ -19,6 +19,7 @@
     <string name="event_type_reminder">Hatırlatma</string>
     <string name="event_category_general">Genel</string>
     <string name="event_category_shopping">Market</string>
+    <string name="event_category_workout">Spor</string>
     <string name="event_all_day">Tüm gün</string>
     <string name="event_completed_label">%1$s, tamamlandı işareti</string>
 
@@ -78,6 +79,7 @@
     <string name="form_section_type">Tür</string>
     <string name="form_section_category">İçerik</string>
     <string name="form_shopping_hint">Kaydedince alışveriş listesi açılır.</string>
+    <string name="form_workout_hint">Kaydedince egzersizlerini girebileceğin ekran açılır.</string>
     <string name="form_section_time">Zaman</string>
     <string name="form_section_repeat">Tekrar</string>
     <string name="form_undated">Tarihi yok</string>
@@ -111,6 +113,41 @@
     <string name="shopping_item_name">Ürün</string>
     <string name="shopping_item_quantity">Miktar (isteğe bağlı)</string>
     <string name="shopping_remove">Listeden çıkar</string>
+
+    <string name="workout_open">Antrenmanı aç</string>
+    <plurals name="workout_exercise_count">
+        <item quantity="one">%1$d egzersiz</item>
+        <item quantity="other">%1$d egzersiz</item>
+    </plurals>
+    <string name="workout_empty">Henüz egzersiz yok. Aşağıdan ekleyebilirsin.</string>
+    <string name="workout_add_exercise">Egzersiz ekle</string>
+    <string name="workout_kind_strength">Fitness</string>
+    <string name="workout_kind_endurance">Diğer sporlar</string>
+    <string name="workout_search_hint">Ara ya da kendininkini yaz</string>
+    <string name="workout_add_own">\u201C%1$s\u201D ekle</string>
+    <string name="workout_used_before">Daha önce yaptıkların</string>
+    <string name="workout_last_time">Geçen sefer: %1$s</string>
+    <string name="workout_set_number">%1$d. set</string>
+    <string name="workout_reps">%1$d tekrar</string>
+    <string name="workout_reps_and_weight">%1$d × %2$s kg</string>
+    <string name="workout_minutes">%1$d dk</string>
+    <string name="workout_seconds">%1$d sn</string>
+    <string name="workout_kilometers">%1$s km</string>
+    <string name="workout_part_number">%1$d.</string>
+    <string name="workout_add_part">Süre ya da mesafe ekle</string>
+    <string name="workout_field_set_count">Set sayısı seç</string>
+    <string name="workout_set_count">%1$d set</string>
+    <string name="workout_copy_first_set">İlk seti boş olanlara kopyala</string>
+    <string name="workout_fewer_sets_title">%1$d sete düşürülsün mü?</string>
+    <string name="workout_fewer_sets_body">Sondaki setlere girdiğin değerler silinir. Bu işlem geri alınamaz.</string>
+    <string name="workout_field_reps">Tekrar</string>
+    <string name="workout_field_weight">Kilo (kg)</string>
+    <string name="workout_field_minutes">Dakika</string>
+    <string name="workout_field_seconds">Saniye</string>
+    <string name="workout_field_distance">Mesafe (km)</string>
+    <string name="workout_remove_exercise">%1$s, sil</string>
+    <string name="workout_remove_title">%1$s silinsin mi?</string>
+    <string name="workout_remove_body">Girdiğin değerler de silinir. Bu işlem geri alınamaz.</string>
 
     <string name="meeting_source">Telefon takvimi</string>
     <string name="meeting_untitled">Başlıksız</string>

@@ -206,9 +206,14 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
                                 }
                             }
                         }
-                        if (form.category == EventCategory.SHOPPING && !uiState.isEditing) {
+                        val hint = when (form.category) {
+                            EventCategory.GENERAL -> null
+                            EventCategory.SHOPPING -> R.string.form_shopping_hint
+                            EventCategory.WORKOUT -> R.string.form_workout_hint
+                        }
+                        if (hint != null && !uiState.isEditing) {
                             Text(
-                                text = stringResource(R.string.form_shopping_hint),
+                                text = stringResource(hint),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

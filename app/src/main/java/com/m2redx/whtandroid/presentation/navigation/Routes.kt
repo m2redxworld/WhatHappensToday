@@ -3,7 +3,11 @@ package com.m2redx.whtandroid.presentation.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventDay
+import com.m2redx.whtandroid.domain.model.dayFor
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 // Full-screen destinations.
@@ -29,7 +33,19 @@ data class EventFormRoute(val eventId: String? = null, val title: String = "", v
 @Serializable
 data class ShoppingListRoute(val eventId: String, val epochDay: Long? = null)
 
-fun EventDay.toShoppingListRoute() = ShoppingListRoute(eventId, date?.toEpochDay())
+/** @property epochDay as in [ShoppingListRoute]. */
+@Serializable
+data class WorkoutRoute(val eventId: String, val epochDay: Long? = null)
+
+/** The screen with what the event holds on [scheduledDate], or null if it is just a title and a time. */
+fun Event.contentRoute(scheduledDate: LocalDate?): Any? {
+    val day = dayFor(scheduledDate)
+    return when (category) {
+        EventCategory.GENERAL -> null
+        EventCategory.SHOPPING -> ShoppingListRoute(day.eventId, day.date?.toEpochDay())
+        EventCategory.WORKOUT -> WorkoutRoute(day.eventId, day.date?.toEpochDay())
+    }
+}
 
 // Tabs inside the main screen.
 @Serializable

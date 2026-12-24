@@ -1,9 +1,10 @@
 package com.m2redx.whtandroid.data.repository
 
-import com.m2redx.whtandroid.data.local.ONE_OFF_DAY
 import com.m2redx.whtandroid.data.local.ShoppingDao
 import com.m2redx.whtandroid.data.local.ShoppingItemEntity
 import com.m2redx.whtandroid.data.local.ShoppingProductEntity
+import com.m2redx.whtandroid.data.local.epochDayKey
+import com.m2redx.whtandroid.data.local.eventDayOf
 import com.m2redx.whtandroid.data.local.toDomain
 import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.ListProgress
@@ -11,7 +12,6 @@ import com.m2redx.whtandroid.domain.model.ShoppingItem
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.shopping.productKey
 import java.time.Clock
-import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -24,20 +24,17 @@ class OfflineShoppingRepository @Inject constructor(
 ) : ShoppingRepository {
 
     override fun observeItems(day: EventDay): Flow<List<ShoppingItem>> =
-        dao.observeItems(day.eventId, day.epochDay).map { items -> items.map { it.toDomain() } }
+        dao.observeItems(day.eventId, day.epochDayKey).map { items -> items.map { it.toDomain() } }
 
     override fun observeLeftovers(day: EventDay): Flow<List<ShoppingItem>> =
         if (day.date == null) {
             flowOf(emptyList())
         } else {
-            dao.observeLeftovers(day.eventId, day.epochDay).map { items -> items.map { it.toDomain() } }
+            dao.observeLeftovers(day.eventId, day.epochDayKey).map { items -> items.map { it.toDomain() } }
         }
 
     override fun observeProgress(): Flow<Map<EventDay, ListProgress>> = dao.observeProgress().map { rows ->
-        rows.associate { row ->
-            val date = row.epochDay.takeIf { it != ONE_OFF_DAY }?.let(LocalDate::ofEpochDay)
-            EventDay(row.eventId, date) to ListProgress(row.checked, row.total)
-        }
+        rows.associate { eventDayOf(it.eventId, it.epochDay) to ListProgress(it.checked, it.total) }
     }
 
     override fun observeFrequentProducts(): Flow<List<String>> = dao.observeProductNames()
@@ -49,7 +46,7 @@ class OfflineShoppingRepository @Inject constructor(
             item = ShoppingItemEntity(
                 id = UUID.randomUUID().toString(),
                 eventId = day.eventId,
-                epochDay = day.epochDay,
+                epochDay = day.epochDayKey,
                 name = name,
                 quantity = quantity,
                 isChecked = false,
@@ -65,7 +62,5 @@ class OfflineShoppingRepository @Inject constructor(
 
     override suspend fun removeItem(id: String) = dao.deleteItem(id)
 
-    override suspend fun moveItems(ids: List<String>, day: EventDay) = dao.moveItems(ids, day.epochDay)
-
-    private val EventDay.epochDay: Long get() = date?.toEpochDay() ?: ONE_OFF_DAY
+    override suspend fun moveItems(ids: List<String>, day: EventDay) = dao.moveItems(ids, day.epochDayKey)
 }

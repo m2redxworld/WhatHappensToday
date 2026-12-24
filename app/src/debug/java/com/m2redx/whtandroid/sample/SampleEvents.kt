@@ -71,6 +71,7 @@ internal fun sampleEvents(today: LocalDate, zone: ZoneId, now: Long): List<Event
             start = today.atTime(19, 0),
             end = today.atTime(20, 0),
             recurrence = RecurrenceRule.Weekly(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)),
+            category = EventCategory.WORKOUT,
         ),
         sample(
             id = "dentist",

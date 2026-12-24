@@ -22,6 +22,8 @@ data class EventOccurrence(
     val meeting: DeviceMeeting? = null,
     /** Null when there is no list, or nothing on it. */
     val listProgress: ListProgress? = null,
+    /** Exercises logged for this day. */
+    val exerciseCount: Int = 0,
 ) {
     companion object {
         /** By day; within a day, all-day events first (they have no start), then by start time. */

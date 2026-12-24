@@ -20,6 +20,8 @@ data class EventItem(
     val meeting: DeviceMeeting? = null,
     /** Null when there is no list, or nothing on it. */
     val listProgress: ListProgress? = null,
+    /** Exercises logged for this day. */
+    val exerciseCount: Int = 0,
 ) {
     /** Unique within a list, even when a recurring event appears more than once. */
     val key: String get() = "${event.id}@$scheduledDate"
@@ -33,13 +35,15 @@ fun EventOccurrence.toItem(displayZone: ZoneId) = EventItem(
     isCompleted = isCompleted,
     meeting = meeting,
     listProgress = listProgress,
+    exerciseCount = exerciseCount,
 )
 
-fun Event.toUndatedItem(listProgress: ListProgress?) = EventItem(
+fun Event.toUndatedItem(listProgress: ListProgress?, exerciseCount: Int) = EventItem(
     event = this,
     scheduledDate = null,
     startTime = null,
     endTime = null,
     isCompleted = isCompleted,
     listProgress = listProgress,
+    exerciseCount = exerciseCount,
 )
