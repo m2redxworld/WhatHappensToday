@@ -1,16 +1,19 @@
 package com.m2redx.whtandroid.presentation.navigation
 
 import android.Manifest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -105,7 +109,7 @@ class NavigationTest {
 
         compose.onNodeWithContentDescription("Sesle ekle").performClick()
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement("a")
-        compose.onNodeWithContentDescription("Onayla").performClick()
+        press(hasContentDescription("Onayla"))
         waitForText(tomorrow.toFullDateText())
     }
 
@@ -139,12 +143,12 @@ class NavigationTest {
         val title = "Deneme ${System.nanoTime()}"
         compose.onNodeWithContentDescription("Sesle ekle").performClick()
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(title)
-        compose.onNodeWithContentDescription("Onayla").performClick()
-        compose.onNodeWithText("Kaydet").performClick()
+        press(hasContentDescription("Onayla"))
+        press(hasText("Kaydet"))
 
         openEvent(title)
         compose.onNodeWithText(title).performTextReplacement("$title yeni")
-        compose.onNodeWithText("Kaydet").performClick()
+        press(hasText("Kaydet"))
 
         openEvent("$title yeni")
         compose.onNodeWithContentDescription("Sil").performClick()
@@ -161,8 +165,8 @@ class NavigationTest {
         val title = "Market ${System.nanoTime()}"
         compose.onNodeWithContentDescription("Sesle ekle").performClick()
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(title)
-        compose.onNodeWithContentDescription("Onayla").performClick()
-        compose.onNodeWithText("Kaydet").performClick()
+        press(hasContentDescription("Onayla"))
+        press(hasText("Kaydet"))
 
         waitForText("Liste boş. Aşağıya yaz ya da önerilerden seç.")
         compose.onNode(hasSetTextAction()).performTextReplacement("2 litre süt, ekmek")
@@ -187,8 +191,8 @@ class NavigationTest {
         val title = "Spor ${System.nanoTime()}"
         compose.onNodeWithContentDescription("Sesle ekle").performClick()
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(title)
-        compose.onNodeWithContentDescription("Onayla").performClick()
-        compose.onNodeWithText("Kaydet").performClick()
+        press(hasContentDescription("Onayla"))
+        press(hasText("Kaydet"))
 
         waitForText("Henüz egzersiz yok. Aşağıdan ekleyebilirsin.")
         compose.onNodeWithText("Egzersiz ekle").performClick()
@@ -223,7 +227,7 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Geri").performClick()
         waitFor("Sağlık")
         tab("Sağlık").performClick().assertIsSelected()
-        waitForText(title)
+        scrollTo(hasText(title))
         waitForText("10 × 22,5 kg, 8 tekrar, 10 × 22,5 kg")
         compose.onNodeWithText(title).performScrollTo().performClick()
         waitForText("3. set")
@@ -235,15 +239,68 @@ class NavigationTest {
         waitFor("Bugün")
     }
 
+    @Test
+    fun foodIsAddedToAMealAndCanBeRemoved() {
+        val name = "Yemek ${System.nanoTime()}"
+        tab("Yemek").performClick()
+        scrollTo(hasText("Kahvaltı"))
+        compose.onNodeWithContentDescription("Kahvaltı, yemek ekle").performScrollTo().performClick()
+        waitForText("Kahvaltılık")
+        compose.onNode(hasSetTextAction()).performTextReplacement(name)
+        waitForText("“$name” ekle")
+        compose.onNodeWithText("“$name” ekle").performClick()
+        waitForText("1 porsiyon")
+        compose.onNodeWithContentDescription("Artır").performClick()
+        compose.onNode(hasSetTextAction() and hasText("1 porsiyonun kalorisi (kcal)")).performTextReplacement("250")
+        compose.onNodeWithText("Ekle").performClick()
+
+        // Stays open for the next food, and offers this one again.
+        waitForText("Daha önce yediklerin")
+        waitForText("250 kcal")
+        compose.onNodeWithContentDescription("Geri").performClick()
+
+        scrollTo(hasText("1,5 porsiyon"))
+        compose.onNodeWithText(name).performScrollTo().assert(hasText("375 kcal")).performClick()
+        compose.onNodeWithText("Sil").performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun stepsAreOnlyShownAfterAsking() {
+        tab("Sağlık").performClick()
+        waitForText("Adımları göster")
+    }
+
+    /** Relies on the sample workouts of debug builds. */
+    @Test
+    fun progressCanBeSeenForOneExercise() {
+        tab("Sağlık").performClick()
+        scrollTo(hasText("Tüm hareketler"))
+        compose.onNodeWithText("Tüm hareketler").performScrollTo().performClick()
+        waitForText("Bench press")
+        compose.onNodeWithText("Bench press").performClick()
+        waitForText("En ağır set", substring = true)
+        waitForText("70 kg", substring = true)
+    }
+
+    /** For buttons that move along with the keyboard, where a touch could miss. */
+    private fun press(button: SemanticsMatcher) {
+        val ready = button and hasClickAction() and isEnabled()
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(ready).fetchSemanticsNodes().size == 1 }
+        compose.onNode(ready).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     private fun setField(set: String, label: String) =
         compose.onNode(hasSetTextAction() and hasContentDescription(set) and hasText(label))
 
     private fun clickEvent(title: String) {
         waitFor("Bugün")
-        compose.waitUntil(TIMEOUT_MILLIS) {
-            runCatching { compose.onNode(verticalList).performScrollToNode(hasText(title)) }.isSuccess
-        }
+        scrollTo(hasText(title))
         compose.onNodeWithText(title).performClick()
+    }
+
+    private fun scrollTo(node: SemanticsMatcher) = compose.waitUntil(TIMEOUT_MILLIS) {
+        runCatching { compose.onNode(verticalList).performScrollToNode(node) }.isSuccess
     }
 
     private fun openEvent(title: String) {

@@ -4,24 +4,31 @@ import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.ExerciseKind
-import com.m2redx.whtandroid.domain.model.EventDay
+import com.m2redx.whtandroid.domain.model.Food
+import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.ListProgress
+import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.model.ShoppingItem
+import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.model.WorkoutSet
+import com.m2redx.whtandroid.domain.nameKey
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.FoodRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
+import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.time.LocalDate
 import java.time.ZoneId
@@ -176,5 +183,43 @@ class FakeWorkoutRepository : WorkoutRepository {
 
     private fun changeSets(change: (Exercise, List<WorkoutSet>) -> List<WorkoutSet>) = workouts.update { all ->
         all.mapValues { (_, exercises) -> exercises.map { it.copy(sets = change(it, it.sets)) } }
+    }
+}
+
+class FakeFoodRepository : FoodRepository {
+    val entries = MutableStateFlow(emptyList<FoodEntry>())
+    var fails = false
+    private var nextId = 1L
+
+    override fun observeEntries(from: LocalDate, to: LocalDate) = entries.map { all -> all.filter { it.date in from..to } }
+
+    override fun observeUsedFoods() = entries.map { all -> all.reversed().map { it.food }.distinctBy { nameKey(it.name) } }
+
+    override suspend fun addEntry(date: LocalDate, meal: Meal, food: Food, halfPortions: Int) = change {
+        it + FoodEntry(nextId++, date, meal, food, halfPortions)
+    }
+
+    override suspend fun updateEntry(id: Long, calories: Int?, halfPortions: Int) = change { all ->
+        all.map { if (it.id == id) it.copy(food = it.food.copy(calories = calories), halfPortions = halfPortions) else it }
+    }
+
+    override suspend fun removeEntry(id: Long) = change { all -> all.filter { it.id != id } }
+
+    private fun change(block: (List<FoodEntry>) -> List<FoodEntry>) {
+        check(!fails) { "Storage is broken" }
+        entries.update(block)
+    }
+}
+
+class FakeStepRepository : StepRepository {
+    var access = StepsAccess.ALLOWED
+    var steps = emptyMap<LocalDate, Long>()
+    var fails = false
+
+    override suspend fun getAccess() = access
+
+    override suspend fun getSteps(from: LocalDate, to: LocalDate): Map<LocalDate, Long> {
+        check(!fails && access == StepsAccess.ALLOWED) { "Cannot read steps" }
+        return steps.filterKeys { it in from..to }
     }
 }

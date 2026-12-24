@@ -1,10 +1,11 @@
 package com.m2redx.whtandroid.domain.workout
 
-import com.m2redx.whtandroid.core.time.TurkishLocale
+import com.m2redx.whtandroid.domain.matchesSearch
 import com.m2redx.whtandroid.domain.model.ExerciseKind
+import com.m2redx.whtandroid.domain.nameKey
 
 /** Two spellings of an exercise with the same key are the same exercise. */
-fun exerciseKey(name: String): String = name.trim().lowercase(TurkishLocale)
+fun exerciseKey(name: String): String = nameKey(name)
 
 /** A titled part of the list; the user's own exercises have no [title]. */
 data class ExerciseGroup(val title: String?, val names: List<String>)
@@ -14,11 +15,6 @@ object ExerciseCatalog {
 
     /** @param query the beginning of any word of the name; empty for everything. */
     fun search(kind: ExerciseKind, query: String, used: List<String>): List<ExerciseGroup> {
-        val key = searchKey(query)
-        fun List<String>.matching() = filter { name ->
-            key.isEmpty() || searchKey(name).let { it.startsWith(key) || " $key" in it || "-$key" in it || "($key" in it }
-        }
-
         val usedKeys = used.map(::exerciseKey).toSet()
         val builtIn = when (kind) {
             ExerciseKind.STRENGTH -> Strength
@@ -27,13 +23,10 @@ object ExerciseCatalog {
         return (listOf(ExerciseGroup(null, used.distinctBy(::exerciseKey))) + builtIn)
             .map { group ->
                 val names = if (group.title == null) group.names else group.names.filter { exerciseKey(it) !in usedKeys }
-                group.copy(names = names.matching())
+                group.copy(names = names.filter { it.matchesSearch(query) })
             }
             .filter { it.names.isNotEmpty() }
     }
-
-    /** Most names are English, so "incline" has to be found whether it is typed with a dotted capital or not. */
-    private fun searchKey(text: String) = exerciseKey(text).replace('ı', 'i')
 
     private val Strength = listOf(
         group("Göğüs", "Bench press, Incline bench press, Decline bench press, Dumbbell press, Incline dumbbell press, " +

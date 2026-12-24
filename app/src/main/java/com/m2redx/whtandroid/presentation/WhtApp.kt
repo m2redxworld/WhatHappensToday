@@ -16,9 +16,11 @@ import androidx.navigation.toRoute
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.presentation.capture.CaptureRoute
 import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
+import com.m2redx.whtandroid.presentation.food.FoodPickerRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
+import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
@@ -59,6 +61,9 @@ fun WhtApp(modifier: Modifier = Modifier) {
                     navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
                         launchSingleTop = true
                     }
+                },
+                onAddFoodClick = { date, meal ->
+                    navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) { launchSingleTop = true }
                 },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
             )
@@ -102,6 +107,12 @@ fun WhtApp(modifier: Modifier = Modifier) {
                 onEditEvent = {
                     navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
                 },
+            )
+        }
+        composable<FoodPickerRoute> { entry ->
+            FoodPickerRoute(
+                route = entry.toRoute(),
+                onBack = { navController.popBackStack<FoodPickerRoute>(inclusive = true) },
             )
         }
         composable<SettingsRoute> {

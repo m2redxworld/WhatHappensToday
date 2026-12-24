@@ -159,6 +159,73 @@
     <string name="health_total_duration">süre</string>
     <string name="health_total_distance">mesafe</string>
 
+    <string name="steps_title">Adım</string>
+    <string name="steps_unit">adım</string>
+    <string name="steps_none">Bu gün için adım verisi yok.</string>
+    <string name="steps_not_allowed">Günlük adım sayını burada görebilirsin. Adımlar telefonundaki Health Connect\'ten okunur.</string>
+    <string name="steps_allow">Adımları göster</string>
+    <string name="steps_refused">Adımları göstermek için Health Connect\'te bu uygulamaya adım izni ver.</string>
+    <string name="steps_open_settings">Health Connect\'i aç</string>
+    <string name="steps_needs_update">Adımları göstermek için Health Connect\'in yüklenmesi ya da güncellenmesi gerekiyor.</string>
+    <string name="steps_install">Google Play\'de aç</string>
+    <string name="steps_unsupported">Bu telefon Health Connect\'i desteklemediği için adımlar gösterilemiyor.</string>
+    <string name="steps_failed">Adımlar okunamadı. Biraz sonra yeniden denenecek.</string>
+    <string name="steps_privacy_title">Adım sayın nasıl kullanılır?</string>
+    <string name="steps_privacy_body">Uygulama, Health Connect\'ten yalnızca günlük adım sayını okur ve Sağlık sayfasında gösterir. Adımların uygulamada saklanmaz, değiştirilmez ve telefonundan dışarı gönderilmez. İzni istediğin zaman Health Connect ayarlarından kaldırabilirsin.</string>
+
+    <string name="food_title">Yemek</string>
+    <string name="food_meals">Öğünler</string>
+    <string name="food_breakfast">Kahvaltı</string>
+    <string name="food_lunch">Öğle yemeği</string>
+    <string name="food_dinner">Akşam yemeği</string>
+    <string name="food_snack">Ara öğün</string>
+    <string name="food_add">Ekle</string>
+    <string name="food_add_to">%1$s, yemek ekle</string>
+    <string name="food_total">günün toplamı, yaklaşık</string>
+    <plurals name="food_count">
+        <item quantity="one">%1$d yiyecek</item>
+        <item quantity="other">%1$d yiyecek</item>
+    </plurals>
+    <plurals name="food_unknown_count">
+        <item quantity="one">%1$d yiyeceğin kalorisi girilmediği için toplama katılmadı.</item>
+        <item quantity="other">%1$d yiyeceğin kalorisi girilmediği için toplama katılmadı.</item>
+    </plurals>
+    <string name="food_calories">%1$d kcal</string>
+    <string name="food_calories_unknown">kalori yok</string>
+    <string name="food_portions">%1$s porsiyon</string>
+    <string name="food_times_portion">%1$s × %2$s</string>
+    <string name="food_one_portion">Ölçü: %1$s</string>
+    <string name="food_less">Azalt</string>
+    <string name="food_more">Artır</string>
+    <string name="food_field_calories">1 porsiyonun kalorisi (kcal)</string>
+    <string name="food_calories_hint">Yaklaşık değerdir, değiştirebilirsin. Bilmiyorsan boş bırak.</string>
+    <string name="food_own_hint">Kalorisini sen girersin</string>
+    <string name="food_used_before">Daha önce yediklerin</string>
+
+    <string name="progress_title">Spor gelişimi, son %1$d gün</string>
+    <string name="progress_empty">Egzersizlerini girdikçe grafiğin burada oluşur.</string>
+    <string name="progress_no_duration">Bu spor için süre girilmemiş.</string>
+    <string name="progress_exercise">Hareket</string>
+    <string name="progress_all">Tüm hareketler</string>
+    <string name="progress_sets">Set</string>
+    <string name="progress_weight">Ağırlık</string>
+    <string name="progress_duration">Süre</string>
+    <string name="progress_value_sets">%1$s set</string>
+    <string name="progress_value_kilograms">%1$s kg</string>
+    <string name="progress_value_minutes">%1$s dk</string>
+    <string name="progress_value_reps">%1$s tekrar</string>
+    <string name="progress_about_sets">Yapılan set</string>
+    <string name="progress_about_lifted">Kaldırılan toplam (kilo × tekrar)</string>
+    <string name="progress_about_duration">Toplam süre</string>
+    <string name="progress_about_top_weight">En ağır set</string>
+    <string name="progress_about_top_reps">Bir sette en çok tekrar</string>
+    <string name="progress_previous">Önceki idman</string>
+    <string name="progress_next">Sonraki idman</string>
+    <plurals name="progress_day_count">
+        <item quantity="one">Son %1$d günün %2$d gününde kayıt var. Değeri görmek için grafiğe dokun.</item>
+        <item quantity="other">Son %1$d günün %2$d gününde kayıt var. Değeri görmek için grafiğe dokun.</item>
+    </plurals>
+
     <string name="meeting_source">Telefon takvimi</string>
     <string name="meeting_untitled">Başlıksız</string>
     <string name="meeting_open">Takvim uygulamasında aç</string>

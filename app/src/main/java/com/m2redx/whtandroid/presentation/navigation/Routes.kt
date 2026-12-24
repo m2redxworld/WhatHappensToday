@@ -37,6 +37,10 @@ data class ShoppingListRoute(val eventId: String, val epochDay: Long? = null)
 @Serializable
 data class WorkoutRoute(val eventId: String, val epochDay: Long? = null)
 
+/** @property meal name of a [Meal][com.m2redx.whtandroid.domain.model.Meal]. */
+@Serializable
+data class FoodPickerRoute(val epochDay: Long, val meal: String)
+
 /** The screen with what the event holds on [scheduledDate], or null if it is just a title and a time. */
 fun Event.contentRoute(scheduledDate: LocalDate?): Any? {
     val day = dayFor(scheduledDate)
@@ -57,6 +61,9 @@ data object CalendarTab
 @Serializable
 data object HealthTab
 
+@Serializable
+data object FoodTab
+
 enum class MainTab(
     val route: Any,
     @param:StringRes val label: Int,
@@ -65,4 +72,5 @@ enum class MainTab(
     TODAY(TodayTab, R.string.nav_today, R.drawable.ic_today),
     CALENDAR(CalendarTab, R.string.nav_calendar, R.drawable.ic_event),
     HEALTH(HealthTab, R.string.nav_health, R.drawable.ic_health),
+    FOOD(FoodTab, R.string.food_title, R.drawable.ic_food),
 }

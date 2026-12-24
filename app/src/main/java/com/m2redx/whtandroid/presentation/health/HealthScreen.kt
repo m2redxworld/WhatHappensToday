@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,31 +20,36 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
-import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.health.DayWorkout
 import com.m2redx.whtandroid.domain.health.WorkoutTotals
 import com.m2redx.whtandroid.domain.health.totals
 import com.m2redx.whtandroid.domain.model.Exercise
+import com.m2redx.whtandroid.domain.model.StepsAccess
+import com.m2redx.whtandroid.presentation.DayHeader
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.dateOfPage
-import com.m2redx.whtandroid.presentation.relativeDayText
 import com.m2redx.whtandroid.presentation.rememberDayPagerState
+import com.m2redx.whtandroid.presentation.steps.StepsActions
+import com.m2redx.whtandroid.presentation.steps.StepsCard
+import com.m2redx.whtandroid.presentation.steps.StepsUiState
+import com.m2redx.whtandroid.presentation.steps.rememberStepsActions
 import com.m2redx.whtandroid.presentation.toItem
 import com.m2redx.whtandroid.presentation.workout.ExerciseImage
 import com.m2redx.whtandroid.presentation.workout.distanceText
@@ -67,12 +70,22 @@ fun HealthRoute(
     viewModel: HealthViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val steps by viewModel.steps.collectAsStateWithLifecycle()
+    val stepsActions = rememberStepsActions(onAnswer = viewModel::onStepsAnswer)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshSteps()
+        onPauseOrDispose {}
+    }
     uiState?.let { state ->
         LaunchedEffect(state.selectedDate, state.today) {
             onDateShown(state.selectedDate.takeIf { it != state.today })
         }
         HealthScreen(
             uiState = state,
+            history = history,
+            steps = steps,
+            stepsActions = stepsActions,
             onDateChange = viewModel::selectDate,
             onEventClick = onEventClick,
             onAddWorkoutClick = onAddWorkoutClick,
@@ -86,6 +99,9 @@ fun HealthRoute(
 @Composable
 fun HealthScreen(
     uiState: HealthUiState,
+    history: WorkoutHistory?,
+    steps: StepsUiState?,
+    stepsActions: StepsActions,
     onDateChange: (LocalDate) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
@@ -109,7 +125,18 @@ fun HealthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item(key = "header") {
-                Header(date, uiState.today, onTodayClick = { onDateChange(uiState.today) }, modifier = contentWidth)
+                DayHeader(
+                    title = stringResource(R.string.nav_health),
+                    date = date,
+                    today = uiState.today,
+                    onTodayClick = { onDateChange(uiState.today) },
+                    modifier = contentWidth,
+                )
+            }
+            if (steps != null && date <= uiState.today) {
+                item(key = "steps") {
+                    StepsCard(steps, date, stepsActions, onDateChange, modifier = contentWidth)
+                }
             }
             val workouts = uiState.workouts[date]
             if (workouts != null) {
@@ -126,34 +153,9 @@ fun HealthScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Header(date: LocalDate, today: LocalDate, onTodayClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.heightIn(min = 64.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.nav_health),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = listOf(relativeDayText(date, today), date.toDayText()).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (date != today) {
-            FilledTonalButton(onClick = onTodayClick, contentPadding = PaddingValues(horizontal = 16.dp)) {
-                Text(stringResource(R.string.today_return))
+                if (history != null) {
+                    item(key = "progress") { ProgressCard(history, modifier = contentWidth) }
+                }
             }
         }
     }
@@ -266,9 +268,12 @@ private fun HealthPreview() {
                 uiState = HealthUiState(
                     today = today,
                     selectedDate = today,
-                    workouts = LoadedWorkouts(today, today, emptyMap()),
+                    workouts = LoadedWorkouts(today, today),
                     zone = ZoneId.systemDefault(),
                 ),
+                history = WorkoutHistory(today.minusDays(29), today, emptyList()),
+                steps = StepsUiState(StepsAccess.ALLOWED, mapOf(today to 6_240L)),
+                stepsActions = StepsActions(),
                 onDateChange = {},
                 onEventClick = {},
                 onAddWorkoutClick = {},

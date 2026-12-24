@@ -30,7 +30,7 @@ class MigrationTest {
             )
             db.execSQL("INSERT INTO event_completions (eventId, scheduledEpochDay) VALUES ('a', 20000)")
         }
-        helper.runMigrationsAndValidate(NAME, 3, true).close()
+        helper.runMigrationsAndValidate(NAME, 4, true).close()
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.databaseBuilder(context, WhtDatabase::class.java, NAME).build()
@@ -58,10 +58,32 @@ class MigrationTest {
             db.execSQL("INSERT INTO shopping_items VALUES ('i', 'a', 0, 'Süt', '2 litre', 0, 1)")
         }
 
-        helper.runMigrationsAndValidate(NAME, 3, true).use { db ->
+        helper.runMigrationsAndValidate(NAME, 4, true).use { db ->
             db.query("SELECT name FROM shopping_items").use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals("Süt", cursor.getString(0))
+            }
+        }
+        ApplicationProvider.getApplicationContext<Context>().deleteDatabase(NAME)
+    }
+
+    @Test
+    fun workoutsFromVersion3AreKept() {
+        helper.createDatabase(NAME, 3).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events (id, title, type, isAllDay, timezone, isCompleted, createdAt, updatedAt, category)
+                VALUES ('a', 'Spor', 'TASK', 0, 'Europe/Istanbul', 0, 1, 2, 'WORKOUT')
+                """,
+            )
+            db.execSQL("INSERT INTO workout_exercises VALUES (1, 'a', 0, 'Squat', 'squat', 'STRENGTH')")
+            db.execSQL("INSERT INTO workout_sets VALUES (1, 1, 10, 100000, NULL, NULL)")
+        }
+
+        helper.runMigrationsAndValidate(NAME, 4, true).use { db ->
+            db.query("SELECT weightGrams FROM workout_sets").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(100_000, cursor.getInt(0))
             }
         }
         ApplicationProvider.getApplicationContext<Context>().deleteDatabase(NAME)

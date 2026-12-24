@@ -41,8 +41,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
+import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
+import com.m2redx.whtandroid.presentation.food.FoodRoute
 import com.m2redx.whtandroid.presentation.health.HealthRoute
 import com.m2redx.whtandroid.presentation.today.TodayRoute
 import java.time.LocalDate
@@ -60,6 +62,7 @@ fun MainScreen(
     onCaptureClick: (LocalDate?) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddFoodClick: (LocalDate, Meal) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -146,6 +149,14 @@ fun MainScreen(
                         onEventClick = onEventClick,
                         onAddWorkoutClick = onAddWorkoutClick,
                         onDateShown = { shownDate = it },
+                        bottomPadding = bottomPadding,
+                    )
+                }
+                composable<FoodTab> {
+                    FoodRoute(
+                        onAddClick = onAddFoodClick,
+                        onDateShown = { shownDate = it },
+                        snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
                     )
                 }
