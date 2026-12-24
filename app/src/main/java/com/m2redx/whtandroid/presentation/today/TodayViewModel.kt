@@ -4,9 +4,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.model.dayFor
 import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
+import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.observeDays
 import com.m2redx.whtandroid.presentation.toUndatedItem
@@ -29,6 +31,7 @@ import kotlinx.coroutines.launch
 class TodayViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val planReader: PlanReader,
+    shoppingRepository: ShoppingRepository,
     profileRepository: ProfileRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
@@ -48,7 +51,12 @@ class TodayViewModel @Inject constructor(
             planReader.observeDays(date.minusDays(DAYS_AROUND), date.plusDays(DAYS_AROUND), zone)
         }
 
-    private val plan = combine(days, eventRepository.observeUndatedEvents(), ::Pair)
+    private val undatedItems = combine(
+        eventRepository.observeUndatedEvents(),
+        shoppingRepository.observeProgress(),
+    ) { events, progress -> events.map { it.toUndatedItem(progress[it.dayFor(scheduledDate = null)]) } }
+
+    private val plan = combine(days, undatedItems, ::Pair)
 
     /** Null until the first days have been loaded. */
     val uiState: StateFlow<TodayUiState?> = combine(
@@ -57,13 +65,13 @@ class TodayViewModel @Inject constructor(
         plan,
         updateFailed,
         profileRepository.profile,
-    ) { now, picked, (days, undatedEvents), updateFailed, profile ->
+    ) { now, picked, (days, undatedItems), updateFailed, profile ->
         TodayUiState(
             today = now.toLocalDate(),
             now = now.toLocalTime(),
             selectedDate = picked ?: now.toLocalDate(),
             days = days,
-            undatedItems = undatedEvents.map { it.toUndatedItem() },
+            undatedItems = undatedItems,
             updateFailed = updateFailed,
             profile = profile,
         )

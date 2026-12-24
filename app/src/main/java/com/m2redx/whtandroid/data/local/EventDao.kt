@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -33,6 +34,16 @@ interface EventDao {
 
     @Upsert
     suspend fun upsert(event: EventEntity)
+
+    @Query("UPDATE shopping_items SET epochDay = :to WHERE eventId = :eventId AND epochDay = :from")
+    suspend fun moveShoppingList(eventId: String, from: Long, to: Long)
+
+    /** Lists are kept per day once an event repeats, so its list has to follow when that changes. */
+    @Transaction
+    suspend fun upsertMovingList(event: EventEntity, from: Long, to: Long) {
+        upsert(event)
+        moveShoppingList(event.id, from, to)
+    }
 
     @Upsert
     suspend fun upsertAll(events: List<EventEntity>)

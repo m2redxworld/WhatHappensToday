@@ -2,11 +2,13 @@ package com.m2redx.whtandroid.core.di
 
 import com.m2redx.whtandroid.data.calendar.AndroidCalendarRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
+import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
 import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.speech.SpeechTranscriber
 import dagger.Binds
 import dagger.Module
@@ -19,6 +21,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindEventRepository(repository: OfflineEventRepository): EventRepository
+
+    @Binds
+    fun bindShoppingRepository(repository: OfflineShoppingRepository): ShoppingRepository
 
     @Binds
     fun bindSettingsRepository(repository: DataStoreSettingsRepository): SettingsRepository

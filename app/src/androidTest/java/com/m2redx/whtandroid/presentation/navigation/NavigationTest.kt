@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -152,12 +153,42 @@ class NavigationTest {
         }
     }
 
-    private fun openEvent(title: String) {
+    @Test
+    fun shoppingEventOpensItsListAndShowsProgress() {
+        val title = "Market ${System.nanoTime()}"
+        compose.onNodeWithContentDescription("Sesle ekle").performClick()
+        compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(title)
+        compose.onNodeWithContentDescription("Onayla").performClick()
+        compose.onNodeWithText("Kaydet").performClick()
+
+        waitForText("Liste boş. Aşağıya yaz ya da önerilerden seç.")
+        compose.onNode(hasSetTextAction()).performTextReplacement("2 litre süt, ekmek")
+        compose.onNodeWithContentDescription("Listeye ekle").performClick()
+        waitForText("Süt")
+        compose.onNodeWithText("2 litre").assertIsDisplayed()
+        compose.onNode(hasText("Süt") and isToggleable()).performClick()
+        waitForText("1 / 2 alındı", substring = true)
+        compose.onNodeWithContentDescription("Geri").performClick()
+
+        clickEvent(title)
+        waitForText("Süt")
+        compose.onNodeWithContentDescription("Düzenle").performClick()
+        waitForText("Kaydı düzenle")
+        compose.onNodeWithContentDescription("Sil").performClick()
+        compose.onNodeWithText("Sil").performClick()
+        waitFor("Bugün")
+    }
+
+    private fun clickEvent(title: String) {
         waitFor("Bugün")
         compose.waitUntil(TIMEOUT_MILLIS) {
             runCatching { compose.onNode(verticalList).performScrollToNode(hasText(title)) }.isSuccess
         }
         compose.onNodeWithText(title).performClick()
+    }
+
+    private fun openEvent(title: String) {
+        clickEvent(title)
         compose.waitUntil(TIMEOUT_MILLIS) {
             compose.onAllNodes(hasText("Kaydı düzenle")).fetchSemanticsNodes().isNotEmpty() &&
                 compose.onAllNodes(hasSetTextAction() and hasText(title)).fetchSemanticsNodes().isNotEmpty()
@@ -174,8 +205,8 @@ class NavigationTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun waitForText(text: String) = compose.waitUntil(TIMEOUT_MILLIS) {
-        compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    private fun waitForText(text: String, substring: Boolean = false) = compose.waitUntil(TIMEOUT_MILLIS) {
+        compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun waitFor(tab: String) = compose.waitUntil(TIMEOUT_MILLIS) {

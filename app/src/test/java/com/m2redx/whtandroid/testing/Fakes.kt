@@ -5,15 +5,19 @@ import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.ListProgress
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
+import com.m2redx.whtandroid.domain.model.ShoppingItem
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -90,4 +94,40 @@ class FakeEventRepository : EventRepository {
 
     override suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean) =
         events.update { all -> all.map { if (it.id == event.id) it.copy(isCompleted = isCompleted) else it } }
+}
+
+/** Adds without looking for duplicates; that is covered by the repository's own tests. */
+class FakeShoppingRepository : ShoppingRepository {
+    val lists = MutableStateFlow(emptyMap<EventDay, List<ShoppingItem>>())
+    val leftovers = MutableStateFlow(emptyList<ShoppingItem>())
+    val frequent = MutableStateFlow(emptyList<String>())
+
+    override fun observeItems(day: EventDay) = lists.map { it[day].orEmpty() }
+
+    override fun observeLeftovers(day: EventDay) = leftovers
+
+    override fun observeProgress() = lists.map { all ->
+        all.mapValues { (_, items) -> ListProgress(items.count { it.isChecked }, items.size) }
+    }
+
+    override fun observeFrequentProducts() = frequent
+
+    override suspend fun addItem(day: EventDay, name: String, quantity: String?) = lists.update { all ->
+        val items = all[day].orEmpty()
+        all + (day to items + ShoppingItem("$name-${items.size}", name, quantity, isChecked = false))
+    }
+
+    override suspend fun updateItem(item: ShoppingItem) = lists.update { all ->
+        all.mapValues { (_, items) -> items.map { if (it.id == item.id) item else it } }
+    }
+
+    override suspend fun removeItem(id: String) = lists.update { all ->
+        all.mapValues { (_, items) -> items.filter { it.id != id } }
+    }
+
+    override suspend fun moveItems(ids: List<String>, day: EventDay) {
+        val moved = leftovers.value.filter { it.id in ids }
+        leftovers.update { it - moved.toSet() }
+        lists.update { it + (day to it[day].orEmpty() + moved) }
+    }
 }

@@ -70,6 +70,8 @@ import com.m2redx.whtandroid.core.time.toDayName
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toFullDateText
 import com.m2redx.whtandroid.core.time.toTimeText
+import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.presentation.AllDayReminderOptions
 import com.m2redx.whtandroid.presentation.TimedReminderOptions
@@ -87,13 +89,13 @@ import java.time.ZonedDateTime
 fun EventFormRoute(
     route: EventFormRoute,
     onBack: () -> Unit,
-    onFinished: () -> Unit,
+    onFinished: (created: Event?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EventFormViewModel = hiltViewModel<EventFormViewModel, EventFormViewModel.Factory> { it.create(route) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.isFinished) {
-        if (uiState.isFinished) onFinished()
+        if (uiState.isFinished) onFinished(uiState.created)
     }
     val context = LocalContext.current
     // The answer only decides whether the reminder will be shown; the event is saved either way.
@@ -194,6 +196,22 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
                             EventType.entries.forEach { type ->
                                 Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
                             }
+                        }
+                    }
+                    CardSection(title = stringResource(R.string.form_section_category)) {
+                        ChipGroup {
+                            EventCategory.entries.forEach { category ->
+                                Chip(stringResource(category.label), category == form.category) {
+                                    actions.onFormChange(form.copy(category = category))
+                                }
+                            }
+                        }
+                        if (form.category == EventCategory.SHOPPING && !uiState.isEditing) {
+                            Text(
+                                text = stringResource(R.string.form_shopping_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     CardSection(title = stringResource(R.string.form_section_time)) {

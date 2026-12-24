@@ -36,6 +36,8 @@ data class EventFormUiState(
     val hasFailed: Boolean = false,
     /** The event was saved or deleted, so the screen can close. */
     val isFinished: Boolean = false,
+    /** Set when a new event was saved. */
+    val created: Event? = null,
 )
 
 @HiltViewModel(assistedFactory = EventFormViewModel.Factory::class)
@@ -56,7 +58,13 @@ class EventFormViewModel @AssistedInject constructor(
         if (route.eventId == null) {
             val now = now()
             val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
-            _uiState.update { it.copy(form = EventForm(title = title, date = suggestedDate(), zone = now.zone)) }
+            val form = EventForm(
+                title = title,
+                category = suggestCategory(title),
+                date = suggestedDate(),
+                zone = now.zone,
+            )
+            _uiState.update { it.copy(form = form) }
             launchReportingFailure {
                 val default = settingsRepository.reminders.first().defaultMinutesBefore
                 updateForm { it.copy(defaultReminder = default) }
@@ -86,7 +94,9 @@ class EventFormViewModel @AssistedInject constructor(
         val form = _uiState.value.form ?: return
         if (!form.canSave) return
         finishAfter {
-            eventRepository.saveEvent(form.toEvent(existing, UUID.randomUUID().toString(), clock.instant()))
+            val event = form.toEvent(existing, UUID.randomUUID().toString(), clock.instant())
+            eventRepository.saveEvent(event)
+            if (existing == null) _uiState.update { it.copy(created = event) }
         }
     }
 

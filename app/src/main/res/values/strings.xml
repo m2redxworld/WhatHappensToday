@@ -17,6 +17,8 @@
     <string name="event_type_task">Görev</string>
     <string name="event_type_routine">Rutin</string>
     <string name="event_type_reminder">Hatırlatma</string>
+    <string name="event_category_general">Genel</string>
+    <string name="event_category_shopping">Market</string>
     <string name="event_all_day">Tüm gün</string>
     <string name="event_completed_label">%1$s, tamamlandı işareti</string>
 
@@ -74,6 +76,8 @@
     <string name="form_field_title">Başlık</string>
     <string name="form_field_description">Not (isteğe bağlı)</string>
     <string name="form_section_type">Tür</string>
+    <string name="form_section_category">İçerik</string>
+    <string name="form_shopping_hint">Kaydedince alışveriş listesi açılır.</string>
     <string name="form_section_time">Zaman</string>
     <string name="form_section_repeat">Tekrar</string>
     <string name="form_undated">Tarihi yok</string>
@@ -93,6 +97,20 @@
     <string name="form_delete_title">Bu kayıt silinsin mi?</string>
     <string name="form_delete_body">Bu işlem geri alınamaz.</string>
     <string name="form_delete_body_repeating">Bütün tekrarları da silinir. Bu işlem geri alınamaz.</string>
+
+    <string name="shopping_open">Listeyi aç</string>
+    <string name="shopping_progress">%1$d / %2$d alındı</string>
+    <string name="shopping_all_done">Hepsi alındı</string>
+    <string name="shopping_empty">Liste boş. Aşağıya yaz ya da önerilerden seç.</string>
+    <string name="shopping_input_hint">2 litre süt, ekmek…</string>
+    <string name="shopping_add">Listeye ekle</string>
+    <string name="shopping_leftovers">Geçen listede kalanlar</string>
+    <string name="shopping_take_leftovers">Bu listeye taşı</string>
+    <string name="shopping_edit_item">%1$s, düzenle</string>
+    <string name="shopping_item_title">Ürünü düzenle</string>
+    <string name="shopping_item_name">Ürün</string>
+    <string name="shopping_item_quantity">Miktar (isteğe bağlı)</string>
+    <string name="shopping_remove">Listeden çıkar</string>
 
     <string name="meeting_source">Telefon takvimi</string>
     <string name="meeting_untitled">Başlıksız</string>

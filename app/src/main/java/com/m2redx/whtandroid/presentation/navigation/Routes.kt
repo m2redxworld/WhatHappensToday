@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.domain.model.EventDay
 import kotlinx.serialization.Serializable
 
 // Full-screen destinations.
@@ -23,6 +24,12 @@ data object SettingsRoute
  */
 @Serializable
 data class EventFormRoute(val eventId: String? = null, val title: String = "", val epochDay: Long? = null)
+
+/** @property epochDay the day of a recurring event; null for one-off events. See [EventDay]. */
+@Serializable
+data class ShoppingListRoute(val eventId: String, val epochDay: Long? = null)
+
+fun EventDay.toShoppingListRoute() = ShoppingListRoute(eventId, date?.toEpochDay())
 
 // Tabs inside the main screen.
 @Serializable

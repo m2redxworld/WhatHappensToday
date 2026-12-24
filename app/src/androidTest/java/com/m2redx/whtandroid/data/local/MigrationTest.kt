@@ -1,0 +1,51 @@
+package com.m2redx.whtandroid.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import com.m2redx.whtandroid.domain.model.EventCategory
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class MigrationTest {
+
+    @get:Rule
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), WhtDatabase::class.java)
+
+    @Test
+    fun eventsAndCompletionsFromVersion1AreKept() = runTest {
+        helper.createDatabase(NAME, 1).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO events (id, title, type, startAt, isAllDay, timezone, recurrenceRule, isCompleted,
+                    createdAt, updatedAt)
+                VALUES ('a', 'Vitamin al', 'ROUTINE', 5, 0, 'Europe/Istanbul', 'FREQ=DAILY', 0, 1, 2)
+                """,
+            )
+            db.execSQL("INSERT INTO event_completions (eventId, scheduledEpochDay) VALUES ('a', 20000)")
+        }
+        helper.runMigrationsAndValidate(NAME, 2, true).close()
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.databaseBuilder(context, WhtDatabase::class.java, NAME).build()
+        try {
+            val event = database.eventDao().findById("a")!!
+            assertEquals("Vitamin al", event.title)
+            assertEquals("FREQ=DAILY", event.recurrenceRule)
+            assertEquals(EventCategory.GENERAL, event.category)
+            assertEquals(1, database.eventDao().observeCompletions(20000, 20000).first().size)
+        } finally {
+            database.close()
+            context.deleteDatabase(NAME)
+        }
+    }
+
+    private companion object {
+        const val NAME = "migration-test.db"
+    }
+}

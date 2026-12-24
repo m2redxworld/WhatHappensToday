@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.m2redx.whtandroid.data.local.EventDao
+import com.m2redx.whtandroid.data.local.ShoppingDao
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import dagger.Module
 import dagger.Provides
@@ -33,5 +34,8 @@ abstract class DatabaseModule {
 
         @Provides
         fun provideEventDao(database: WhtDatabase): EventDao = database.eventDao()
+
+        @Provides
+        fun provideShoppingDao(database: WhtDatabase): ShoppingDao = database.shoppingDao()
     }
 }

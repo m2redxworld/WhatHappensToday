@@ -1,9 +1,11 @@
 package com.m2redx.whtandroid.domain.plan
 
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.dayFor
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -13,11 +15,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
-/** Everything on the user's plan: their own events and, if they want, the meetings in the phone's calendars. */
+/**
+ * Everything on the user's plan: their own events with the state of their lists and, if they want, the meetings
+ * in the phone's calendars.
+ */
 class PlanReader @Inject constructor(
     private val eventRepository: EventRepository,
     private val calendarRepository: DeviceCalendarRepository,
     private val settingsRepository: SettingsRepository,
+    private val shoppingRepository: ShoppingRepository,
 ) {
     /** Same range and order as [EventRepository.observeOccurrences]. */
     fun observeOccurrences(from: LocalDate, to: LocalDate, displayZone: ZoneId): Flow<List<EventOccurrence>> {
@@ -29,7 +35,13 @@ class PlanReader @Inject constructor(
                 flowOf(emptyList())
             }
         }
-        return combine(eventRepository.observeOccurrences(from, to, displayZone), meetings) { own, others ->
+        val own = combine(
+            eventRepository.observeOccurrences(from, to, displayZone),
+            shoppingRepository.observeProgress(),
+        ) { occurrences, progress ->
+            occurrences.map { it.copy(listProgress = progress[it.event.dayFor(it.scheduledDate)]) }
+        }
+        return combine(own, meetings) { own, others ->
             if (others.isEmpty()) own else (own + others).sortedWith(EventOccurrence.DisplayOrder)
         }
     }

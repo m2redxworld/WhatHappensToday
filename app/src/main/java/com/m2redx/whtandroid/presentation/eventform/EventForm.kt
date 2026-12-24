@@ -1,6 +1,8 @@
 package com.m2redx.whtandroid.presentation.eventform
 
+import com.m2redx.whtandroid.core.time.TurkishLocale
 import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import com.m2redx.whtandroid.domain.reminder.AllDayReminderTime
@@ -32,6 +34,7 @@ data class EventForm(
     val title: String,
     val description: String = "",
     val type: EventType = EventType.TASK,
+    val category: EventCategory = EventCategory.GENERAL,
     val date: LocalDate?,
     val startTime: LocalTime? = null,
     val endTime: LocalTime? = null,
@@ -123,6 +126,7 @@ data class EventForm(
             isCompleted = existing?.isCompleted == true && type.isCompletable && rule == null,
             createdAt = existing?.createdAt ?: now.toEpochMilli(),
             updatedAt = now.toEpochMilli(),
+            category = category,
         )
     }
 }
@@ -135,6 +139,7 @@ fun Event.toForm(): EventForm {
         title = title,
         description = description.orEmpty(),
         type = type,
+        category = category,
         date = start?.toLocalDate(),
         startTime = start?.toLocalTime()?.takeUnless { isAllDay },
         endTime = endAt?.takeUnless { isAllDay }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() },
@@ -148,5 +153,15 @@ fun Event.toForm(): EventForm {
         zone = zone,
     )
 }
+
+/** Recognises shopping by its title. Only a suggestion: the user sees it in the form and can change it. */
+fun suggestCategory(title: String): EventCategory {
+    val isShopping = ShoppingWord.containsMatchIn(title.lowercase(TurkishLocale))
+    return if (isShopping) EventCategory.SHOPPING else EventCategory.GENERAL
+}
+
+/** With any ending, such as "marketten", but not "marketing" or the town of Manavgat. */
+private val ShoppingWord =
+    Regex("""(?<!\p{L})(?:(?:süper)?market(?!ing)|alışveriş|manav(?!gat)|bakkal)""")
 
 private const val MINUTES_PER_DAY = 24 * 60

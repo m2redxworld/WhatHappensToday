@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toTimeText
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.ListProgress
 import java.time.LocalTime
 
 private val NodeWidth = 12.dp
@@ -153,7 +155,13 @@ private fun TimelineRow(
                 .weight(1f)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(
-                    onClickLabel = stringResource(if (item.meeting == null) R.string.action_edit else R.string.meeting_open),
+                    onClickLabel = stringResource(
+                        when {
+                            item.meeting != null -> R.string.meeting_open
+                            event.category == EventCategory.SHOPPING -> R.string.shopping_open
+                            else -> R.string.action_edit
+                        },
+                    ),
                     onClick = onClick,
                 )
                 .padding(bottom = 14.dp),
@@ -171,6 +179,7 @@ private fun TimelineRow(
                 text = listOfNotNull(
                     stringResource(event.type.label),
                     item.meeting?.let { stringResource(R.string.meeting_source) },
+                    categoryText(event.category, item.listProgress),
                     event.description,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -183,6 +192,14 @@ private fun TimelineRow(
             CompletionToggle(title = event.title, isCompleted = item.isCompleted, onChange = onCompletedChange)
         }
     }
+}
+
+@Composable
+private fun categoryText(category: EventCategory, progress: ListProgress?): String? = when (category) {
+    EventCategory.GENERAL -> null
+    EventCategory.SHOPPING ->
+        progress?.let { stringResource(R.string.shopping_progress, it.checked, it.total) }
+            ?: stringResource(R.string.event_category_shopping)
 }
 
 @Composable
@@ -274,4 +291,11 @@ internal val EventType.label: Int
         EventType.TASK -> R.string.event_type_task
         EventType.ROUTINE -> R.string.event_type_routine
         EventType.REMINDER -> R.string.event_type_reminder
+    }
+
+@get:StringRes
+internal val EventCategory.label: Int
+    get() = when (this) {
+        EventCategory.GENERAL -> R.string.event_category_general
+        EventCategory.SHOPPING -> R.string.event_category_shopping
     }

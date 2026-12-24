@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.eventform
 
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.testing.FakeEventRepository
@@ -99,6 +100,20 @@ class EventFormViewModelTest {
             assertTrue(uiState.value.isFinished)
         }
         assertTrue(repository.events.value.isEmpty())
+    }
+
+    @Test
+    fun `shopping is recognised by the title and reported when created`() {
+        val viewModel = viewModel(EventFormRoute(title = "marketten süt al"))
+        assertEquals(EventCategory.SHOPPING, viewModel.uiState.value.form?.category)
+
+        viewModel.save()
+
+        assertEquals(repository.events.value.single(), viewModel.uiState.value.created)
+        assertEquals(EventCategory.SHOPPING, repository.events.value.single().category)
+        listOf("Marketing toplantısı", "Manavgat gezisi", "Dişçi").forEach {
+            assertEquals(it, EventCategory.GENERAL, suggestCategory(it))
+        }
     }
 
     @Test

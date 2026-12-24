@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.data.repository
 
 import com.m2redx.whtandroid.data.local.EventCompletionEntity
 import com.m2redx.whtandroid.data.local.EventDao
+import com.m2redx.whtandroid.data.local.ONE_OFF_DAY
 import com.m2redx.whtandroid.data.local.toDomain
 import com.m2redx.whtandroid.data.local.toEntity
 import com.m2redx.whtandroid.domain.model.Event
@@ -65,7 +66,17 @@ class OfflineEventRepository @Inject constructor(
 
     override suspend fun getEvent(id: String): Event? = eventDao.findById(id)?.toDomain()
 
-    override suspend fun saveEvent(event: Event) = eventDao.upsert(event.toEntity())
+    override suspend fun saveEvent(event: Event) {
+        val existing = getEvent(event.id)
+        val wasRecurring = existing?.let { it.recurrence != null }
+        val isRecurring = event.recurrence != null
+        val day = (event.firstDate ?: existing?.firstDate)?.toEpochDay()
+        when {
+            wasRecurring == null || wasRecurring == isRecurring || day == null -> eventDao.upsert(event.toEntity())
+            isRecurring -> eventDao.upsertMovingList(event.toEntity(), from = ONE_OFF_DAY, to = day)
+            else -> eventDao.upsertMovingList(event.toEntity(), from = day, to = ONE_OFF_DAY)
+        }
+    }
 
     override suspend fun deleteEvent(id: String) = eventDao.deleteById(id)
 

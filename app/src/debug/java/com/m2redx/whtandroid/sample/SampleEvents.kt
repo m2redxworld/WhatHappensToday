@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.sample
 
 import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import java.time.DayOfWeek
@@ -23,6 +24,7 @@ internal fun sampleEvents(today: LocalDate, zone: ZoneId, now: Long): List<Event
         recurrence: RecurrenceRule? = null,
         reminderMinutesBefore: Int? = null,
         isCompleted: Boolean = false,
+        category: EventCategory = EventCategory.GENERAL,
     ) = Event(
         id = "sample-$id",
         title = title,
@@ -37,11 +39,19 @@ internal fun sampleEvents(today: LocalDate, zone: ZoneId, now: Long): List<Event
         isCompleted = isCompleted,
         createdAt = now,
         updatedAt = now,
+        category = category,
     )
 
     val tomorrow = today.plusDays(1)
     return listOf(
-        sample("groceries", "Marketten süt ve kahve al", EventType.TASK, today.atStartOfDay(), isAllDay = true),
+        sample(
+            id = "groceries",
+            title = "Marketten süt ve kahve al",
+            type = EventType.TASK,
+            start = today.atStartOfDay(),
+            isAllDay = true,
+            category = EventCategory.SHOPPING,
+        ),
         sample("vitamin", "Vitamin al", EventType.ROUTINE, today.atTime(8, 0), recurrence = RecurrenceRule.Daily),
         sample("report", "Haftalık raporu gönder", EventType.TASK, today.atTime(9, 30), isCompleted = true),
         sample(

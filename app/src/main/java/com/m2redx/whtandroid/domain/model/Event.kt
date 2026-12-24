@@ -1,5 +1,9 @@
 package com.m2redx.whtandroid.domain.model
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
 /**
  * A planned item as the user saved it. What appears on a given day is an [EventOccurrence].
  *
@@ -25,10 +29,21 @@ data class Event(
     val isCompleted: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
+    val category: EventCategory = EventCategory.GENERAL,
 ) {
     /** Null for one-off events and for rules the app does not support, which are treated as one-off. */
     val recurrence: RecurrenceRule?
         get() = recurrenceRule?.let(RecurrenceRule::parse)
+
+    /** The first day it takes place, in its own [timezone]. Null without a date. */
+    val firstDate: LocalDate?
+        get() {
+            val start = startAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.of(timezone)).toLocalDate() }
+            val rule = recurrence
+            if (start == null || rule == null) return start
+            // A weekly event can start on a day that is not one of its weekdays.
+            return generateSequence(start) { it.plusDays(1) }.take(7).firstOrNull(rule::matches)
+        }
 
     /** An event of type reminder exists to remind, so it does that at its start unless told otherwise. */
     val effectiveReminderMinutes: Int?

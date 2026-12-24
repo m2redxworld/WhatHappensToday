@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation
 import com.m2redx.whtandroid.domain.model.DeviceMeeting
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.ListProgress
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -17,6 +18,8 @@ data class EventItem(
     val isCompleted: Boolean,
     /** Set when this comes from the phone's calendar and can only be changed there. */
     val meeting: DeviceMeeting? = null,
+    /** Null when there is no list, or nothing on it. */
+    val listProgress: ListProgress? = null,
 ) {
     /** Unique within a list, even when a recurring event appears more than once. */
     val key: String get() = "${event.id}@$scheduledDate"
@@ -29,12 +32,14 @@ fun EventOccurrence.toItem(displayZone: ZoneId) = EventItem(
     endTime = endAt?.atZone(displayZone)?.toLocalTime(),
     isCompleted = isCompleted,
     meeting = meeting,
+    listProgress = listProgress,
 )
 
-fun Event.toUndatedItem() = EventItem(
+fun Event.toUndatedItem(listProgress: ListProgress?) = EventItem(
     event = this,
     scheduledDate = null,
     startTime = null,
     endTime = null,
     isCompleted = isCompleted,
+    listProgress = listProgress,
 )

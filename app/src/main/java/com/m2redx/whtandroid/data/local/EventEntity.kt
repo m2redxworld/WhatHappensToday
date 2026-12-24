@@ -1,9 +1,11 @@
 package com.m2redx.whtandroid.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 
 @Entity(tableName = "events", indices = [Index("startAt")])
@@ -21,6 +23,8 @@ data class EventEntity(
     val isCompleted: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
+    // Events saved before there were categories get this one.
+    @ColumnInfo(defaultValue = "GENERAL") val category: EventCategory,
 )
 
 fun EventEntity.toDomain() = Event(
@@ -37,6 +41,7 @@ fun EventEntity.toDomain() = Event(
     isCompleted = isCompleted,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    category = category,
 )
 
 fun Event.toEntity() = EventEntity(
@@ -53,4 +58,5 @@ fun Event.toEntity() = EventEntity(
     isCompleted = isCompleted,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    category = category,
 )

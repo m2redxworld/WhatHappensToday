@@ -12,6 +12,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.m2redx.whtandroid.domain.model.EventCategory
+import com.m2redx.whtandroid.domain.model.dayFor
 import com.m2redx.whtandroid.presentation.capture.CaptureRoute
 import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
@@ -20,7 +22,10 @@ import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
+import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
+import com.m2redx.whtandroid.presentation.navigation.toShoppingListRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
+import com.m2redx.whtandroid.presentation.shopping.ShoppingListRoute
 
 /** Root of the UI: the tabbed main screen, and the screens that open on top of it. */
 @Composable
@@ -40,10 +45,12 @@ fun WhtApp(modifier: Modifier = Modifier) {
                     navController.navigate(CaptureRoute(date?.toEpochDay())) { launchSingleTop = true }
                 },
                 onEventClick = { item ->
-                    if (item.meeting != null) {
-                        context.openMeeting(item.meeting)
-                    } else {
-                        navController.navigate(EventFormRoute(eventId = item.event.id)) { launchSingleTop = true }
+                    when {
+                        item.meeting != null -> context.openMeeting(item.meeting)
+                        item.event.category == EventCategory.SHOPPING -> navController.navigate(
+                            item.event.dayFor(item.scheduledDate).toShoppingListRoute(),
+                        ) { launchSingleTop = true }
+                        else -> navController.navigate(EventFormRoute(eventId = item.event.id)) { launchSingleTop = true }
                     }
                 },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
@@ -63,8 +70,23 @@ fun WhtApp(modifier: Modifier = Modifier) {
             EventFormRoute(
                 route = entry.toRoute(),
                 onBack = { navController.popBackStack<EventFormRoute>(inclusive = true) },
-                // Also closes the voice screen the text came from.
-                onFinished = { navController.popBackStack<MainRoute>(inclusive = false) },
+                onFinished = { created ->
+                    // Also closes the voice screen the text came from, or the list the event was opened from.
+                    navController.popBackStack<MainRoute>(inclusive = false)
+                    if (created?.category == EventCategory.SHOPPING) {
+                        navController.navigate(created.dayFor(created.firstDate).toShoppingListRoute())
+                    }
+                },
+            )
+        }
+        composable<ShoppingListRoute> { entry ->
+            val route = entry.toRoute<ShoppingListRoute>()
+            ShoppingListRoute(
+                route = route,
+                onBack = { navController.popBackStack<ShoppingListRoute>(inclusive = true) },
+                onEditEvent = {
+                    navController.navigate(EventFormRoute(eventId = route.eventId)) { launchSingleTop = true }
+                },
             )
         }
         composable<SettingsRoute> {
