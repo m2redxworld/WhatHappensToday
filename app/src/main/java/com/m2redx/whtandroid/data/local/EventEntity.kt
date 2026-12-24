@@ -8,7 +8,7 @@ import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 
-@Entity(tableName = "events", indices = [Index("startAt")])
+@Entity(tableName = "events", indices = [Index("startAt"), Index("petId")])
 data class EventEntity(
     @PrimaryKey val id: String,
     val title: String,
@@ -25,6 +25,7 @@ data class EventEntity(
     val updatedAt: Long,
     // Events saved before there were categories get this one.
     @ColumnInfo(defaultValue = "GENERAL") val category: EventCategory,
+    val petId: String? = null,
 )
 
 fun EventEntity.toDomain() = Event(
@@ -42,6 +43,7 @@ fun EventEntity.toDomain() = Event(
     createdAt = createdAt,
     updatedAt = updatedAt,
     category = category,
+    petId = petId,
 )
 
 fun Event.toEntity() = EventEntity(
@@ -59,4 +61,5 @@ fun Event.toEntity() = EventEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     category = category,
+    petId = petId,
 )

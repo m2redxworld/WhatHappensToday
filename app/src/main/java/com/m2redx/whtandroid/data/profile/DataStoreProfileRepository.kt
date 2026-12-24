@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.data.profile
 
 import android.content.Context
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -29,6 +30,7 @@ class DataStoreProfileRepository @Inject constructor(
 ) : ProfileRepository {
 
     private val photoDirectory get() = File(context.filesDir, "profile")
+    private val ownPhotoDirectory get() = File(context.filesDir, "own-photo")
 
     override val profile: Flow<Profile?> = dataStore.data
         .catch { error ->
@@ -37,14 +39,17 @@ class DataStoreProfileRepository @Inject constructor(
             emit(emptyPreferences())
         }
         .map { preferences ->
-            preferences[EMAIL]?.let { email ->
-                Profile(
-                    name = preferences[NAME] ?: email,
-                    firstName = preferences[FIRST_NAME],
-                    email = email,
-                    photoPath = preferences[PHOTO]?.let { File(photoDirectory, it).path },
-                )
-            }
+            val email = preferences[EMAIL]
+            val ownName = preferences[OWN_NAME]
+            val ownPhoto = preferences[OWN_PHOTO]?.let { File(ownPhotoDirectory, it).path }
+            if (email == null && ownName == null && ownPhoto == null) return@map null
+            Profile(
+                name = ownName ?: preferences[NAME] ?: email,
+                firstName = ownName?.substringBefore(' ') ?: preferences[FIRST_NAME],
+                email = email,
+                photoPath = ownPhoto ?: preferences[PHOTO]?.let { File(photoDirectory, it).path },
+                isOwnPhoto = ownPhoto != null,
+            )
         }
         .distinctUntilChanged()
 
@@ -83,6 +88,23 @@ class DataStoreProfileRepository @Inject constructor(
         }
     }
 
+    override suspend fun setOwnName(name: String?) {
+        dataStore.edit { if (name == null) it.remove(OWN_NAME) else it[OWN_NAME] = name }
+    }
+
+    override suspend fun setOwnPhoto(uri: String?) = withContext(Dispatchers.IO) {
+        val file = uri?.let {
+            val bytes = context.contentResolver.readSquarePhoto(it.toUri(), PHOTO_PIXELS)
+            ownPhotoDirectory.mkdirs()
+            // A new name each time, so that a new photo is noticed.
+            File(ownPhotoDirectory, UUID.randomUUID().toString()).apply { writeBytes(bytes) }
+        }
+        dataStore.edit { if (file == null) it.remove(OWN_PHOTO) else it[OWN_PHOTO] = file.name }
+        ownPhotoDirectory.listFiles().orEmpty().filter { it != file }.forEach { old ->
+            if (!old.delete()) throw IOException("Could not delete the previous photo")
+        }
+    }
+
     private companion object {
         const val TAG = "ProfileRepository"
 
@@ -95,5 +117,7 @@ class DataStoreProfileRepository @Inject constructor(
         val NAME = stringPreferencesKey("profile_name")
         val FIRST_NAME = stringPreferencesKey("profile_first_name")
         val PHOTO = stringPreferencesKey("profile_photo")
+        val OWN_NAME = stringPreferencesKey("profile_own_name")
+        val OWN_PHOTO = stringPreferencesKey("profile_own_photo")
     }
 }

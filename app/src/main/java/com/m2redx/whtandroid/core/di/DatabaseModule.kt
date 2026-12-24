@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.m2redx.whtandroid.data.local.EventDao
 import com.m2redx.whtandroid.data.local.FoodDao
+import com.m2redx.whtandroid.data.local.PetDao
 import com.m2redx.whtandroid.data.local.ShoppingDao
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import com.m2redx.whtandroid.data.local.WorkoutDao
@@ -45,5 +46,8 @@ abstract class DatabaseModule {
 
         @Provides
         fun provideFoodDao(database: WhtDatabase): FoodDao = database.foodDao()
+
+        @Provides
+        fun providePetDao(database: WhtDatabase): PetDao = database.petDao()
     }
 }

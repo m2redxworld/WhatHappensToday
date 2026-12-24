@@ -16,16 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Meal
-import com.m2redx.whtandroid.domain.model.calorieTotal
 
 /** What was eaten on one day, meal by meal. */
 @Composable
@@ -36,36 +33,10 @@ internal fun MealsCard(
     modifier: Modifier = Modifier,
 ) {
     CardSection(title = stringResource(R.string.food_meals), modifier = modifier) {
-        if (entries.isNotEmpty()) Total(entries)
         val byMeal = entries.groupBy { it.meal }
         Meal.entries.forEachIndexed { index, meal ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             MealSection(meal, byMeal[meal].orEmpty(), onAddClick = { onAddClick(meal) }, onEntryClick = onEntryClick)
-        }
-    }
-}
-
-@Composable
-private fun Total(entries: List<FoodEntry>) {
-    val total = entries.calorieTotal()
-    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Text(
-            text = caloriesText(total.calories),
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = stringResource(R.string.food_total),
-            style = MaterialTheme.typography.bodyMedium,
-            color = mutedColor,
-        )
-        if (total.unknown > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.food_unknown_count, total.unknown, total.unknown),
-                style = MaterialTheme.typography.bodyMedium,
-                color = mutedColor,
-            )
         }
     }
 }
@@ -99,10 +70,11 @@ private fun MealSection(
                         role = Role.Button,
                         onClick = { onEntryClick(entry) },
                     )
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = 52.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                FoodSymbol(entry.food.name)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = entry.food.name, style = MaterialTheme.typography.bodyLarge)
                     Text(

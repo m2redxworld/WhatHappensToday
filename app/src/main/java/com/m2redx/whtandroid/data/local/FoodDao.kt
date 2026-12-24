@@ -18,8 +18,14 @@ interface FoodDao {
     @Insert
     suspend fun insert(entry: FoodEntryEntity)
 
-    @Query("UPDATE food_entries SET calories = :calories, halfPortions = :halfPortions WHERE id = :id")
-    suspend fun update(id: Long, calories: Int?, halfPortions: Int)
+    @Query(
+        """
+        UPDATE food_entries SET calories = :calories, carbs = :carbs, protein = :protein, fat = :fat,
+            halfPortions = :halfPortions
+        WHERE id = :id
+        """,
+    )
+    suspend fun update(id: Long, calories: Int?, carbs: Int?, protein: Int?, fat: Int?, halfPortions: Int)
 
     @Query("DELETE FROM food_entries WHERE id = :id")
     suspend fun delete(id: Long)

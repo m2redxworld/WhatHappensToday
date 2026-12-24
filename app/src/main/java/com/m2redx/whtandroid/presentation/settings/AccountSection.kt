@@ -37,7 +37,7 @@ data class AccountUiState(
 @Composable
 internal fun ColumnScope.AccountSection(state: AccountUiState, onConnect: () -> Unit, onDisconnect: () -> Unit) {
     when {
-        state.profile != null -> {
+        state.profile?.email != null -> {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -46,7 +46,7 @@ internal fun ColumnScope.AccountSection(state: AccountUiState, onConnect: () -> 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProfilePicture(state.profile.photoPath)
-                RowText(title = state.profile.name, body = state.profile.email, modifier = Modifier.weight(1f))
+                RowText(title = state.profile.name ?: state.profile.email, body = state.profile.email, modifier = Modifier.weight(1f))
             }
             TextButton(onClick = onDisconnect, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.settings_google_disconnect))

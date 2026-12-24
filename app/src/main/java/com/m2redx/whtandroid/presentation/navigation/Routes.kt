@@ -21,13 +21,27 @@ data class CaptureRoute(val epochDay: Long? = null)
 @Serializable
 data object SettingsRoute
 
+@Serializable
+data object ProfileRoute
+
+@Serializable
+data class PetRoute(val petId: String)
+
 /**
  * Edits the event with [eventId], or creates one starting from [title].
  *
  * @property epochDay the day to suggest for a new event, or null for today.
+ * @property petId set when it was opened from a pet, and goes back there.
+ * @property care name of the [PetCare][com.m2redx.whtandroid.domain.model.PetCare] to suggest a schedule for.
  */
 @Serializable
-data class EventFormRoute(val eventId: String? = null, val title: String = "", val epochDay: Long? = null)
+data class EventFormRoute(
+    val eventId: String? = null,
+    val title: String = "",
+    val epochDay: Long? = null,
+    val petId: String? = null,
+    val care: String? = null,
+)
 
 /** @property epochDay the day of a recurring event; null for one-off events. See [EventDay]. */
 @Serializable

@@ -89,6 +89,9 @@ data class BrandColors(
     val summaryCard: Color,
     val selectedTab: Color,
     val onSelectedTab: Color,
+
+    /** Carbohydrates, protein and fat, in this order. Told apart with colour blindness too. */
+    val macros: List<Color>,
 )
 
 private val HaloColors = listOf(
@@ -108,6 +111,7 @@ internal val LightBrandColors = BrandColors(
     summaryCard = Color(0xFFFFFFFF),
     selectedTab = Color(0xFFEBE0FB),
     onSelectedTab = Color(0xFF4D1FA3),
+    macros = listOf(Color(0xFF7437C8), Color(0xFF0E9F8E), Color(0xFFE08A00)),
 )
 
 internal val DarkBrandColors = BrandColors(
@@ -118,6 +122,7 @@ internal val DarkBrandColors = BrandColors(
     summaryCard = Color(0xFF221A30),
     selectedTab = Color(0xFFFFFFFF),
     onSelectedTab = Color(0xFF15121B),
+    macros = listOf(Color(0xFFA972E8), Color(0xFF1FA896), Color(0xFFC98500)),
 )
 
 internal val LocalBrandColors = staticCompositionLocalOf { DarkBrandColors }

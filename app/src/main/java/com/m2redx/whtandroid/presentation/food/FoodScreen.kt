@@ -26,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.presentation.DayHeader
 import com.m2redx.whtandroid.presentation.dateOfPage
@@ -67,7 +68,7 @@ fun FoodRoute(
 }
 
 /**
- * @param onChange gets the id of an entry, the calories of one portion and the number of half portions.
+ * @param onChange gets the id of an entry, the calories and nutrients of one portion and the number of half portions.
  * @param bottomPadding height of whatever floats over the end of the list.
  */
 @Composable
@@ -75,7 +76,7 @@ internal fun FoodScreen(
     uiState: FoodUiState,
     onDateChange: (LocalDate) -> Unit,
     onAddClick: (LocalDate, Meal) -> Unit,
-    onChange: (Long, Int?, Int) -> Unit,
+    onChange: (Long, Int?, Macros?, Int) -> Unit,
     onRemove: (Long) -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
@@ -85,8 +86,8 @@ internal fun FoodScreen(
         FoodDialog(
             food = entry.food,
             initialHalves = entry.halfPortions,
-            onSave = { calories, halves ->
-                onChange(entry.id, calories, halves)
+            onSave = { calories, macros, halves ->
+                onChange(entry.id, calories, macros, halves)
                 editedId = null
             },
             onDismiss = { editedId = null },
@@ -123,6 +124,9 @@ internal fun FoodScreen(
                 )
             }
             uiState.days[date]?.let { entries ->
+                if (entries.isNotEmpty()) {
+                    item(key = "total") { DayTotalCard(entries, modifier = contentWidth) }
+                }
                 item(key = "meals") {
                     MealsCard(
                         entries = entries,
@@ -148,7 +152,7 @@ private fun FoodPreview() {
                 uiState = FoodUiState(today, today, LoadedFood(today, today)),
                 onDateChange = {},
                 onAddClick = { _, _ -> },
-                onChange = { _, _, _ -> },
+                onChange = { _, _, _, _ -> },
                 onRemove = {},
             )
         }

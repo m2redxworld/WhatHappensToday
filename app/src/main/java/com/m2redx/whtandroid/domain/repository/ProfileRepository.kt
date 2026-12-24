@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface ProfileRepository {
 
-    /** Null while no account is connected. */
+    /** Null while there is no account, and the user has not entered anything either. */
     val profile: Flow<Profile?>
 
     /**
@@ -17,9 +17,23 @@ interface ProfileRepository {
     suspend fun connect(account: GoogleAccount)
 
     /**
-     * Removes the profile and its photo from this device.
+     * Removes what came from the account from this device. What the user entered stays.
      *
      * @throws java.io.IOException if they could not be removed.
      */
     suspend fun disconnect()
+
+    /**
+     * Takes the place of the account's name. Null goes back to that.
+     *
+     * @throws java.io.IOException if it could not be saved.
+     */
+    suspend fun setOwnName(name: String?)
+
+    /**
+     * Keeps a small copy of the picture at [uri], in place of the account's photo. Null goes back to that.
+     *
+     * @throws java.io.IOException if the picture could not be read or saved.
+     */
+    suspend fun setOwnPhoto(uri: String?)
 }

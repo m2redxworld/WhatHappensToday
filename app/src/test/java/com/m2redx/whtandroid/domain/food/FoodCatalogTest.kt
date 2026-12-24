@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.domain.food
 
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.nameKey
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +19,18 @@ class FoodCatalogTest {
             assertTrue("$food has no weight", grams != null && grams > 0)
             // Pure fat has 9 kcal per gram.
             assertTrue("$food", food.calories!! in 1..grams!! * 9)
+            val energy = food.macros!!.run { carbs * 4 + protein * 4 + fat * 9 }
+            assertTrue("$food gives $energy", abs(energy - food.calories) <= maxOf(6, food.calories * 15 / 100))
+            assertTrue("$food", food.macros.run { carbs + protein + fat } <= grams)
         }
+    }
+
+    @Test
+    fun `every food has a picture`() {
+        all.forEach { assertTrue(it.name, FoodCatalog.symbolOf(it.name).codePointAt(0) > 0x2000) }
+        val symbols = listOf("SİMİT", "Tavuklu pilav", "Köfte ekmek", "Su", "Sushi", "Etli ekmek", "Annemin tarifi")
+            .map(FoodCatalog::symbolOf)
+        assertEquals(listOf("🥨", "🍚", "🍞", "💧", "🍽️", "🍞", "🍽️"), symbols)
     }
 
     @Test

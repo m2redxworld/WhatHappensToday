@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.FoodEntry
+import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.repository.FoodRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -68,8 +69,8 @@ class FoodViewModel @Inject constructor(
         pickedDate.value = date.takeIf { it != uiState.value?.today }
     }
 
-    fun update(id: Long, calories: Int?, halfPortions: Int) =
-        launchReportingFailure { foodRepository.updateEntry(id, calories, halfPortions) }
+    fun update(id: Long, calories: Int?, macros: Macros?, halfPortions: Int) =
+        launchReportingFailure { foodRepository.updateEntry(id, calories, macros, halfPortions) }
 
     fun remove(id: Long) = launchReportingFailure { foodRepository.removeEntry(id) }
 

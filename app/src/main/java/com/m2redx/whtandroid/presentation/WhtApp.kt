@@ -23,10 +23,14 @@ import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
+import com.m2redx.whtandroid.presentation.navigation.PetRoute
+import com.m2redx.whtandroid.presentation.navigation.ProfileRoute
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
 import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.navigation.WorkoutRoute
 import com.m2redx.whtandroid.presentation.navigation.contentRoute
+import com.m2redx.whtandroid.presentation.pet.PetRoute
+import com.m2redx.whtandroid.presentation.profile.ProfileRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
 import com.m2redx.whtandroid.presentation.shopping.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.workout.WorkoutRoute
@@ -65,6 +69,7 @@ fun WhtApp(modifier: Modifier = Modifier) {
                 onAddFoodClick = { date, meal ->
                     navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) { launchSingleTop = true }
                 },
+                onProfileClick = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
                 onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
             )
         }
@@ -79,10 +84,15 @@ fun WhtApp(modifier: Modifier = Modifier) {
             )
         }
         composable<EventFormRoute> { entry ->
+            val route = entry.toRoute<EventFormRoute>()
             EventFormRoute(
-                route = entry.toRoute(),
+                route = route,
                 onBack = { navController.popBackStack<EventFormRoute>(inclusive = true) },
                 onFinished = { created ->
+                    if (route.petId != null) {
+                        navController.popBackStack<EventFormRoute>(inclusive = true)
+                        return@EventFormRoute
+                    }
                     // Also closes the voice screen the text came from, or the screen the event was opened from.
                     navController.popBackStack<MainRoute>(inclusive = false)
                     created?.contentRoute(created.firstDate)?.let { navController.navigate(it) }
@@ -113,6 +123,29 @@ fun WhtApp(modifier: Modifier = Modifier) {
             FoodPickerRoute(
                 route = entry.toRoute(),
                 onBack = { navController.popBackStack<FoodPickerRoute>(inclusive = true) },
+            )
+        }
+        composable<ProfileRoute> {
+            ProfileRoute(
+                onBack = { navController.popBackStack<ProfileRoute>(inclusive = true) },
+                onPetClick = { navController.navigate(PetRoute(it.id)) { launchSingleTop = true } },
+            )
+        }
+        composable<PetRoute> { entry ->
+            val route = entry.toRoute<PetRoute>()
+            PetRoute(
+                route = route,
+                onBack = { navController.popBackStack<PetRoute>(inclusive = true) },
+                onAddCare = { care, title ->
+                    navController.navigate(EventFormRoute(title = title, petId = route.petId, care = care.name)) {
+                        launchSingleTop = true
+                    }
+                },
+                onCareClick = {
+                    navController.navigate(EventFormRoute(eventId = it.id, petId = route.petId)) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable<SettingsRoute> {

@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.TurkishLocale
 import com.m2redx.whtandroid.domain.model.Event
+import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
@@ -60,11 +62,13 @@ class EventFormViewModel @AssistedInject constructor(
             val title = route.title.trim().replaceFirstChar { it.titlecase(TurkishLocale) }
             val form = EventForm(
                 title = title,
-                category = suggestCategory(title),
+                category = if (route.petId == null) suggestCategory(title) else EventCategory.GENERAL,
                 date = suggestedDate(),
+                petId = route.petId,
                 zone = now.zone,
             )
-            _uiState.update { it.copy(form = form) }
+            val care = route.care?.let(PetCare::valueOf)
+            _uiState.update { it.copy(form = if (care == null) form else form.withScheduleFor(care)) }
             launchReportingFailure {
                 val default = settingsRepository.reminders.first().defaultMinutesBefore
                 updateForm { it.copy(defaultReminder = default) }

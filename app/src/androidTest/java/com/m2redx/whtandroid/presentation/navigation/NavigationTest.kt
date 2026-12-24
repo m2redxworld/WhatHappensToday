@@ -1,12 +1,14 @@
 package com.m2redx.whtandroid.presentation.navigation
 
 import android.Manifest
+import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -252,6 +254,9 @@ class NavigationTest {
         waitForText("1 porsiyon")
         compose.onNodeWithContentDescription("Artır").performClick()
         compose.onNode(hasSetTextAction() and hasText("1 porsiyonun kalorisi (kcal)")).performTextReplacement("250")
+        listOf("Karb." to "20", "Protein" to "20", "Yağ" to "10").forEach { (label, grams) ->
+            compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(grams)
+        }
         compose.onNodeWithText("Ekle").performClick()
 
         // Stays open for the next food, and offers this one again.
@@ -259,9 +264,41 @@ class NavigationTest {
         waitForText("250 kcal")
         compose.onNodeWithContentDescription("Geri").performClick()
 
+        waitForText("Karbonhidrat")
         scrollTo(hasText("1,5 porsiyon"))
         compose.onNodeWithText(name).performScrollTo().assert(hasText("375 kcal")).performClick()
         compose.onNodeWithText("Sil").performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun aPetIsCaredForFromTheProfile() {
+        // Saving a reminder would otherwise ask first.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().run {
+                uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        val name = "Pati${System.nanoTime()}"
+        waitFor("Bugün")
+        compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
+        waitForText("Evcil hayvan ekle")
+        compose.onNodeWithText("Evcil hayvan ekle").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement(name)
+        press(hasText("Kaydet"))
+        waitForText(name)
+        compose.onNodeWithText(name).performScrollTo().performClick()
+
+        waitForText("Besleme")
+        compose.onNodeWithText("Besleme").performScrollTo().performClick()
+        press(hasText("Kaydet"))
+        waitForText("Her gün, 08:00")
+        compose.onNodeWithText("Besleme · $name").assertExists()
+        compose.onNodeWithContentDescription("Besleme · $name, bugün yapıldı").performClick().assertIsOn()
+
+        compose.onNodeWithText("Evcil hayvanı sil").performScrollTo().performClick()
+        compose.onNodeWithText("Sil").performClick()
+        waitForText("Evcil hayvan ekle")
         compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty() }
     }
 

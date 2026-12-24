@@ -46,7 +46,7 @@ class FoodViewModelTest {
         assertEquals(CalorieTotal(calories = 113, unknown = 0), eaten().calorieTotal())
 
         val id = eaten().single().id
-        viewModel.update(id, calories = null, halfPortions = 1)
+        viewModel.update(id, calories = null, macros = null, halfPortions = 1)
         assertEquals(CalorieTotal(calories = 0, unknown = 1), eaten().calorieTotal())
 
         food.fails = true

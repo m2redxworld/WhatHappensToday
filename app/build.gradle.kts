@@ -28,8 +28,8 @@ android {
         applicationId = "com.m2redx.whtandroid"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
 
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.health.connect)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)

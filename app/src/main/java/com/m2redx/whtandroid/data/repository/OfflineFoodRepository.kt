@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.data.local.toDomain
 import com.m2redx.whtandroid.data.local.toFood
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.FoodEntry
+import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.domain.nameKey
 import com.m2redx.whtandroid.domain.repository.FoodRepository
@@ -30,11 +31,14 @@ class OfflineFoodRepository @Inject constructor(private val dao: FoodDao) : Food
             portion = food.portion,
             calories = food.calories,
             halfPortions = halfPortions,
+            carbs = food.macros?.carbs,
+            protein = food.macros?.protein,
+            fat = food.macros?.fat,
         ),
     )
 
-    override suspend fun updateEntry(id: Long, calories: Int?, halfPortions: Int) =
-        dao.update(id, calories, halfPortions)
+    override suspend fun updateEntry(id: Long, calories: Int?, macros: Macros?, halfPortions: Int) =
+        dao.update(id, calories, macros?.carbs, macros?.protein, macros?.fat, halfPortions)
 
     override suspend fun removeEntry(id: Long) = dao.delete(id)
 }

@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.presentation.today
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -70,6 +74,7 @@ private const val MAX_PROGRESS_SEGMENTS = 10
 @Composable
 fun TodayRoute(
     onEventClick: (EventItem) -> Unit,
+    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -88,6 +93,7 @@ fun TodayRoute(
             onCompletedChange = viewModel::setCompleted,
             onUpdateFailureShown = viewModel::onUpdateFailureShown,
             onEventClick = onEventClick,
+            onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             snackbarHostState = snackbarHostState,
             bottomPadding = bottomPadding,
@@ -104,6 +110,7 @@ fun TodayScreen(
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onUpdateFailureShown: () -> Unit,
     onEventClick: (EventItem) -> Unit,
+    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -128,6 +135,7 @@ fun TodayScreen(
             onTodayClick = { onDateChange(uiState.today) },
             onCompletedChange = onCompletedChange,
             onEventClick = onEventClick,
+            onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             bottomPadding = bottomPadding,
         )
@@ -141,6 +149,7 @@ private fun DayPage(
     onTodayClick: () -> Unit,
     onCompletedChange: (EventItem, Boolean) -> Unit,
     onEventClick: (EventItem) -> Unit,
+    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     bottomPadding: Dp,
 ) {
@@ -156,7 +165,7 @@ private fun DayPage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "header") {
-            Header(date, uiState.today, uiState.profile, onTodayClick, onSettingsClick, contentWidth)
+            Header(date, uiState.today, uiState.profile, onTodayClick, onProfileClick, onSettingsClick, contentWidth)
         }
         if (items != null) {
             if (items.isEmpty()) {
@@ -195,6 +204,7 @@ private fun Header(
     today: LocalDate,
     profile: Profile?,
     onTodayClick: () -> Unit,
+    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -205,7 +215,14 @@ private fun Header(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProfilePicture(profile?.photoPath)
+            val profileLabel = stringResource(R.string.profile_title)
+            ProfilePicture(
+                photoPath = profile?.photoPath,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onProfileClick)
+                    .semantics { contentDescription = profileLabel },
+            )
             Column(modifier = Modifier.weight(1f)) {
                 if (isToday) {
                     Text(
@@ -217,8 +234,9 @@ private fun Header(
                 Text(
                     text = when {
                         !isToday -> relativeDayText(date, today)
-                        profile != null -> stringResource(R.string.today_greeting_name, profile.firstName ?: profile.name)
-                        else -> stringResource(R.string.today_greeting)
+                        else -> (profile?.firstName ?: profile?.name)
+                            ?.let { stringResource(R.string.today_greeting_name, it) }
+                            ?: stringResource(R.string.today_greeting)
                     },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -386,6 +404,7 @@ private fun EmptyTodayPreview() {
                 onCompletedChange = { _, _ -> },
                 onUpdateFailureShown = {},
                 onEventClick = {},
+                onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = remember { SnackbarHostState() },
             )

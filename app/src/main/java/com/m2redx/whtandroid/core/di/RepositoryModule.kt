@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.core.di
 import com.m2redx.whtandroid.data.calendar.AndroidCalendarRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
+import com.m2redx.whtandroid.data.repository.OfflinePetRepository
 import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
 import com.m2redx.whtandroid.data.repository.OfflineWorkoutRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
@@ -11,6 +12,7 @@ import com.m2redx.whtandroid.data.steps.HealthConnectStepRepository
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
+import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
@@ -36,6 +38,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindFoodRepository(repository: OfflineFoodRepository): FoodRepository
+
+    @Binds
+    fun bindPetRepository(repository: OfflinePetRepository): PetRepository
 
     @Binds
     fun bindStepRepository(repository: HealthConnectStepRepository): StepRepository

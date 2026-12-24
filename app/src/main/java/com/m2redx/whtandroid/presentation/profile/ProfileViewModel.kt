@@ -1,0 +1,70 @@
+package com.m2redx.whtandroid.presentation.profile
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.m2redx.whtandroid.domain.model.Pet
+import com.m2redx.whtandroid.domain.model.PetKind
+import com.m2redx.whtandroid.domain.model.Profile
+import com.m2redx.whtandroid.domain.repository.PetRepository
+import com.m2redx.whtandroid.domain.repository.ProfileRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class ProfileUiState(
+    /** Null while nothing is known about the user. */
+    val profile: Profile?,
+    val pets: List<Pet> = emptyList(),
+    val hasFailed: Boolean = false,
+)
+
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val profileRepository: ProfileRepository,
+    private val petRepository: PetRepository,
+) : ViewModel() {
+
+    private val hasFailed = MutableStateFlow(false)
+
+    /** Null while loading. */
+    val uiState: StateFlow<ProfileUiState?> =
+        combine(profileRepository.profile, petRepository.observePets(), hasFailed, ::ProfileUiState)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setName(name: String) = launchReportingFailure { profileRepository.setOwnName(name.trim().ifEmpty { null }) }
+
+    /** @param uri of the picture, or null to go back to the account's photo. */
+    fun setPhoto(uri: String?) = launchReportingFailure { profileRepository.setOwnPhoto(uri) }
+
+    fun addPet(name: String, kind: PetKind) =
+        launchReportingFailure { petRepository.savePet(Pet(UUID.randomUUID().toString(), name, kind)) }
+
+    fun onFailureShown() {
+        hasFailed.value = false
+    }
+
+    private fun launchReportingFailure(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not change the profile", e)
+                hasFailed.value = true
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "ProfileViewModel"
+    }
+}

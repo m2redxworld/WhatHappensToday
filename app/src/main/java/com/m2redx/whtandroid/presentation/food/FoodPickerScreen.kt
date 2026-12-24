@@ -1,8 +1,10 @@
 package com.m2redx.whtandroid.presentation.food
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +47,7 @@ import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.food.FoodCatalog
 import com.m2redx.whtandroid.domain.model.Food
+import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.domain.model.calorieTotal
 import com.m2redx.whtandroid.domain.nameKey
@@ -149,6 +152,7 @@ internal fun FoodPickerScreen(
                 item(key = "new") {
                     val name = query.trim()
                     PickerRow(
+                        symbolOf = name,
                         name = stringResource(R.string.workout_add_own, name),
                         details = stringResource(R.string.food_own_hint),
                         onClick = { picked = Food(name) },
@@ -170,6 +174,7 @@ internal fun FoodPickerScreen(
                 }
                 items(group.foods, key = { "food-${nameKey(it.name)}" }) { food ->
                     PickerRow(
+                        symbolOf = food.name,
                         name = food.name,
                         details = listOfNotNull(food.portion, caloriesText(food.calories)).joinToString(" · "),
                         onClick = { picked = food },
@@ -184,8 +189,8 @@ internal fun FoodPickerScreen(
         FoodDialog(
             food = food,
             initialHalves = 2,
-            onSave = { calories, halves ->
-                onAdd(food.copy(calories = calories), halves)
+            onSave = { calories, macros, halves ->
+                onAdd(food.copy(calories = calories, macros = macros), halves)
                 picked = null
                 query = ""
             },
@@ -196,29 +201,50 @@ internal fun FoodPickerScreen(
 
 @Composable
 private fun PickerRow(
+    symbolOf: String,
     name: String,
     details: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onBackground,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = name, style = MaterialTheme.typography.titleMedium, color = color)
-        Text(
-            text = details,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FoodSymbol(symbolOf)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = name, style = MaterialTheme.typography.titleMedium, color = color)
+            Text(
+                text = details,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 private val FoodSaver = listSaver<Food?, Any?>(
-    save = { food -> if (food == null) emptyList() else listOf(food.name, food.portion, food.calories) },
-    restore = { (name, portion, calories) -> Food(name as String, portion as String?, calories as Int?) },
+    save = { food ->
+        if (food == null) {
+            emptyList()
+        } else {
+            listOf(food.name, food.portion, food.calories) +
+                food.macros?.run { listOf(carbs, protein, fat) }.orEmpty()
+        }
+    },
+    restore = { saved ->
+        val macros = saved.drop(3).map { it as Int }
+        Food(
+            name = saved[0] as String,
+            portion = saved[1] as String?,
+            calories = saved[2] as Int?,
+            macros = if (macros.isEmpty()) null else Macros(macros[0], macros[1], macros[2]),
+        )
+    },
 )
 
 private val MaxContentWidth = 640.dp

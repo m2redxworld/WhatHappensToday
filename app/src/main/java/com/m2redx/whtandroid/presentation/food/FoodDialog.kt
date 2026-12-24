@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -36,24 +37,31 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.Food
+import com.m2redx.whtandroid.domain.model.Macros
 
 /**
  * Asks how much was eaten.
  *
- * @param onSave gets the calories of one portion, or null when left empty, and the number of half portions.
+ * @param onSave gets the calories and the nutrients of one portion, null when left empty, and the number of half
+ *   portions.
  * @param onRemove null for a new entry.
  */
 @Composable
 internal fun FoodDialog(
     food: Food,
     initialHalves: Int,
-    onSave: (Int?, Int) -> Unit,
+    onSave: (Int?, Macros?, Int) -> Unit,
     onDismiss: () -> Unit,
     onRemove: (() -> Unit)? = null,
 ) {
     var calories by rememberSaveable { mutableStateOf(food.calories?.toString().orEmpty()) }
     var halves by rememberSaveable { mutableIntStateOf(initialHalves) }
-    val perPortion = calories.toIntOrNull()
+    var carbs by rememberSaveable { mutableStateOf(food.macros?.carbs?.toString().orEmpty()) }
+    var protein by rememberSaveable { mutableStateOf(food.macros?.protein?.toString().orEmpty()) }
+    var fat by rememberSaveable { mutableStateOf(food.macros?.fat?.toString().orEmpty()) }
+    val grams = listOf(carbs, protein, fat).map { it.toIntOrNull() }
+    // The chart divides the whole, so one or two of the three would give a wrong picture.
+    val isIncomplete = grams.any { it == null } && grams.any { it != null }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(food.name) },
@@ -79,22 +87,57 @@ internal fun FoodDialog(
                         Icon(painterResource(R.drawable.ic_add), stringResource(R.string.food_more))
                     }
                 }
-                OutlinedTextField(
+                NumberField(
                     value = calories,
-                    onValueChange = { typed -> calories = typed.filter { it in '0'..'9' }.take(MAX_DIGITS) },
+                    onValueChange = { calories = it },
+                    label = stringResource(R.string.food_field_calories),
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .fillMaxWidth(),
-                    label = { Text(stringResource(R.string.food_field_calories)) },
-                    supportingText = { Text(stringResource(R.string.food_calories_hint)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
+                )
+                Text(
+                    text = stringResource(R.string.food_field_macros),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumberField(
+                        value = carbs,
+                        onValueChange = { carbs = it },
+                        label = stringResource(R.string.food_carbs_short),
+                        modifier = Modifier.weight(1f),
+                        description = stringResource(R.string.food_carbs),
+                    )
+                    NumberField(
+                        value = protein,
+                        onValueChange = { protein = it },
+                        label = stringResource(R.string.food_protein),
+                        modifier = Modifier.weight(1f),
+                    )
+                    NumberField(
+                        value = fat,
+                        onValueChange = { fat = it },
+                        label = stringResource(R.string.food_fat),
+                        modifier = Modifier.weight(1f),
+                        imeAction = ImeAction.Done,
+                    )
+                }
+                Text(
+                    text = stringResource(if (isIncomplete) R.string.food_macros_incomplete else R.string.food_values_hint),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = with(MaterialTheme.colorScheme) { if (isIncomplete) error else onSurfaceVariant },
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(perPortion, halves) }) {
+            TextButton(
+                onClick = {
+                    val (c, p, f) = grams
+                    val macros = if (c != null && p != null && f != null) Macros(c, p, f) else null
+                    onSave(calories.toIntOrNull(), macros, halves)
+                },
+                enabled = !isIncomplete,
+            ) {
                 Text(stringResource(if (onRemove == null) R.string.food_add else R.string.action_save))
             }
         },
@@ -110,6 +153,31 @@ internal fun FoodDialog(
     )
 }
 
+/** @param description read aloud instead of a shortened [label]. */
+@Composable
+private fun NumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    description: String = label,
+    imeAction: ImeAction = ImeAction.Next,
+) = OutlinedTextField(
+    value = value,
+    onValueChange = { typed -> onValueChange(typed.filter { it in '0'..'9' }.take(MAX_DIGITS)) },
+    modifier = modifier,
+    label = {
+        Text(
+            text = label,
+            modifier = if (description == label) Modifier else Modifier.semantics { contentDescription = description },
+            maxLines = 1,
+        )
+    },
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
+    singleLine = true,
+    shape = MaterialTheme.shapes.medium,
+)
+
 private const val MAX_HALVES = 40
 private const val MAX_DIGITS = 4
 
@@ -117,6 +185,6 @@ private const val MAX_DIGITS = 4
 @Composable
 private fun FoodDialogPreview() {
     WhtTheme {
-        FoodDialog(Food("Simit", "1 adet (100 g)", 290), initialHalves = 3, onSave = { _, _ -> }, onDismiss = {})
+        FoodDialog(Food("Simit", "1 adet (100 g)", 290), initialHalves = 3, onSave = { _, _, _ -> }, onDismiss = {})
     }
 }

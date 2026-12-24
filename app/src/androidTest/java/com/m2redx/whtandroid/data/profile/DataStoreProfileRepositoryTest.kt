@@ -2,6 +2,9 @@ package com.m2redx.whtandroid.data.profile
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.m2redx.whtandroid.domain.model.GoogleAccount
@@ -19,6 +22,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** Works in a folder of its own, so a profile already on the device is left alone. */
@@ -63,6 +67,35 @@ class DataStoreProfileRepositoryTest {
         repository.connect(account)
 
         assertEquals(Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null), repository.profile.first())
+    }
+
+    @Test
+    fun whatTheUserEnteredGoesBeforeTheAccountAndStays() = runBlocking {
+        val repository = repository { byteArrayOf(1, 2, 3) }
+        val picked = File(folder, "picked.png")
+        picked.outputStream().use {
+            Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        repository.connect(account)
+
+        repository.setOwnName("Ada Lovelace")
+        repository.setOwnPhoto(picked.toUri().toString())
+
+        val profile = checkNotNull(repository.profile.first())
+        assertEquals("Ada Lovelace" to "Ada", profile.name to profile.firstName)
+        val photo = BitmapFactory.decodeFile(profile.photoPath)
+        assertEquals(256 to 256, photo.width to photo.height)
+
+        repository.disconnect()
+        assertEquals(profile.copy(email = null), repository.profile.first())
+
+        assertThrows(IOException::class.java) {
+            runBlocking { repository.setOwnPhoto(File(folder, "missing").toUri().toString()) }
+        }
+        repository.setOwnPhoto(null)
+        repository.setOwnName(null)
+        assertNull(repository.profile.first())
+        assertFalse(File(checkNotNull(profile.photoPath)).exists())
     }
 
     private fun repository(photoSource: PhotoSource) = DataStoreProfileRepository(

@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.core.time.TurkishLocale
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import com.m2redx.whtandroid.domain.reminder.AllDayReminderTime
 import java.time.DayOfWeek
@@ -28,6 +29,7 @@ data class ReminderChoice(val minutesBefore: Int?)
  * @property weekDays used when [repeat] is weekly; never empty then.
  * @property reminderChoice null until the user picks one, so the suggestion can still follow the other fields.
  * @property defaultReminder suggested for events with a start time.
+ * @property petId the pet it takes care of, if any.
  * @property zone all dates and times are in this zone. Existing events keep the one they were planned in.
  */
 data class EventForm(
@@ -42,6 +44,7 @@ data class EventForm(
     val weekDays: Set<DayOfWeek> = emptySet(),
     val reminderChoice: ReminderChoice? = null,
     val defaultReminder: Int? = null,
+    val petId: String? = null,
     val zone: ZoneId,
 ) {
     val canSave: Boolean get() = title.isNotBlank()
@@ -127,6 +130,7 @@ data class EventForm(
             createdAt = existing?.createdAt ?: now.toEpochMilli(),
             updatedAt = now.toEpochMilli(),
             category = category,
+            petId = petId,
         )
     }
 }
@@ -150,8 +154,23 @@ fun Event.toForm(): EventForm {
         },
         weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
         reminderChoice = ReminderChoice(effectiveReminderMinutes),
+        petId = petId,
         zone = zone,
     )
+}
+
+/** A usual schedule for the care of a pet. Only a suggestion, like the category. */
+fun EventForm.withScheduleFor(care: PetCare): EventForm {
+    val (time, repeat) = when (care) {
+        PetCare.FEED, PetCare.WATER -> LocalTime.of(8, 0) to Repeat.DAILY
+        PetCare.WALK -> LocalTime.of(19, 0) to Repeat.DAILY
+        PetCare.LITTER -> LocalTime.of(20, 0) to Repeat.DAILY
+        PetCare.MEDICINE -> LocalTime.of(9, 0) to Repeat.DAILY
+        PetCare.CLEAN, PetCare.BRUSH -> LocalTime.of(11, 0) to Repeat.WEEKLY
+        PetCare.VET -> LocalTime.of(10, 0) to Repeat.NONE
+    }
+    val type = if (repeat == Repeat.NONE) EventType.EVENT else EventType.ROUTINE
+    return copy(type = type).withStartTime(time).withRepeat(repeat)
 }
 
 /** Recognises the subject by the title. Only a suggestion: the user sees it in the form and can change it. */

@@ -63,6 +63,7 @@ fun MainScreen(
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
     onAddFoodClick: (LocalDate, Meal) -> Unit,
+    onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,6 +131,7 @@ fun MainScreen(
                 composable<TodayTab> {
                     TodayRoute(
                         onEventClick = onEventClick,
+                        onProfileClick = onProfileClick,
                         onSettingsClick = onSettingsClick,
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,

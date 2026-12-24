@@ -12,7 +12,9 @@ import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.ListProgress
+import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.SetValues
@@ -25,11 +27,13 @@ import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
+import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -66,6 +70,15 @@ class FakeProfileRepository : ProfileRepository {
 
     override suspend fun disconnect() {
         profile.value = null
+    }
+
+    override suspend fun setOwnName(name: String?) {
+        profile.value = name?.let { Profile(it, it.substringBefore(' '), email = null, photoPath = null) }
+    }
+
+    override suspend fun setOwnPhoto(uri: String?) {
+        if (uri == "broken") throw IOException("Not a picture")
+        profile.update { it?.copy(photoPath = uri, isOwnPhoto = uri != null) }
     }
 }
 
@@ -199,8 +212,11 @@ class FakeFoodRepository : FoodRepository {
         it + FoodEntry(nextId++, date, meal, food, halfPortions)
     }
 
-    override suspend fun updateEntry(id: Long, calories: Int?, halfPortions: Int) = change { all ->
-        all.map { if (it.id == id) it.copy(food = it.food.copy(calories = calories), halfPortions = halfPortions) else it }
+    override suspend fun updateEntry(id: Long, calories: Int?, macros: Macros?, halfPortions: Int) = change { all ->
+        all.map {
+            if (it.id != id) return@map it
+            it.copy(food = it.food.copy(calories = calories, macros = macros), halfPortions = halfPortions)
+        }
     }
 
     override suspend fun removeEntry(id: Long) = change { all -> all.filter { it.id != id } }
@@ -221,5 +237,22 @@ class FakeStepRepository : StepRepository {
     override suspend fun getSteps(from: LocalDate, to: LocalDate): Map<LocalDate, Long> {
         check(!fails && access == StepsAccess.ALLOWED) { "Cannot read steps" }
         return steps.filterKeys { it in from..to }
+    }
+}
+
+class FakePetRepository(private val events: FakeEventRepository) : PetRepository {
+    val pets = MutableStateFlow(emptyList<Pet>())
+
+    override fun observePets() = pets
+
+    override fun observeCares(petId: String) = events.events.map { all -> all.filter { it.petId == petId } }
+
+    override suspend fun savePet(pet: Pet) = pets.update { all ->
+        if (all.any { it.id == pet.id }) all.map { if (it.id == pet.id) pet else it } else all + pet
+    }
+
+    override suspend fun removePet(id: String) {
+        pets.update { all -> all.filter { it.id != id } }
+        events.events.update { all -> all.filter { it.petId != id } }
     }
 }

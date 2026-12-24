@@ -181,7 +181,7 @@
     <string name="food_snack">Ara öğün</string>
     <string name="food_add">Ekle</string>
     <string name="food_add_to">%1$s, yemek ekle</string>
-    <string name="food_total">günün toplamı, yaklaşık</string>
+    <string name="food_total">Günün toplamı, yaklaşık</string>
     <plurals name="food_count">
         <item quantity="one">%1$d yiyecek</item>
         <item quantity="other">%1$d yiyecek</item>
@@ -190,6 +190,19 @@
         <item quantity="one">%1$d yiyeceğin kalorisi girilmediği için toplama katılmadı.</item>
         <item quantity="other">%1$d yiyeceğin kalorisi girilmediği için toplama katılmadı.</item>
     </plurals>
+    <plurals name="food_macros_unknown_count">
+        <item quantity="one">%1$d yiyeceğin besin değerleri girilmediği için dağılıma katılmadı.</item>
+        <item quantity="other">%1$d yiyeceğin besin değerleri girilmediği için dağılıma katılmadı.</item>
+    </plurals>
+    <string name="food_carbs">Karbonhidrat</string>
+    <string name="food_carbs_short">Karb.</string>
+    <string name="food_protein">Protein</string>
+    <string name="food_fat">Yağ</string>
+    <string name="food_grams">%1$d g</string>
+    <string name="food_percent">%%%1$d</string>
+    <string name="food_shares_explained">Yüzdeler, kalorinin ne kadarının hangi besinden geldiğini gösterir.</string>
+    <string name="food_field_macros">1 porsiyondaki gram</string>
+    <string name="food_macros_incomplete">Üçünü de yaz ya da üçünü de boş bırak.</string>
     <string name="food_calories">%1$d kcal</string>
     <string name="food_calories_unknown">kalori yok</string>
     <string name="food_portions">%1$s porsiyon</string>
@@ -198,8 +211,8 @@
     <string name="food_less">Azalt</string>
     <string name="food_more">Artır</string>
     <string name="food_field_calories">1 porsiyonun kalorisi (kcal)</string>
-    <string name="food_calories_hint">Yaklaşık değerdir, değiştirebilirsin. Bilmiyorsan boş bırak.</string>
-    <string name="food_own_hint">Kalorisini sen girersin</string>
+    <string name="food_values_hint">Değerler yaklaşıktır, değiştirebilirsin. Bilmiyorsan boş bırak.</string>
+    <string name="food_own_hint">Değerlerini sen girersin</string>
     <string name="food_used_before">Daha önce yediklerin</string>
 
     <string name="progress_title">Spor gelişimi, son %1$d gün</string>
@@ -264,6 +277,47 @@
     <string name="settings_calendars_body">Planında görünecek takvimler</string>
     <string name="settings_calendars_none">Bu telefonda takvim bulunamadı</string>
     <string name="settings_calendars_selected">%1$d seçili</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_you">Sen</string>
+    <string name="profile_no_name">Adını ekle</string>
+    <string name="profile_change_name">Adı değiştir</string>
+    <string name="profile_field_name">Ad</string>
+    <string name="profile_name_hint">Boş bırakırsan varsa Google hesabındaki ad kullanılır.</string>
+    <string name="profile_pick_photo">Fotoğraf seç</string>
+    <string name="profile_remove_photo">Fotoğrafı kaldır</string>
+    <string name="profile_pets">Evcil hayvanlar</string>
+    <string name="profile_no_pets">Evcil hayvanını ekle; besleme, gezdirme gibi bakımlarını planla.</string>
+    <string name="profile_privacy">Buraya yazdıkların ve seçtiğin fotoğraf yalnızca telefonunda durur.</string>
+
+    <string name="pet_add">Evcil hayvan ekle</string>
+    <string name="pet_edit">Evcil hayvanı düzenle</string>
+    <string name="pet_field_name">Adı</string>
+    <string name="pet_cat">Kedi</string>
+    <string name="pet_dog">Köpek</string>
+    <string name="pet_bird">Kuş</string>
+    <string name="pet_fish">Balık</string>
+    <string name="pet_rabbit">Tavşan</string>
+    <string name="pet_other">Diğer</string>
+    <string name="pet_cares">Bakım</string>
+    <string name="pet_no_cares">Henüz bakım eklenmedi.</string>
+    <string name="pet_add_care">Bakım ekle</string>
+    <string name="pet_add_care_hint">Saatini, tekrarını ve hatırlatmasını kaydetmeden önce değiştirebilirsin. Eklediklerin Bugün ve Takvim ekranlarında da görünür.</string>
+    <string name="pet_care_title">%1$s · %2$s</string>
+    <string name="pet_care_feed">Besleme</string>
+    <string name="pet_care_walk">Gezdirme</string>
+    <string name="pet_care_water">Su değiştirme</string>
+    <string name="pet_care_litter">Kum temizliği</string>
+    <string name="pet_care_clean">Yuva temizliği</string>
+    <string name="pet_care_brush">Tüy bakımı</string>
+    <string name="pet_care_medicine">İlaç</string>
+    <string name="pet_care_vet">Veteriner</string>
+    <string name="pet_no_date">Tarihi yok</string>
+    <string name="pet_last_done">Son: %1$s</string>
+    <string name="pet_done_today">%1$s, bugün yapıldı</string>
+    <string name="pet_remove">Evcil hayvanı sil</string>
+    <string name="pet_remove_title">%1$s silinsin mi?</string>
+    <string name="pet_remove_body">Bakım planları ve hatırlatmaları da silinir. Bu işlem geri alınamaz.</string>
+
     <string name="settings_account">Hesap</string>
     <string name="settings_google">Google ile bağlan</string>
     <string name="settings_google_body">Profil adın ve fotoğrafın için</string>
