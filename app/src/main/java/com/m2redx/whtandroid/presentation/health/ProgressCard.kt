@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.TurkishLocale
@@ -52,34 +53,31 @@ internal fun ProgressCard(history: WorkoutHistory, modifier: Modifier = Modifier
     var pickedKey by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedMeasure by rememberSaveable { mutableStateOf(ProgressMeasure.SETS) }
 
-    CardSection(title = stringResource(R.string.progress_title, history.days), modifier = modifier) {
-        if (totals.isEmpty()) {
-            Text(
-                text = stringResource(R.string.progress_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val title = stringResource(R.string.progress_title, history.days)
+    if (totals.isEmpty()) {
+        EmptyCard(title, modifier, note = stringResource(R.string.progress_empty))
+        return
+    }
+    CardSection(title = title, modifier = modifier) {
+        val exercise = exercises.find { it.key == pickedKey }
+        ExerciseSelector(exercises, exercise, onSelect = { pickedKey = it?.key })
+        if (exercise == null) {
+            val shown = totals.find { it.measure == pickedMeasure } ?: totals.first()
+            if (totals.size > 1) {
+                SegmentedSelector(
+                    options = totals.map { it.measure },
+                    selected = shown.measure,
+                    label = { stringResource(it.label) },
+                    onSelect = { pickedMeasure = it },
+                )
+            }
+            ProgressView(shown, history, isLine = false)
         } else {
-            val exercise = exercises.find { it.key == pickedKey }
-            ExerciseSelector(exercises, exercise, onSelect = { pickedKey = it?.key })
-            if (exercise == null) {
-                val shown = totals.find { it.measure == pickedMeasure } ?: totals.first()
-                if (totals.size > 1) {
-                    SegmentedSelector(
-                        options = totals.map { it.measure },
-                        selected = shown.measure,
-                        label = { stringResource(it.label) },
-                        onSelect = { pickedMeasure = it },
-                    )
-                }
-                ProgressView(shown, history, isLine = false)
+            val progress = remember(history, exercise) { history.workouts.progressOf(exercise) }
+            if (progress.points.isEmpty()) {
+                Text(stringResource(R.string.progress_no_duration))
             } else {
-                val progress = remember(history, exercise) { history.workouts.progressOf(exercise) }
-                if (progress.points.isEmpty()) {
-                    Text(stringResource(R.string.progress_no_duration))
-                } else {
-                    ProgressView(progress, history, isLine = true)
-                }
+                ProgressView(progress, history, isLine = true)
             }
         }
     }

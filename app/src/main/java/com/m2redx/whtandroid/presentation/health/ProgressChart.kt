@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -70,12 +71,12 @@ internal fun ProgressChart(
             .height(180.dp)
             .pointerInput(points, days, yLabels) {
                 detectTapGestures { tap ->
-                    val plot = plotArea(size.width.toFloat(), size.height.toFloat(), yLabels.maxOf { it.size.width })
+                    val plot = plotArea(size.width.toFloat(), size.height.toFloat(), yLabels)
                     points.minByOrNull { abs(plot.xOf(it.date, from, days) - tap.x) }?.let(currentOnSelect)
                 }
             },
     ) {
-        val plot = plotArea(size.width, size.height, yLabels.maxOf { it.size.width })
+        val plot = plotArea(size.width, size.height, yLabels)
         scale.ticks.forEachIndexed { index, tick ->
             val y = plot.bottom - plot.height * scale.fraction(tick)
             drawLine(colors.grid, Offset(plot.left, y), Offset(plot.right, y), strokeWidth = 1.dp.toPx())
@@ -103,18 +104,18 @@ internal fun ProgressChart(
 private class ChartColors(val mark: Color, val grid: Color, val surface: Color)
 
 /** Leaves room for the values on the left and the dates below. */
-private fun Density.plotArea(width: Float, height: Float, labelWidth: Int) = Rect(
-    left = labelWidth + 8.dp.toPx(),
+private fun Density.plotArea(width: Float, height: Float, labels: List<TextLayoutResult>) = Rect(
+    left = labels.maxOf { it.size.width } + 8.dp.toPx(),
     top = 8.dp.toPx(),
     right = width,
-    bottom = height - 24.dp.toPx(),
+    bottom = height - maxOf(24.dp.toPx(), labels.maxOf { it.size.height } + 8.dp.toPx()),
 )
 
 /** The middle of the day's column. */
 private fun Rect.xOf(date: LocalDate, from: LocalDate, days: Int): Float =
     left + width * (ChronoUnit.DAYS.between(from, date) + 0.5f) / days
 
-/** Counts back from the last day, which always gets a label. */
+/** Counts back from the last day, which always gets a label. Leaves out those there is no room for. */
 private fun DrawScope.drawDates(
     textMeasurer: TextMeasurer,
     style: TextStyle,
@@ -123,13 +124,16 @@ private fun DrawScope.drawDates(
     days: Int,
     daysBetween: Int,
 ) {
+    var end = size.width
     for (index in days - 1 downTo 0 step daysBetween) {
         val date = from.plusDays(index.toLong())
         val label = textMeasurer.measure(date.toShortDateText(), style)
         val x = (plot.xOf(date, from, days) - label.size.width / 2f)
             .coerceAtMost(size.width - label.size.width)
             .coerceAtLeast(0f)
+        if (x + label.size.width > end) continue
         drawText(label, topLeft = Offset(x, size.height - label.size.height))
+        end = x - 6.dp.toPx()
     }
 }
 

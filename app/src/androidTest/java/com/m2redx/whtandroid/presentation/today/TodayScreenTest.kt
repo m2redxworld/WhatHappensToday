@@ -98,7 +98,7 @@ class TodayScreenTest {
         compose.onNodeWithText("Dün").assertIsDisplayed()
 
         compose.onNode(hasText("Bugüne dön") and isPlaced).performClick()
-        compose.onNodeWithText("What Happens Today?").assertIsDisplayed()
+        compose.onNodeWithText("Bugün ne var?").assertIsDisplayed()
         assertEquals(listOf(1L, 0L, -1L, 0L), shownDays.map { ChronoUnit.DAYS.between(today, it) })
     }
 

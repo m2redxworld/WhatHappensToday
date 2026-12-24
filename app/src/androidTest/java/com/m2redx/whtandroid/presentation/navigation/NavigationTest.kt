@@ -85,9 +85,7 @@ class NavigationTest {
         waitForText("75 kg")
         pressBack()
         tab("Spor").performClick()
-        compose.waitUntil(TIMEOUT_MILLIS) {
-            compose.onAllNodes(hasText("kcal / gün", substring = true)).fetchSemanticsNodes().isNotEmpty()
-        }
+        scrollTo(hasText("kcal / gün", substring = true))
     }
 
     @Test
@@ -131,7 +129,7 @@ class NavigationTest {
         pressBack()
 
         tab("Bugün").assertIsSelected()
-        compose.onNodeWithText("What Happens Today?").assertIsDisplayed()
+        compose.onNodeWithText("Bugün ne var?").assertIsDisplayed()
     }
 
     @Test
@@ -426,7 +424,7 @@ class NavigationTest {
     @Test
     fun stepsAreOnlyShownAfterAsking() {
         tab("Spor").performClick()
-        waitForText("Adımları göster")
+        scrollTo(hasText("Adımları göster"))
     }
 
     /** Relies on the sample workouts of debug builds. */

@@ -27,8 +27,8 @@
     <string name="timeline_now">Şimdi</string>
     <string name="timeline_update_failed">Değişiklik kaydedilemedi. Tekrar dene.</string>
 
-    <string name="today_title_start" translatable="false">What Happens</string>
-    <string name="today_title_end" translatable="false">Today?</string>
+    <string name="today_title_start">Bugün</string>
+    <string name="today_title_end">ne var?</string>
     <string name="today_greeting">Merhaba</string>
     <string name="today_greeting_name">Merhaba, %1$s</string>
     <string name="today_return">Bugüne dön</string>
@@ -110,8 +110,15 @@
     <string name="leftovers_less">Daha az göster</string>
     <string name="notice_deleted">Kayıt silindi</string>
     <string name="notice_undo">Geri al</string>
-    <string name="form_section_type">Tür</string>
-    <string name="form_section_category">İçerik</string>
+    <string name="form_section_type">Plan türü</string>
+    <string name="form_type_about_event">Belli bir saatte olur, tamamlandı diye işaretlenmez. Toplantı ya da konser gibi.</string>
+    <string name="form_type_about_task">Yapınca işaretlersin. Fatura ödemek gibi.</string>
+    <string name="form_type_about_routine">Düzenli yaptığın şeyler. Vitamin almak gibi.</string>
+    <string name="form_type_about_reminder">Zamanı gelince haber verir, sonra işaretlersin.</string>
+    <string name="form_content_none">Yok</string>
+    <string name="form_content_shopping">Alışveriş listesi</string>
+    <string name="form_content_workout">Antrenman</string>
+    <string name="form_section_category">Liste</string>
     <string name="form_shopping_hint">Kaydedince alışveriş listesi açılır.</string>
     <string name="form_workout_hint">Kaydedince egzersizlerini girebileceğin ekran açılır.</string>
     <string name="form_section_repeat">Tekrar</string>
@@ -181,7 +188,6 @@
     <string name="workout_remove_title">%1$s silinsin mi?</string>
     <string name="workout_remove_body">Girdiğin değerler de silinir. Bu işlem geri alınamaz.</string>
 
-    <string name="health_no_workout">Bu gün için spor kaydı yok.</string>
     <string name="health_add_workout">Spor ekle</string>
     <string name="health_no_exercises">Egzersiz girilmedi. Eklemek için dokun.</string>
     <string name="health_not_done">Henüz girilmedi</string>
@@ -193,7 +199,6 @@
     <string name="steps_title">Adım</string>
     <string name="steps_unit">adım</string>
     <string name="steps_none">Bu gün için adım verisi yok.</string>
-    <string name="steps_not_allowed">Günlük adım sayını burada görebilirsin. Adımlar telefonundaki Health Connect\'ten okunur.</string>
     <string name="steps_allow">Adımları göster</string>
     <string name="steps_refused">Adımları göstermek için Health Connect\'te bu uygulamaya adım izni ver.</string>
     <string name="steps_open_settings">Health Connect\'i aç</string>
@@ -349,7 +354,6 @@
 
     <string name="health_workouts">Antrenman</string>
     <string name="weight_title">Kilo</string>
-    <string name="weight_none">Tartıldıkça kilonu gir, değişimini burada gör.</string>
     <string name="weight_add">Kilo gir</string>
     <string name="weight_change">Kaydı değiştir</string>
     <string name="weight_field">Kilo (kg)</string>
@@ -446,7 +450,6 @@
     <string name="basal_title">Bazal metabolizma</string>
     <string name="basal_value">%1$s kcal / gün</string>
     <string name="basal_explanation">Vücudunun tamamen dinlenirken bir günde harcadığı enerji. Mifflin-St Jeor formülüyle hesaplanan bir tahmindir.</string>
-    <string name="basal_missing">Hesaplamak için boy, kilo, cinsiyet ve doğum tarihi gerekli.</string>
     <string name="basal_adults_only">Bu hesap 18 yaş ve üzeri için geçerli.</string>
     <string name="basal_add_info">Bilgilerimi ekle</string>
 

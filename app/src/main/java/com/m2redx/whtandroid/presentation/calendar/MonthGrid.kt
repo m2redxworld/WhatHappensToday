@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.CappedFontScale
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toShortDayName
@@ -44,21 +45,26 @@ private val DayShape = RoundedCornerShape(16.dp)
 /** More dashes than this do not fit, and the exact number is shown below the grid anyway. */
 private const val MAX_DASHES = 3
 
+/** Seven names share one row. */
+private const val MAX_WEEKDAY_SCALE = 1.4f
+
 /** The days of the month, each with a dash for every plan on it. */
 @Composable
 internal fun MonthGrid(uiState: CalendarUiState, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // Every day already says its weekday to screen readers.
-        Row(modifier = Modifier.clearAndSetSemantics {}) {
-            DayOfWeek.entries.forEach { day ->
-                Text(
-                    text = day.toShortDayName(),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
+        CappedFontScale(MAX_WEEKDAY_SCALE) {
+            Row(modifier = Modifier.clearAndSetSemantics {}) {
+                DayOfWeek.entries.forEach { day ->
+                    Text(
+                        text = day.toShortDayName(),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                    )
+                }
             }
         }
         uiState.month.toWeeks().forEach { week ->

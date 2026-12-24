@@ -1,20 +1,18 @@
 package com.m2redx.whtandroid.presentation.steps
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.health.ProgressPoint
 import com.m2redx.whtandroid.domain.model.StepsAccess
@@ -45,27 +43,32 @@ internal fun StepsCard(
     onDateChange: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CardSection(title = stringResource(R.string.steps_title), modifier = modifier) {
-        when (state.access) {
-            StepsAccess.UNSUPPORTED -> Note(stringResource(R.string.steps_unsupported))
-            StepsAccess.NEEDS_UPDATE -> {
-                Note(stringResource(R.string.steps_needs_update))
-                Action(stringResource(R.string.steps_install), actions.onInstallClick)
-            }
-            StepsAccess.NOT_ALLOWED -> {
-                Note(stringResource(if (state.wasRefused) R.string.steps_refused else R.string.steps_not_allowed))
-                if (state.wasRefused) {
-                    Action(stringResource(R.string.steps_open_settings), actions.onSettingsClick)
-                } else {
-                    Action(stringResource(R.string.steps_allow), actions.onAllowClick)
-                }
-            }
-            StepsAccess.ALLOWED ->
-                if (state.hasFailed) {
-                    Note(stringResource(R.string.steps_failed))
-                } else {
-                    Steps(state.byDate, date, onDateChange)
-                }
+    val title = stringResource(R.string.steps_title)
+    when (state.access) {
+        StepsAccess.UNSUPPORTED -> EmptyCard(title, modifier, note = stringResource(R.string.steps_unsupported))
+        StepsAccess.NEEDS_UPDATE -> EmptyCard(
+            title = title,
+            modifier = modifier,
+            note = stringResource(R.string.steps_needs_update),
+            action = stringResource(R.string.steps_install),
+            onClick = actions.onInstallClick,
+        )
+        StepsAccess.NOT_ALLOWED -> if (state.wasRefused) {
+            EmptyCard(
+                title = title,
+                modifier = modifier,
+                note = stringResource(R.string.steps_refused),
+                action = stringResource(R.string.steps_open_settings),
+                onClick = actions.onSettingsClick,
+            )
+        } else {
+            EmptyCard(title, modifier, action = stringResource(R.string.steps_allow), onClick = actions.onAllowClick)
+        }
+        StepsAccess.ALLOWED -> when {
+            state.hasFailed -> EmptyCard(title, modifier, note = stringResource(R.string.steps_failed))
+            state.byDate.keys.none { it in date.minusDays(DAYS_IN_CHART - 1)..date } ->
+                EmptyCard(title, modifier, note = stringResource(R.string.steps_none))
+            else -> CardSection(title = title, modifier = modifier) { Steps(state.byDate, date, onDateChange) }
         }
     }
 }
@@ -114,10 +117,6 @@ private fun Note(text: String) = Text(
     style = MaterialTheme.typography.bodyLarge,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
-
-@Composable
-private fun ColumnScope.Action(text: String, onClick: () -> Unit) =
-    TextButton(onClick = onClick, modifier = Modifier.align(Alignment.End)) { Text(text) }
 
 private const val DAYS_IN_CHART = 7L
 

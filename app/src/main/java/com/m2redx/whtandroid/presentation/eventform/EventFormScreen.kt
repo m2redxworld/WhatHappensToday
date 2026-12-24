@@ -338,8 +338,13 @@ private fun FormSections(form: EventForm, isEditing: Boolean, actions: EventForm
                     Chip(stringResource(type.label), type == form.type) { actions.onTypeChange(type) }
                 }
             }
+            Text(
+                text = stringResource(form.type.explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Section(FormSection.CATEGORY, stringResource(R.string.form_section_category), stringResource(form.category.label)) {
+        Section(FormSection.CATEGORY, stringResource(R.string.form_section_category), stringResource(form.category.contentLabel)) {
             CategoryFields(form = form, isEditing = isEditing, onFormChange = actions.onFormChange)
         }
         val note = form.description.trim().ifEmpty { stringResource(R.string.form_end_none) }
@@ -451,7 +456,7 @@ private fun isReminderMissed(form: EventForm): Boolean = remember(form) {
 private fun CategoryFields(form: EventForm, isEditing: Boolean, onFormChange: (EventForm) -> Unit) {
     ChipGroup {
         EventCategory.entries.forEach { category ->
-            Chip(stringResource(category.label), category == form.category) { onFormChange(form.copy(category = category)) }
+            Chip(stringResource(category.contentLabel), category == form.category) { onFormChange(form.copy(category = category)) }
         }
     }
     val hint = when (form.category) {
@@ -629,6 +634,24 @@ internal fun ConfirmDialog(
     confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
     dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
 )
+
+@get:StringRes
+private val EventType.explanation: Int
+    get() = when (this) {
+        EventType.EVENT -> R.string.form_type_about_event
+        EventType.TASK -> R.string.form_type_about_task
+        EventType.ROUTINE -> R.string.form_type_about_routine
+        EventType.REMINDER -> R.string.form_type_about_reminder
+    }
+
+/** What opens along with the plan. */
+@get:StringRes
+private val EventCategory.contentLabel: Int
+    get() = when (this) {
+        EventCategory.GENERAL -> R.string.form_content_none
+        EventCategory.SHOPPING -> R.string.form_content_shopping
+        EventCategory.WORKOUT -> R.string.form_content_workout
+    }
 
 @get:StringRes
 private val Repeat.label: Int

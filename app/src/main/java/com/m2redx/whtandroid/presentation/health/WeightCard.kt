@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.domain.health.ProgressPoint
 import com.m2redx.whtandroid.domain.model.WeightEntry
@@ -52,14 +53,15 @@ internal fun WeightCard(
     val shown = picked ?: weights.lastOrNull { it.date <= date }?.let { ProgressPoint(it.date, it.kilograms) }
     val ofDate = weights.find { it.date == date }
 
-    CardSection(title = stringResource(R.string.weight_title), modifier = modifier) {
-        if (shown == null) {
-            Text(
-                text = stringResource(R.string.weight_none),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
+    if (shown == null) {
+        EmptyCard(
+            title = stringResource(R.string.weight_title),
+            modifier = modifier,
+            action = stringResource(R.string.weight_add),
+            onClick = { isEntering = true },
+        )
+    } else {
+        CardSection(title = stringResource(R.string.weight_title), modifier = modifier) {
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Text(
                     text = stringResource(R.string.body_kg, shown.value.toWeightText()),
@@ -74,24 +76,24 @@ internal fun WeightCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        // A single point says no more than the number above.
-        if (points.size > 1) {
-            // Starts with the first weight, so that a short history is not squeezed into a corner.
-            val from = minOf(points.first().date, date.minusDays(MIN_DAYS_IN_CHART - 1))
-            val days = (ChronoUnit.DAYS.between(from, date) + 1).toInt()
-            ProgressChart(
-                points = points,
-                from = from,
-                to = date,
-                isLine = true,
-                selected = shown,
-                onSelect = { picked = it },
-                daysBetweenLabels = maxOf(2, days / 3),
-            )
-        }
-        TextButton(onClick = { isEntering = true }, modifier = Modifier.align(Alignment.End)) {
-            Text(stringResource(if (ofDate == null) R.string.weight_add else R.string.weight_change))
+            // A single point says no more than the number above.
+            if (points.size > 1) {
+                // Starts with the first weight, so that a short history is not squeezed into a corner.
+                val from = minOf(points.first().date, date.minusDays(MIN_DAYS_IN_CHART - 1))
+                val days = (ChronoUnit.DAYS.between(from, date) + 1).toInt()
+                ProgressChart(
+                    points = points,
+                    from = from,
+                    to = date,
+                    isLine = true,
+                    selected = shown,
+                    onSelect = { picked = it },
+                    daysBetweenLabels = maxOf(2, days / 3),
+                )
+            }
+            TextButton(onClick = { isEntering = true }, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(if (ofDate == null) R.string.weight_add else R.string.weight_change))
+            }
         }
     }
 

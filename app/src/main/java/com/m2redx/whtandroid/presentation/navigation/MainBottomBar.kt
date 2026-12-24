@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,9 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.CappedFontScale
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 
 /** A floating pill with tabs on either side of the microphone. */
@@ -110,21 +113,36 @@ private fun TabGroup(
 @Composable
 private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.brandColors
-    Box(
+    val color = if (isSelected) colors.onSelectedTab else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
         modifier = Modifier
-            .size(48.dp)
+            .height(52.dp)
+            .widthIn(min = 48.dp)
             .clip(CircleShape)
             .background(if (isSelected) colors.selectedTab else Color.Transparent)
-            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painter = painterResource(tab.icon),
-            contentDescription = stringResource(tab.label),
-            tint = if (isSelected) colors.onSelectedTab else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Icon(painter = painterResource(tab.icon), contentDescription = stringResource(tab.label), tint = color)
+        if (isSelected) {
+            CappedFontScale(MAX_LABEL_SCALE) {
+                Text(
+                    text = stringResource(tab.label),
+                    // The icon already says it.
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
+
+/** Four tabs and the microphone share one row, which leaves no room for larger letters. */
+private const val MAX_LABEL_SCALE = 1.15f
 
 /** For those who would rather not speak. */
 @Composable

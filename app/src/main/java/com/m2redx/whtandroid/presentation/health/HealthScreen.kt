@@ -17,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.health.DayWorkout
@@ -156,21 +156,19 @@ fun HealthScreen(
                     modifier = contentWidth,
                 )
             }
-            if (steps != null && date <= uiState.today) {
-                item(key = "steps") {
-                    StepsCard(steps, date, stepsActions, onDateChange, modifier = contentWidth)
-                }
-            }
-            if (basal != null) {
-                item(key = "basal") { BasalCard(basal, onAddInfoClick, modifier = contentWidth) }
-            }
             val workouts = uiState.workouts[date]
             if (workouts != null) {
                 item(key = "workouts") {
-                    CardSection(title = stringResource(R.string.health_workouts), modifier = contentWidth) {
-                        if (workouts.isEmpty()) {
-                            NoWorkout(onAddClick = { onAddWorkoutClick(date) })
-                        } else {
+                    val title = stringResource(R.string.health_workouts)
+                    if (workouts.isEmpty()) {
+                        EmptyCard(
+                            title = title,
+                            modifier = contentWidth,
+                            action = stringResource(R.string.health_add_workout),
+                            onClick = { onAddWorkoutClick(date) },
+                        )
+                    } else {
+                        CardSection(title = title, modifier = contentWidth) {
                             Totals(workouts.totals())
                             workouts.forEachIndexed { index, workout ->
                                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -183,25 +181,19 @@ fun HealthScreen(
                     item(key = "progress") { ProgressCard(history, modifier = contentWidth) }
                 }
             }
+            if (steps != null && date <= uiState.today) {
+                item(key = "steps") {
+                    StepsCard(steps, date, stepsActions, onDateChange, modifier = contentWidth)
+                }
+            }
             if (weights != null && date <= uiState.today) {
                 item(key = "weight") {
                     WeightCard(weights, date, onChange = { onWeightChange(date, it) }, modifier = contentWidth)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun NoWorkout(onAddClick: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.health_no_workout),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = onAddClick, modifier = Modifier.align(Alignment.End)) {
-            Text(stringResource(R.string.health_add_workout))
+            if (basal != null) {
+                item(key = "basal") { BasalCard(basal, onAddInfoClick, modifier = contentWidth) }
+            }
         }
     }
 }
