@@ -89,6 +89,9 @@ data class BrandColors(
     val summaryCard: Color,
     val selectedTab: Color,
     val onSelectedTab: Color,
+    /** Stands out from all the purple. */
+    val bubble: Color,
+    val onBubble: Color,
 
     /** Carbohydrates, protein and fat, in this order. Told apart with colour blindness too. */
     val macros: List<Color>,
@@ -111,6 +114,8 @@ internal val LightBrandColors = BrandColors(
     summaryCard = Color(0xFFFFFFFF),
     selectedTab = Color(0xFFEBE0FB),
     onSelectedTab = Color(0xFF4D1FA3),
+    bubble = Color(0xFFFFC24D),
+    onBubble = Color(0xFF1F1530),
     macros = listOf(Color(0xFF7437C8), Color(0xFF0E9F8E), Color(0xFFE08A00)),
 )
 
@@ -122,6 +127,8 @@ internal val DarkBrandColors = BrandColors(
     summaryCard = Color(0xFF221A30),
     selectedTab = Color(0xFFFFFFFF),
     onSelectedTab = Color(0xFF15121B),
+    bubble = Color(0xFFFFC24D),
+    onBubble = Color(0xFF1F1530),
     macros = listOf(Color(0xFFA972E8), Color(0xFF1FA896), Color(0xFFC98500)),
 )
 

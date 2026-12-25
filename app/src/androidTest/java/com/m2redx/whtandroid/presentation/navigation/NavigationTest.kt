@@ -230,7 +230,8 @@ class NavigationTest {
     @Test
     fun leavingTheFormAsksBeforeChangesAreLost() {
         openForm("Deneme ${System.nanoTime()}")
-        compose.onNodeWithText("Not").performClick()
+        press(hasText("Not"))
+        waitForText("Not (isteğe bağlı)")
         compose.onNode(hasSetTextAction() and hasText("Not (isteğe bağlı)")).performTextReplacement("a")
         Espresso.closeSoftKeyboard()
 

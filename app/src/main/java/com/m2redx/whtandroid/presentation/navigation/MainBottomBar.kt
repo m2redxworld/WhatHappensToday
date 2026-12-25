@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,10 +62,10 @@ fun MainBottomBar(
             .fillMaxWidth()
             // The list fades out above everything here, so nothing covers it.
             .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 20.dp.toPx()))
+                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 16.dp.toPx()))
             }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
@@ -89,12 +91,12 @@ fun MainBottomBar(
             }
         }
         CaptureButton(onClick = onCaptureClick, size = CaptureButtonSize, modifier = Modifier.padding(bottom = 8.dp))
-        // Above the right end of the bar, clear of the microphone.
+        // Floats free of the bar and the microphone, at the right edge.
         Box(
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .padding(bottom = 64.dp, end = 8.dp),
+                .padding(bottom = 75.dp),
             contentAlignment = Alignment.CenterEnd,
         ) { TypeButton(onClick = onTypeClick) }
     }
@@ -148,20 +150,33 @@ private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
 /** The bar has a fixed height and width, which leaves no room for larger letters. */
 private const val MAX_LABEL_SCALE = 1.15f
 
-/** For those who would rather not speak. */
+/** A small bubble for those who would rather not speak. */
 @Composable
 fun TypeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FilledTonalButton(
+    ElevatedButton(
         onClick = onClick,
-        modifier = modifier.height(32.dp),
+        modifier = modifier.height(38.dp),
+        shape = BubbleShape,
+        colors = ButtonDefaults.elevatedButtonColors(
+            containerColor = MaterialTheme.brandColors.bubble,
+            contentColor = MaterialTheme.brandColors.onBubble,
+        ),
+        elevation = ButtonDefaults.elevatedButtonElevation(defaultElevation = 3.dp),
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(16.dp))
+        Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(17.dp))
         CappedFontScale(MAX_LABEL_SCALE) {
-            Text(text = stringResource(R.string.capture_type), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+            Text(
+                text = stringResource(R.string.capture_type),
+                modifier = Modifier.padding(start = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+            )
         }
     }
 }
+
+private val BubbleShape = RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp, bottomEnd = 5.dp, bottomStart = 19.dp)
 
 @Composable
 fun CaptureButton(onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) {
