@@ -56,6 +56,10 @@ class WorkoutViewModelTest {
         assertEquals(expected, exercises().single().sets.map { it.values })
         assertEquals("1x", viewModel.inputs[first.id]?.reps)
 
+        var isSaved = false
+        viewModel.finish { isSaved = true }
+        assertTrue(isSaved)
+
         viewModel.removeExercise(exercises().single())
         assertTrue(exercises().isEmpty())
     }

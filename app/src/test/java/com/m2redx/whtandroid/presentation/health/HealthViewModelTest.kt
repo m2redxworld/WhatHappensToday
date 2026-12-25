@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.presentation.health
 import com.m2redx.whtandroid.domain.health.WorkoutReader
 import com.m2redx.whtandroid.domain.model.BasalMetabolism
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.BodyPart
 import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.presentation.steps.StepsUiState
@@ -91,7 +92,7 @@ class HealthViewModelTest {
     fun `basal metabolism follows the body`() = runTest {
         val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.basal.collect { } }
-        assertEquals(BasalMetabolism.MissingInfo, viewModel.basal.value)
+        assertEquals(BasalMetabolism.MissingInfo(BodyPart.entries), viewModel.basal.value)
 
         profile.setBody(BodyInfo(Gender.MALE, LocalDate.of(1996, 12, 24), 180, 80.0))
         assertEquals(BasalMetabolism.Known(1780), viewModel.basal.value)

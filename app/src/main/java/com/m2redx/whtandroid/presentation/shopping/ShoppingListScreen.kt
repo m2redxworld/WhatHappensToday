@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -94,6 +95,7 @@ fun ShoppingListRoute(
             onTakeLeftovers = viewModel::takeLeftovers,
             onFailureShown = viewModel::onFailureShown,
             onBack = onBack,
+            onSaveClick = { viewModel.finish(onBack) },
             onEditEvent = onEditEvent,
         ),
         modifier = modifier,
@@ -111,6 +113,7 @@ class ShoppingListActions(
     val onTakeLeftovers: () -> Unit = {},
     val onFailureShown: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onSaveClick: () -> Unit = {},
     val onEditEvent: () -> Unit = {},
 )
 
@@ -140,7 +143,7 @@ fun ShoppingListScreen(
             .screenBackground(),
         topBar = { if (isHeaderFixed) Header(uiState, actions) },
         bottomBar = {
-            if (uiState != null) InputBar(input, uiState.suggestions, actions)
+            if (uiState != null) InputBar(input, uiState.suggestions, canSave = isHeaderFixed && (uiState.items.isNotEmpty() || input.isNotBlank()), actions)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
@@ -286,7 +289,7 @@ private fun ItemRow(
 }
 
 @Composable
-private fun InputBar(input: String, suggestions: List<String>, actions: ShoppingListActions) {
+private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean, actions: ShoppingListActions) {
     val suggestionsState = rememberLazyListState()
     // The best suggestions are at the start.
     LaunchedEffect(suggestions) { suggestionsState.scrollToItem(0) }
@@ -333,6 +336,15 @@ private fun InputBar(input: String, suggestions: List<String>, actions: Shopping
                 FilledIconButton(onClick = actions.onAddInput, enabled = input.isNotBlank()) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.shopping_add))
                 }
+            }
+            if (canSave) {
+                Button(
+                    onClick = actions.onSaveClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, top = 10.dp, end = 20.dp)
+                        .heightIn(min = 52.dp),
+                ) { Text(text = stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium) }
             }
         }
     }

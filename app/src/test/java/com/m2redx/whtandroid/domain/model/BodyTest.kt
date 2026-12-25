@@ -24,8 +24,8 @@ class BodyTest {
     fun `needs everything and an adult`() {
         val body = BodyInfo(Gender.MALE, LocalDate.of(2008, 12, 25), 175, 70.0)
         assertEquals(BasalMetabolism.AdultsOnly, body.basalMetabolism(today))
-        assertEquals(BasalMetabolism.MissingInfo, body.copy(gender = null).basalMetabolism(today))
-        assertEquals(BasalMetabolism.MissingInfo, body.copy(weightKg = null).basalMetabolism(today))
+        assertEquals(BasalMetabolism.MissingInfo(listOf(BodyPart.GENDER)), body.copy(gender = null).basalMetabolism(today))
+        assertEquals(BasalMetabolism.MissingInfo(listOf(BodyPart.WEIGHT)), body.copy(weightKg = null).basalMetabolism(today))
     }
 
     @Test

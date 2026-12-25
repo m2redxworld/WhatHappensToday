@@ -64,9 +64,12 @@ data class EventFormRoute(
 @Serializable
 data class ShoppingListRoute(val eventId: String, val epochDay: Long? = null)
 
-/** @property epochDay as in [ShoppingListRoute]. */
+/**
+ * @property epochDay as in [ShoppingListRoute].
+ * @property isAdding opens with the list of exercises to choose from.
+ */
 @Serializable
-data class WorkoutRoute(val eventId: String, val epochDay: Long? = null)
+data class WorkoutRoute(val eventId: String, val epochDay: Long? = null, val isAdding: Boolean = false)
 
 /** @property meal name of a [Meal][com.m2redx.whtandroid.domain.model.Meal]. */
 @Serializable

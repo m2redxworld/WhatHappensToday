@@ -160,6 +160,7 @@
     </plurals>
     <string name="workout_empty">Henüz egzersiz yok. Aşağıdan ekleyebilirsin.</string>
     <string name="workout_add_exercise">Egzersiz ekle</string>
+    <string name="workout_add_exercise_to">%1$s, egzersiz ekle</string>
     <string name="workout_kind_strength">Fitness</string>
     <string name="workout_kind_endurance">Diğer sporlar</string>
     <string name="workout_search_hint">Ara ya da kendininkini yaz</string>
@@ -189,7 +190,7 @@
     <string name="workout_remove_body">Girdiğin değerler de silinir. Bu işlem geri alınamaz.</string>
 
     <string name="health_add_workout">Spor ekle</string>
-    <string name="health_no_exercises">Egzersiz girilmedi. Eklemek için dokun.</string>
+    <string name="health_no_exercises">Egzersiz girilmedi. Eklemek için + düğmesine dokun.</string>
     <string name="health_not_done">Henüz girilmedi</string>
     <string name="health_total_exercises">egzersiz</string>
     <string name="health_total_sets">set</string>
@@ -338,6 +339,7 @@
     <string name="body_none">Boy, kilo, cinsiyet ve doğum tarihini ekle; bazal metabolizman hesaplansın.</string>
     <string name="body_add">Ekle</string>
     <string name="body_gender">Cinsiyet</string>
+    <string name="body_gender_hint">Bazal metabolizma hesabı için gerekli.</string>
     <string name="body_female">Kadın</string>
     <string name="body_male">Erkek</string>
     <string name="body_birth_date">Doğum tarihi</string>
@@ -451,7 +453,12 @@
     <string name="basal_value">%1$s kcal / gün</string>
     <string name="basal_explanation">Vücudunun tamamen dinlenirken bir günde harcadığı enerji. Mifflin-St Jeor formülüyle hesaplanan bir tahmindir.</string>
     <string name="basal_adults_only">Bu hesap 18 yaş ve üzeri için geçerli.</string>
-    <string name="basal_add_info">Bilgilerimi ekle</string>
+    <string name="basal_add_info">Tamamla</string>
+    <string name="basal_missing">Hesaplamak için eksik: %1$s</string>
+    <string name="body_part_gender">cinsiyet</string>
+    <string name="body_part_birth_date">doğum tarihi</string>
+    <string name="body_part_height">boy</string>
+    <string name="body_part_weight">kilo</string>
 
     <string name="intro_skip">Atla</string>
     <string name="intro_next">Devam</string>

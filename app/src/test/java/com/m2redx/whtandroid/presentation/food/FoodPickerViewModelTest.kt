@@ -36,7 +36,8 @@ class FoodPickerViewModelTest {
         val viewModel = FoodPickerViewModel(FoodPickerRoute(today.toEpochDay(), Meal.DINNER.name), food)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
 
-        viewModel.add(Food("  ızgara köfte "), halfPortions = 3)
+        var added = 0
+        viewModel.add(Food("  ızgara köfte "), halfPortions = 3) { added++ }
         viewModel.add(Food("  "), halfPortions = 2)
 
         val state = viewModel.uiState.value!!
@@ -45,8 +46,9 @@ class FoodPickerViewModelTest {
         assertEquals(listOf("Izgara köfte", "Ayran"), state.usedFoods.map { it.name })
 
         food.fails = true
-        viewModel.add(Food("Çay"), halfPortions = 2)
+        viewModel.add(Food("Çay"), halfPortions = 2) { added++ }
         assertTrue(viewModel.uiState.value!!.hasFailed)
+        assertEquals(1, added)
     }
 
     @Test

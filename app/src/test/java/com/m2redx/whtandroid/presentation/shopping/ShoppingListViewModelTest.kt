@@ -44,6 +44,16 @@ class ShoppingListViewModelTest {
     }
 
     @Test
+    fun `finishing also adds what is still being typed`() = runTest {
+        var isSaved = false
+        viewModel.onInputChange("süt")
+        viewModel.finish { isSaved = true }
+
+        assertEquals(listOf("Süt" to null), added())
+        assertTrue(isSaved)
+    }
+
+    @Test
     fun `suggestion completes the last product and keeps the ones before it`() = runTest {
         viewModel.onInputChange("süt, 2 kilo dom")
         viewModel.addSuggestion("Domates")

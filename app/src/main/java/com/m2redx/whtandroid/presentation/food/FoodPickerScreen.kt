@@ -67,7 +67,7 @@ fun FoodPickerRoute(
     uiState?.let {
         FoodPickerScreen(
             uiState = it,
-            onAdd = viewModel::add,
+            onAdd = { food, halves -> viewModel.add(food, halves, onAdded = onBack) },
             onFailureShown = viewModel::onFailureShown,
             onBack = onBack,
             modifier = modifier,
@@ -75,7 +75,7 @@ fun FoodPickerRoute(
     }
 }
 
-/** Stays open after adding, because a meal is rarely a single food. The header tells what it has so far. */
+/** The header tells what the meal has so far. */
 @Composable
 internal fun FoodPickerScreen(
     uiState: FoodPickerUiState,

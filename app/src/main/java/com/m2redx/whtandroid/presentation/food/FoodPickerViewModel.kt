@@ -50,12 +50,14 @@ class FoodPickerViewModel @AssistedInject constructor(
     ) { entries, usedFoods, hasFailed -> FoodPickerUiState(meal, entries, usedFoods, hasFailed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun add(food: Food, halfPortions: Int) {
+    /** @param onAdded called once it is stored. */
+    fun add(food: Food, halfPortions: Int, onAdded: () -> Unit = {}) {
         if (food.name.isBlank()) return
         val named = food.copy(name = food.name.trim().replaceFirstChar { it.titlecase(TurkishLocale) })
         viewModelScope.launch {
             try {
                 foodRepository.addEntry(date, meal, named, halfPortions)
+                onAdded()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

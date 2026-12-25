@@ -107,6 +107,14 @@ class WorkoutViewModel @AssistedInject constructor(
 
     fun removeSet(id: Long) = launchReportingFailure { workoutRepository.removeSet(id) }
 
+    /** Calls [onSaved] once everything entered so far is stored, and not at all if something could not be. */
+    fun finish(onSaved: () -> Unit) {
+        viewModelScope.launch {
+            writes.withLock {}
+            if (!hasFailed.value) onSaved()
+        }
+    }
+
     fun onFailureShown() {
         hasFailed.value = false
     }

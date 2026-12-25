@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +70,7 @@ import java.time.ZoneId
 fun HealthRoute(
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddExerciseClick: (EventItem) -> Unit,
     onAddInfoClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -107,6 +111,7 @@ fun HealthRoute(
             onDateChange = viewModel::selectDate,
             onEventClick = onEventClick,
             onAddWorkoutClick = onAddWorkoutClick,
+            onAddExerciseClick = onAddExerciseClick,
             onAddInfoClick = onAddInfoClick,
             bottomPadding = bottomPadding,
             modifier = modifier,
@@ -127,6 +132,7 @@ fun HealthScreen(
     onDateChange: (LocalDate) -> Unit,
     onEventClick: (EventItem) -> Unit,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddExerciseClick: (EventItem) -> Unit,
     onAddInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
@@ -172,7 +178,7 @@ fun HealthScreen(
                             Totals(workouts.totals())
                             workouts.forEachIndexed { index, workout ->
                                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Workout(workout, uiState.zone, onEventClick)
+                                Workout(workout, uiState.zone, onEventClick, onAddExerciseClick)
                             }
                         }
                     }
@@ -226,7 +232,7 @@ private fun Total(value: String, label: String) {
 }
 
 @Composable
-private fun Workout(workout: DayWorkout, zone: ZoneId, onClick: (EventItem) -> Unit) {
+private fun Workout(workout: DayWorkout, zone: ZoneId, onClick: (EventItem) -> Unit, onAddClick: (EventItem) -> Unit) {
     val item = workout.occurrence.toItem(zone)
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
@@ -240,7 +246,7 @@ private fun Workout(workout: DayWorkout, zone: ZoneId, onClick: (EventItem) -> U
             ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = item.event.title,
                 modifier = Modifier.weight(1f),
@@ -251,6 +257,13 @@ private fun Workout(workout: DayWorkout, zone: ZoneId, onClick: (EventItem) -> U
                 style = MaterialTheme.typography.bodyMedium,
                 color = mutedColor,
             )
+            IconButton(onClick = { onAddClick(item) }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.workout_add_exercise_to, item.event.title),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         if (workout.exercises.isEmpty()) {
             Text(
@@ -303,6 +316,7 @@ private fun HealthPreview() {
                 onDateChange = {},
                 onEventClick = {},
                 onAddWorkoutClick = {},
+                onAddExerciseClick = {},
                 onAddInfoClick = {},
             )
         }

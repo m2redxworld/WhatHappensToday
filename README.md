@@ -177,7 +177,7 @@ Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-251 test var: 167 birim, 84 cihaz testi (25 Aralık 2026).
+252 test var: 168 birim, 84 cihaz testi (25 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -213,6 +213,7 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Cümleden gün, saat ve tekrar okuma.
 - Kullanım iyileştirmeleri: sade form, kaydetmeden çıkarken uyarı, geri alma, yarım kalan planlar, uzun basma menüsü, yazarak ekleme, seçili sekmenin adı, sadeleşen Spor ekranı.
 - Yedek alma ve geri yükleme.
+- Antrenman ve alışveriş listesinde "Kaydet", antrenmanlarda "+" düğmesi; bazal metabolizma kartında eksik bilginin adı.
 - Sağ altta sarı "Yaz" baloncuğu.
 
 ## Sıradakiler

@@ -68,6 +68,7 @@ fun MainScreen(
     onEventClick: (EventItem) -> Unit,
     menuActions: EventMenuActions,
     onAddWorkoutClick: (LocalDate) -> Unit,
+    onAddExerciseClick: (EventItem) -> Unit,
     onAddFoodClick: (LocalDate, Meal) -> Unit,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
@@ -169,6 +170,7 @@ fun MainScreen(
                     HealthRoute(
                         onEventClick = onEventClick,
                         onAddWorkoutClick = onAddWorkoutClick,
+                        onAddExerciseClick = onAddExerciseClick,
                         onAddInfoClick = onProfileClick,
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,

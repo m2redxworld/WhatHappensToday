@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.domain.model.dayFor
 import com.m2redx.whtandroid.presentation.capture.CaptureRoute
 import com.m2redx.whtandroid.presentation.cycle.CycleRoute
 import com.m2redx.whtandroid.presentation.eventform.EventFormOutcome
@@ -93,6 +94,12 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
                     ),
                     onAddWorkoutClick = { date ->
                         navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onAddExerciseClick = { item ->
+                        val day = item.event.dayFor(item.scheduledDate)
+                        navController.navigate(WorkoutRoute(day.eventId, day.date?.toEpochDay(), isAdding = true)) {
                             launchSingleTop = true
                         }
                     },

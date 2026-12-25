@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ShoppingListUiState(
     val title: String,
@@ -50,6 +52,9 @@ class ShoppingListViewModel @AssistedInject constructor(
 
     private val day = EventDay(route.eventId, route.epochDay?.let(LocalDate::ofEpochDay))
     private val hasFailed = MutableStateFlow(false)
+
+    /** Keeps changes in order, and lets [finish] wait for them. */
+    private val writes = Mutex()
 
     /** What is being typed. Compose state, because a text field must see its own changes at once. */
     var input by mutableStateOf("")
@@ -112,6 +117,15 @@ class ShoppingListViewModel @AssistedInject constructor(
         launchReportingFailure { shoppingRepository.moveItems(ids, day) }
     }
 
+    /** Also adds what is still in the text field. Calls [onSaved] once all is stored, and not at all if something could not be. */
+    fun finish(onSaved: () -> Unit) {
+        addInput()
+        viewModelScope.launch {
+            writes.withLock {}
+            if (!hasFailed.value) onSaved()
+        }
+    }
+
     fun onFailureShown() {
         hasFailed.value = false
     }
@@ -131,7 +145,7 @@ class ShoppingListViewModel @AssistedInject constructor(
     private fun launchReportingFailure(block: suspend () -> Unit) {
         viewModelScope.launch {
             try {
-                block()
+                writes.withLock { block() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

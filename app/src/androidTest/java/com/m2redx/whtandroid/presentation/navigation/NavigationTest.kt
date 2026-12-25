@@ -303,7 +303,7 @@ class NavigationTest {
         compose.onNodeWithText("2 litre").assertIsDisplayed()
         press(hasText("Süt") and isToggleable())
         waitForText("1 / 2 alındı", substring = true)
-        compose.onNodeWithContentDescription("Geri").performClick()
+        press(hasText("Kaydet"))
 
         clickEvent(title)
         waitForText("Süt")
@@ -345,19 +345,31 @@ class NavigationTest {
         setField("2. set", "Tekrar").assert(hasText("8"))
         setField("3. set", "Tekrar").assert(hasText("10"))
 
-        // Saved without a button.
-        compose.onNodeWithContentDescription("Geri").performClick()
+        press(hasText("Kaydet"))
         clickEvent(title)
         waitForText("3. set")
         setField("1. set", "Kilo (kg)").assert(hasText("22,5"))
 
-        // Summed up on the health page, which leads back to the workout.
+        // Summed up on the health page, which leads back to the workout. Also saved without the button.
         compose.onNodeWithContentDescription("Geri").performClick()
         waitFor("Spor")
         tab("Spor").performClick().assertIsSelected()
         scrollTo(hasText(title))
         waitForText("10 × 22,5 kg, 8 tekrar, 10 × 22,5 kg")
-        compose.onNodeWithText(title).performScrollTo().performClick()
+        // The next exercise is added from there, and leaving without one returns there.
+        val add = hasContentDescription("$title, egzersiz ekle")
+        press(add)
+        waitForText("Egzersiz ekle")
+        pressBack()
+        waitFor("Spor")
+        press(add)
+        waitForText("Squat")
+        press(hasText("Squat"))
+        waitForText("2 egzersiz", substring = true)
+        press(hasText("Kaydet"))
+        waitFor("Spor")
+        scrollTo(hasText("Squat"))
+        press(hasText(title))
         waitForText("3. set")
 
         compose.onNodeWithContentDescription("Düzenle").performClick()
@@ -383,11 +395,6 @@ class NavigationTest {
             compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(grams)
         }
         compose.onNodeWithText("Ekle").performClick()
-
-        // Stays open for the next food, and offers this one again.
-        waitForText("Daha önce yediklerin")
-        waitForText("250 kcal")
-        compose.onNodeWithContentDescription("Geri").performClick()
 
         waitForText("Karbonhidrat")
         scrollTo(hasText("1,5 porsiyon"))

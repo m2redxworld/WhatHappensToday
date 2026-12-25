@@ -20,11 +20,13 @@ data class BodyInfo(
     val weightKg: Double? = null,
 )
 
+enum class BodyPart { GENDER, BIRTH_DATE, HEIGHT, WEIGHT }
+
 /** The energy a body uses in a day while completely at rest. */
 sealed interface BasalMetabolism {
     data class Known(val calories: Int) : BasalMetabolism
 
-    data object MissingInfo : BasalMetabolism
+    data class MissingInfo(val parts: List<BodyPart>) : BasalMetabolism
 
     /** The formula is made for adults. */
     data object AdultsOnly : BasalMetabolism
@@ -32,7 +34,15 @@ sealed interface BasalMetabolism {
 
 /** An estimate with the Mifflin-St Jeor formula. */
 fun BodyInfo.basalMetabolism(today: LocalDate): BasalMetabolism {
-    if (gender == null || birthDate == null || heightCm == null || weightKg == null) return BasalMetabolism.MissingInfo
+    if (gender == null || birthDate == null || heightCm == null || weightKg == null) {
+        val parts = listOf(
+            BodyPart.GENDER to gender,
+            BodyPart.BIRTH_DATE to birthDate,
+            BodyPart.HEIGHT to heightCm,
+            BodyPart.WEIGHT to weightKg,
+        )
+        return BasalMetabolism.MissingInfo(parts.filter { (_, value) -> value == null }.map { (part, _) -> part })
+    }
     val age = ChronoUnit.YEARS.between(birthDate, today)
     if (age < ADULT_AGE) return BasalMetabolism.AdultsOnly
     val constant = when (gender) {

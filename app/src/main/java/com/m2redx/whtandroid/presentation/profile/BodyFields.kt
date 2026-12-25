@@ -63,6 +63,13 @@ internal fun BodyFields(
                     )
                 }
             }
+            if (input.gender == null) {
+                Text(
+                    text = stringResource(R.string.body_gender_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         BodyField(
             value = input.birthDate,

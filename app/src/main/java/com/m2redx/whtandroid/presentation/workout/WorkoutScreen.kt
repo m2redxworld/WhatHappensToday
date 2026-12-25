@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,16 +94,20 @@ fun WorkoutRoute(
     viewModel: WorkoutViewModel = hiltViewModel<WorkoutViewModel, WorkoutViewModel.Factory> { it.create(route) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var isPicking by rememberSaveable { mutableStateOf(false) }
+    var isPicking by rememberSaveable { mutableStateOf(route.isAdding) }
+    // Whoever came only to add an exercise and changes their mind goes back to where they were.
+    var leavesWithPicker by rememberSaveable { mutableStateOf(route.isAdding) }
     if (isPicking) {
-        BackHandler { isPicking = false }
+        val closePicker = { if (leavesWithPicker) onBack() else isPicking = false }
+        BackHandler(onBack = closePicker)
         ExercisePicker(
             used = uiState?.usedExercises.orEmpty(),
             onPick = { name, kind ->
                 isPicking = false
+                leavesWithPicker = false
                 viewModel.addExercise(name, kind)
             },
-            onBack = { isPicking = false },
+            onBack = closePicker,
             modifier = modifier,
         )
     } else {
@@ -119,6 +125,7 @@ fun WorkoutRoute(
                 onSetRemove = viewModel::removeSet,
                 onFailureShown = viewModel::onFailureShown,
                 onBack = onBack,
+                onSaveClick = { viewModel.finish(onBack) },
                 onEditEvent = onEditEvent,
             ),
             modifier = modifier,
@@ -137,6 +144,7 @@ class WorkoutActions(
     val onSetRemove: (setId: Long) -> Unit = {},
     val onFailureShown: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onSaveClick: () -> Unit = {},
     val onEditEvent: () -> Unit = {},
 )
 
@@ -184,7 +192,16 @@ fun WorkoutScreen(
             .screenBackground(),
         topBar = { if (isHeaderFixed) header() },
         bottomBar = {
-            if (uiState != null && !WindowInsets.isImeVisible) AddExerciseBar(actions.onAddExerciseClick)
+            if (uiState != null && (isHeaderFixed || !WindowInsets.isImeVisible)) {
+                BottomBar(
+                    hasExercises = exercises.isNotEmpty(),
+                    // What is not a number is not stored, and would be lost without a word.
+                    canSave = exercises.flatMap { it.sets }.mapNotNull { inputs[it.id] }
+                        .all { it.toValues(ExerciseKind.STRENGTH) != null },
+                    onAddClick = actions.onAddExerciseClick,
+                    onSaveClick = actions.onSaveClick,
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
@@ -277,25 +294,59 @@ fun WorkoutScreen(
 /** The same entry of the last workout or, when that one was shorter, what was just done. */
 internal fun Exercise.suggestNextSet(): SetValues? = previousSets.getOrNull(sets.size) ?: sets.lastOrNull()?.values
 
+/** Everything is stored as it is entered, but people look for a button that says so and brings them back. */
 @Composable
-private fun AddExerciseBar(onClick: () -> Unit) {
+private fun BottomBar(hasExercises: Boolean, canSave: Boolean, onAddClick: () -> Unit, onSaveClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
         contentAlignment = Alignment.Center,
     ) {
-        Button(
-            onClick = onClick,
+        Row(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .heightIn(min = 56.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = stringResource(R.string.workout_add_exercise), style = MaterialTheme.typography.titleMedium)
+            if (hasExercises) {
+                FilledTonalButton(
+                    onClick = onAddClick,
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .heightIn(min = 56.dp),
+                    contentPadding = BarButtonPadding,
+                ) { AddExerciseLabel() }
+                Button(
+                    onClick = onSaveClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp),
+                    enabled = canSave,
+                    contentPadding = BarButtonPadding,
+                ) { Text(text = stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium) }
+            } else {
+                Button(
+                    onClick = onAddClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp),
+                ) { AddExerciseLabel() }
+            }
         }
     }
+}
+
+@Composable
+private fun AddExerciseLabel() {
+    Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
+    Text(
+        text = stringResource(R.string.workout_add_exercise),
+        modifier = Modifier.padding(start = 6.dp),
+        style = MaterialTheme.typography.titleMedium,
+    )
 }
 
 @Composable
@@ -636,6 +687,7 @@ private val SetInputSaver = listSaver<SetInput, String>(
 
 private const val MAX_SETS = 10
 private val MaxContentWidth = 640.dp
+private val BarButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private val FixedHeaderMinHeight = 480.dp
 
 @PreviewLightDark
