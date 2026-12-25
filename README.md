@@ -1,0 +1,231 @@
+# What Happens Today?
+
+Sesle çalışan kişisel günlük planlayıcı. "Yarın akşam 7'de spor" dersin, uygulama günü, saati ve tekrarı cümleden çıkarıp plana ekler. Planın yanında alışveriş listesi, antrenman, yemek, adım, kilo, evcil hayvan bakımı ve döngü takibi de aynı yerde durur.
+
+Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kayıtlar yalnızca telefonda tutulur; uygulamanın kendi sunucusu yoktur.
+
+| | |
+|---|---|
+| Sürüm | 1.1 (`versionCode` 2) |
+| Android | 8.0 ve üzeri (`minSdk` 26, `targetSdk` 37) |
+| Paket | `com.m2redx.whtandroid` |
+| Durum | Geliştiriliyor, henüz mağazada değil |
+
+**İçindekiler:** [Özellikler](#özellikler) · [Kurulum](#kurulum) · [Teknik altyapı](#teknik-altyapı) · [Proje yapısı](#proje-yapısı) · [Nasıl çalışıyor](#nasıl-çalışıyor) · [Veritabanı](#veritabanı) · [Gizlilik ve izinler](#gizlilik-ve-izinler) · [Testler](#testler) · [Yapılanlar](#yapılanlar) · [Sıradakiler](#sıradakiler)
+
+## Özellikler
+
+**Plan**
+- Sesle ya da yazarak ekleme. Gün, saat, bitiş saati ve tekrar Türkçe cümleden okunur.
+- Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük ya da haftanın seçilen günlerinde tekrar.
+- Bugün ekranı: sıradaki plan, günün ilerlemesi, zaman çizgisi ve önceki günlerden yarım kalanlar.
+- Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
+- Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
+- Bildirimle ya da alarm gibi çalarak hatırlatma.
+- İstenirse telefon takvimindeki toplantılar da planda görünür (yalnızca okunur).
+
+**Listeler ve sağlık**
+- Alışveriş listesi: daha önce alınan ürünlerden öneri, ürün işaretleme.
+- Antrenman: hareket kataloğu ve çizimleri, her set için tekrar ve ağırlık ya da süre ve mesafe, son 30 günün grafiği.
+- Yemek: öğün öğün kayıt, kalori, karbonhidrat, protein ve yağ dağılımı.
+- Health Connect üzerinden günlük adım, kilo takibi ve bazal metabolizma (Mifflin-St Jeor).
+- Haftalık özet, bir önceki haftayla karşılaştırmalı.
+- Döngü takibi ve tahmini. Tahmin geçmiş kayıtların ortalamasıdır, tıbbi bir değerlendirme değildir.
+
+**Kişisel**
+- Profil, beden bilgileri, evcil hayvanlar ve bakım planları.
+- Alışkanlıklara, uyku ve öğün saatlerine göre plan önerileri. Yapay zekâ değil, sabit kurallarla üretilir.
+- Dosyaya yedek alma ve geri yükleme.
+- Açık, koyu ve sistemle uyumlu tema; büyük yazı ve ekran okuyucu düşünülerek yapıldı; geniş ekranda yan menü.
+
+## Kurulum
+
+Gerekenler: güncel Android Studio ve Android SDK 37.
+
+```bash
+git clone https://github.com/m2redxworld/WhatHappensToday.git
+```
+
+Projeyi Android Studio'da açıp `app` yapılandırmasını çalıştırmak yeterlidir. Komut satırından derlemek için:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+Debug sürümü ilk açılışta örnek planlar ve antrenmanlar ekler (`app/src/debug`). Release sürümünde örnek veri yoktur.
+
+### Google ile bağlanma (isteğe bağlı)
+
+Yalnızca profil adı ve fotoğrafı için kullanılır. Ayarlanmazsa uygulama olağan şekilde derlenir ve bu seçenek sunulmaz. Açmak için:
+
+1. Google Cloud'da bir OAuth **Android** istemcisi oluştur: paket adı ve kullandığın imzanın SHA-1 değeri.
+2. Aynı projede bir **Web** istemcisi oluştur.
+3. Web istemcisinin kimliğini `local.properties` dosyasına yaz:
+
+```properties
+google.webClientId=...apps.googleusercontent.com
+```
+
+`local.properties` depoya girmez. Client secret gerekmez ve hiçbir yere yazılmamalıdır.
+
+## Teknik altyapı
+
+| Alan | Kullanılan |
+|---|---|
+| Dil ve derleme | Kotlin 2.4, Gradle 9.6, Android Gradle Plugin 9.4, KSP |
+| Arayüz | Jetpack Compose, Material 3, Sora yazı tipi |
+| Mimari | MVVM, Repository, tek yönlü veri akışı (`StateFlow`) |
+| Bağımlılık yönetimi | Hilt |
+| Gezinme | Navigation Compose, `@Serializable` rotalar |
+| Kayıtlar | Room, şema dosyaları ve otomatik geçişler |
+| Ayarlar | DataStore Preferences |
+| Eşzamanlılık | Coroutines ve Flow |
+| Ses | Android `SpeechRecognizer` |
+| Adım | Health Connect |
+| Hesap | Credential Manager, Google ile oturum açma |
+| Yedek | kotlinx.serialization (JSON), gzip |
+| Hatırlatma | `AlarmManager`, bildirimler |
+
+Sürümlerin tamamı [`gradle/libs.versions.toml`](gradle/libs.versions.toml) dosyasındadır.
+
+## Proje yapısı
+
+Tek modül (`app`), dört katman. Bağımlılıklar içe doğrudur: `presentation` ve `data`, `domain` katmanını kullanır; `domain` ne Android'i ne de bu ikisini tanır, yalnızca `core/time` içindeki Türkçe biçimlerden yararlanır. Tek istisna: `presentation/steps`, Health Connect izninin adını `data` katmanından alır.
+
+```mermaid
+flowchart LR
+    UI["presentation<br/>ekranlar, ViewModel'ler"] --> D["domain<br/>modeller, kurallar, arayüzler"]
+    DATA["data<br/>Room, DataStore, sistem servisleri"] --> D
+    CORE["core<br/>tasarım, Hilt, zaman"] -.-> UI
+```
+
+```text
+app/src/main/java/com/m2redx/whtandroid/
+├── core/
+│   ├── account/          Google oturumunun arayüzü
+│   ├── designsystem/     Renkler, yazı tipi, ortak bileşenler
+│   ├── di/               Hilt modülleri
+│   └── time/             Saat akışı, Türkçe tarih biçimleri
+├── domain/
+│   ├── model/            Event, Workout, Food, Pet, Cycle...
+│   ├── repository/       Depo arayüzleri
+│   ├── speech/           Türkçe cümleden plan okuma
+│   ├── recurrence/       Tekrarların hangi günlere düştüğü
+│   ├── reminder/         Hatırlatma kuralları
+│   ├── plan/             Planlar ve toplantıları birleştirme
+│   ├── suggestion/       Öneri kuralları
+│   ├── health/           Antrenman gelişimi, haftalık özet
+│   └── food/ shopping/ workout/   Kataloglar ve öneriler
+├── data/
+│   ├── local/            Room tabloları ve DAO'lar
+│   ├── repository/       Depoların uygulamaları
+│   ├── backup/           Yedek dosyasının biçimi
+│   └── calendar/ profile/ reminder/ settings/ speech/ steps/ suggestion/
+└── presentation/
+    ├── navigation/       Rotalar, sekmeler, alt çubuk
+    ├── today/ calendar/ health/ food/      Dört ana sekme
+    ├── capture/ eventform/                 Ses ekranı ve plan formu
+    ├── shopping/ workout/ steps/           Plan içerikleri ve adım kartı
+    ├── week/ suggestion/ cycle/ pet/       Özet, öneriler, takipler
+    ├── profile/ settings/ welcome/ intro/  Kişisel ekranlar ve ilk açılış
+    └── notice/                             "Geri al" bildirimi
+```
+
+Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri bağlar), durumsuz `…Screen` (yalnızca aldığı durumu çizer) ve `…ViewModel`.
+
+## Nasıl çalışıyor
+
+**Cümleden plana.** `SpeechRecognizer` metni üretir, [`SpokenPlan.kt`](app/src/main/java/com/m2redx/whtandroid/domain/speech/SpokenPlan.kt) sabit kurallarla gün, saat ve tekrarı ayıklar. Emin olunmayan sözcükler başlıkta kalır. Sonuç doğrudan kaydedilmez; dolu gelen form kullanıcıya gösterilir.
+
+**Tekrarlar.** Tekrar eden plan tek satır olarak saklanır; kural, iCalendar'ın (RFC 5545) `FREQ=DAILY` ve `FREQ=WEEKLY;BYDAY=…` alt kümesidir. Hangi günlere düştüğünü [`OccurrenceCalculator`](app/src/main/java/com/m2redx/whtandroid/domain/recurrence/OccurrenceCalculator.kt) okuma anında hesaplar. Tamamlanan günler ayrı tablodadır, böylece bir günü işaretlemek diğerlerini etkilemez.
+
+**Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur.
+
+**Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
+
+## Veritabanı
+
+Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçişler bunlara karşı test edilir.
+
+| Sürüm | Eklenen |
+|---|---|
+| 1 | `events`, `event_completions` |
+| 2 | `shopping_items`, `shopping_products`, plan kategorisi |
+| 3 | `workout_exercises`, `workout_sets` |
+| 4 | `food_entries` |
+| 5 | Yemeklere karbonhidrat, protein, yağ |
+| 6 | `pets`, planın evcil hayvanı |
+| 7 | `weights` |
+| 8 | `periods`, plana özel alarm seçimi |
+
+## Gizlilik ve izinler
+
+- Kayıtlar telefonda kalır ve Android'in bulut yedeğine girmez. Yeni telefona doğrudan aktarım açıktır.
+- Ses kaydı saklanmaz. Konuşmayı telefondaki ses tanıma hizmeti çevirir; bu hizmet sesi kendi sunucularına gönderebilir.
+- Yedek dosyası sağlık bilgilerini ve kendi seçtiğin profil fotoğrafını da içerir, şifresizdir. Google hesabı, takvim seçimi ve adımlar dosyaya girmez.
+- Depoda anahtar ya da gizli bilgi bulunmaz.
+
+| İzin | Neden |
+|---|---|
+| `RECORD_AUDIO` | Sesle ekleme. İsteğe bağlı, her şey yazarak da yapılabilir. |
+| `POST_NOTIFICATIONS` | Hatırlatmalar |
+| `USE_EXACT_ALARM`, `SCHEDULE_EXACT_ALARM` | Hatırlatmanın zamanında gelmesi |
+| `RECEIVE_BOOT_COMPLETED` | Yeniden başlatınca hatırlatmaları kurma |
+| `READ_CALENDAR` | Toplantıları gösterme. İsteğe bağlı. |
+| `health.READ_STEPS` | Adımları gösterme. İsteğe bağlı. |
+| `INTERNET` | Yalnızca bağlı Google hesabının fotoğrafı |
+
+## Testler
+
+251 test var: 167 birim, 84 cihaz testi (25 Aralık 2026).
+
+Birim testleri ve lint:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug
+```
+
+Cihaz testleri (Room, geçişler, yedekleme, ekranlar ve uçtan uca gezinme):
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayrı bir emülatörde, uygulama kurulu değilken çalıştırılmalıdır.
+
+## Yapılanlar
+
+**22 Aralık 2026**
+- Compose, Hilt ve tema temeli; yerel plan kayıtları; Bugün ekranı ve gezinme.
+- Açık ve koyu temalı tasarım.
+
+**23 Aralık 2026**
+- Sesle ekleme, plan formu ve takvim.
+- Ayarlar; hatırlatma bildirimleri; yatay ekran ve tablet düzeltmeleri.
+
+**24 Aralık 2026**
+- Telefon takvimindeki toplantılar, Google ile profil, günler arasında kaydırma.
+- Alışveriş listeleri, antrenman kaydı, yemek sekmesi, gelişim grafiği, adımlar.
+- Profil, evcil hayvanlar, beden bilgileri, kilo, haftalık özet, yeni simge.
+- Çalan hatırlatmalar, öneriler, döngü takibi, animasyonlu tanıtım.
+
+**25 Aralık 2026**
+- Cümleden gün, saat ve tekrar okuma.
+- Kullanım iyileştirmeleri: sade form, kaydetmeden çıkarken uyarı, geri alma, yarım kalan planlar, uzun basma menüsü, yazarak ekleme, seçili sekmenin adı, sadeleşen Spor ekranı.
+- Yedek alma ve geri yükleme.
+- Sağ altta sarı "Yaz" baloncuğu.
+
+## Sıradakiler
+
+1. Ana ekran widget'ı
+2. Su takibi
+3. Aylık ve yıllık tekrar
+4. Arama
+
+Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
+
+**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Ekran okuyucuyla baştan sona deneme ve release sürümünde kod küçültme henüz yapılmadı.
+
+## Lisans
+
+Sora yazı tipi SIL Open Font License ile dağıtılır: [`Sora-OFL.txt`](app/src/main/assets/licenses/Sora-OFL.txt). Projenin kendisi için henüz bir lisans seçilmedi.
