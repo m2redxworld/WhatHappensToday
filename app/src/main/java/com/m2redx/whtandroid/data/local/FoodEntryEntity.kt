@@ -8,6 +8,7 @@ import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 
 /**
  * Holds the food itself, so that a day stays as it was when the list of foods changes.
@@ -17,6 +18,7 @@ import java.time.LocalDate
  * @property calories of one portion.
  * @property carbs grams in one portion, like [protein] and [fat]. Either all three are known or none.
  */
+@Serializable
 @Entity(tableName = "food_entries", indices = [Index("epochDay"), Index("key")])
 data class FoodEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

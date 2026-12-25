@@ -42,4 +42,6 @@ abstract class WhtDatabase : RoomDatabase() {
     abstract fun weightDao(): WeightDao
 
     abstract fun periodDao(): PeriodDao
+
+    abstract fun backupDao(): BackupDao
 }

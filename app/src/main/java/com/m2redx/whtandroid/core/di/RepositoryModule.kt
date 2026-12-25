@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.core.di
 
 import com.m2redx.whtandroid.data.calendar.AndroidCalendarRepository
+import com.m2redx.whtandroid.data.repository.FileBackupRepository
 import com.m2redx.whtandroid.data.repository.OfflineCycleRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
@@ -12,6 +13,7 @@ import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
 import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
 import com.m2redx.whtandroid.data.steps.HealthConnectStepRepository
 import com.m2redx.whtandroid.data.suggestion.DataStoreSuggestionRepository
+import com.m2redx.whtandroid.domain.repository.BackupRepository
 import com.m2redx.whtandroid.domain.repository.CycleRepository
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
@@ -53,6 +55,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindSuggestionRepository(repository: DataStoreSuggestionRepository): SuggestionRepository
+
+    @Binds
+    fun bindBackupRepository(repository: FileBackupRepository): BackupRepository
 
     @Binds
     fun bindCycleRepository(repository: OfflineCycleRepository): CycleRepository

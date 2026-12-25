@@ -515,9 +515,49 @@
     <string name="settings_google_failed">Google hesabına bağlanılamadı. Biraz sonra yeniden dene.</string>
     <string name="settings_google_no_account">Kullanılabilecek bir Google hesabı bulunamadı. Hesabın telefona ekliyse Google Play hizmetlerini güncelle.</string>
     <string name="settings_google_disconnect">Bağlantıyı kes</string>
+    <string name="backup_title">Yedekleme</string>
+    <string name="backup_body">Bütün kayıtlarını ve ayarlarını tek bir dosyaya kaydeder. Dosyada sağlık bilgilerin de olur ve şifresi yoktur, bu yüzden güvendiğin bir yerde sakla.</string>
+    <string name="backup_save">Yedek al</string>
+    <string name="backup_open">Geri yükle</string>
+    <string name="backup_working">Bekle, işlem sürüyor…</string>
+    <string name="backup_saved">Yedek kaydedildi.</string>
+    <string name="backup_restored">Yedek geri yüklendi.</string>
+    <string name="backup_save_failed">Yedek kaydedilemedi. Başka bir yer seçip yeniden dene.</string>
+    <string name="backup_open_failed">Dosya açılamadı. Yeniden dene.</string>
+    <string name="backup_restore_failed">Yedek geri yüklenemedi. Kayıtların olduğu gibi duruyor.</string>
+    <string name="backup_not_a_backup">Bu dosya bir yedek değil ya da bozulmuş. Kayıtların olduğu gibi duruyor.</string>
+    <string name="backup_newer">Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Önce uygulamayı güncelle.</string>
+    <string name="backup_restore_title">Bu yedek geri yüklensin mi?</string>
+    <string name="backup_restore_warning">Şu anki kayıtların silinir, yerine yedektekiler gelir. Bu geri alınamaz.</string>
+    <string name="backup_summary">%1$s, %2$s tarihli yedek: %3$s.</string>
+    <string name="backup_empty">kayıt yok</string>
+    <plurals name="backup_events">
+        <item quantity="one">%1$d plan</item>
+        <item quantity="other">%1$d plan</item>
+    </plurals>
+    <plurals name="backup_sets">
+        <item quantity="one">%1$d spor seti</item>
+        <item quantity="other">%1$d spor seti</item>
+    </plurals>
+    <plurals name="backup_foods">
+        <item quantity="one">%1$d yemek kaydı</item>
+        <item quantity="other">%1$d yemek kaydı</item>
+    </plurals>
+    <plurals name="backup_weights">
+        <item quantity="one">%1$d kilo kaydı</item>
+        <item quantity="other">%1$d kilo kaydı</item>
+    </plurals>
+    <plurals name="backup_pets">
+        <item quantity="one">%1$d evcil hayvan</item>
+        <item quantity="other">%1$d evcil hayvan</item>
+    </plurals>
+    <plurals name="backup_periods">
+        <item quantity="one">%1$d regl kaydı</item>
+        <item quantity="other">%1$d regl kaydı</item>
+    </plurals>
     <string name="settings_privacy">Gizlilik</string>
     <string name="settings_data_on_device">Verilerin bu telefonda</string>
-    <string name="settings_data_on_device_body">Kayıtların bulut yedeğine eklenmez</string>
+    <string name="settings_data_on_device_body">Kayıtların kendiliğinden buluta gitmez</string>
     <string name="settings_speech">Ses tanıma</string>
     <string name="settings_speech_body">Konuşmanı telefonunun ses tanıma hizmeti yazıya çevirir. Sesin bu hizmetin sunucularına gönderilebilir.</string>
 </resources>

@@ -44,7 +44,7 @@ class DataStoreProfileRepository @Inject constructor(
 ) : ProfileRepository {
 
     private val photoDirectory get() = File(context.filesDir, "profile")
-    private val ownPhotoDirectory get() = File(context.filesDir, "own-photo")
+    private val ownPhotoDirectory get() = ownPhotoDirectory(context)
 
     private val saved: Flow<Preferences> = dataStore.data
         .catch { error ->
@@ -154,23 +154,27 @@ class DataStoreProfileRepository @Inject constructor(
         dataStore.edit { it[WELCOMED] = true }
     }
 
-    private companion object {
-        const val TAG = "ProfileRepository"
+    companion object {
+        /** Backups include the photo that the user picked. */
+        internal val OWN_PHOTO = stringPreferencesKey("profile_own_photo")
+
+        internal fun ownPhotoDirectory(context: Context) = File(context.filesDir, "own-photo")
+
+        private const val TAG = "ProfileRepository"
 
         /** Enough for the largest place it is shown in, on the sharpest screens. */
-        const val PHOTO_PIXELS = 256
+        private const val PHOTO_PIXELS = 256
 
         /** Google's photo addresses end in the size, 96 pixels unless changed. */
-        val PHOTO_SIZE = Regex("=s\\d+-c$")
-        val EMAIL = stringPreferencesKey("profile_email")
-        val NAME = stringPreferencesKey("profile_name")
-        val FIRST_NAME = stringPreferencesKey("profile_first_name")
-        val PHOTO = stringPreferencesKey("profile_photo")
-        val OWN_NAME = stringPreferencesKey("profile_own_name")
-        val OWN_PHOTO = stringPreferencesKey("profile_own_photo")
-        val GENDER = stringPreferencesKey("body_gender")
-        val BIRTH_DAY = longPreferencesKey("body_birth_day")
-        val HEIGHT = intPreferencesKey("body_height_cm")
-        val WELCOMED = booleanPreferencesKey("welcomed")
+        private val PHOTO_SIZE = Regex("=s\\d+-c$")
+        private val EMAIL = stringPreferencesKey("profile_email")
+        private val NAME = stringPreferencesKey("profile_name")
+        private val FIRST_NAME = stringPreferencesKey("profile_first_name")
+        private val PHOTO = stringPreferencesKey("profile_photo")
+        private val OWN_NAME = stringPreferencesKey("profile_own_name")
+        private val GENDER = stringPreferencesKey("body_gender")
+        private val BIRTH_DAY = longPreferencesKey("body_birth_day")
+        private val HEIGHT = intPreferencesKey("body_height_cm")
+        private val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }

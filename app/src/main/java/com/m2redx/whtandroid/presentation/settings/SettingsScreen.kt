@@ -144,6 +144,7 @@ fun SettingsRoute(
         onBack = onBack,
         onIntroClick = onIntroClick,
         modifier = modifier,
+        backup = { BackupRoute() },
     )
 }
 
@@ -177,6 +178,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onIntroClick: () -> Unit,
     modifier: Modifier = Modifier,
+    backup: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -232,6 +234,7 @@ fun SettingsScreen(
             CardSection(title = stringResource(R.string.settings_account)) {
                 AccountSection(uiState.account, onConnectGoogle, onDisconnectGoogle)
             }
+            backup()
             CardSection(title = stringResource(R.string.settings_privacy)) {
                 InfoRow(R.string.settings_data_on_device, R.string.settings_data_on_device_body)
                 InfoRow(R.string.settings_speech, R.string.settings_speech_body)

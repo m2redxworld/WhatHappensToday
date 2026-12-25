@@ -7,7 +7,9 @@ import androidx.room.PrimaryKey
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "events", indices = [Index("startAt"), Index("petId")])
 data class EventEntity(
     @PrimaryKey val id: String,

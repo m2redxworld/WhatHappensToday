@@ -5,8 +5,10 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.m2redx.whtandroid.domain.model.ShoppingItem
+import kotlinx.serialization.Serializable
 
 /** @property epochDay day of a recurring event, or [ONE_OFF_DAY]. */
+@Serializable
 @Entity(
     tableName = "shopping_items",
     indices = [Index("eventId", "epochDay")],
@@ -32,6 +34,7 @@ data class ShoppingItemEntity(
 fun ShoppingItemEntity.toDomain() = ShoppingItem(id = id, name = name, quantity = quantity, isChecked = isChecked)
 
 /** Every product the user has put on a list. Stays when the list is deleted, for suggestions. */
+@Serializable
 @Entity(tableName = "shopping_products")
 data class ShoppingProductEntity(
     @PrimaryKey val key: String,

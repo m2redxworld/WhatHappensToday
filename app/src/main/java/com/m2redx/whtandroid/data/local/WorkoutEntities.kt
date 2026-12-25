@@ -8,12 +8,14 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.SetValues
+import kotlinx.serialization.Serializable
 
 /**
  * @property id grows with every exercise, so it also tells which one was logged later.
  * @property epochDay day of a recurring event, or [ONE_OFF_DAY].
  * @property key the same for all spellings of the name.
  */
+@Serializable
 @Entity(
     tableName = "workout_exercises",
     indices = [Index("eventId", "epochDay"), Index("key")],
@@ -36,6 +38,7 @@ data class WorkoutExerciseEntity(
 )
 
 /** Uses [reps] and [weightGrams], or [seconds] and [meters]. All are null until the set is done. */
+@Serializable
 @Entity(
     tableName = "workout_sets",
     indices = [Index("exerciseId")],

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -32,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,10 +58,12 @@ fun MainBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Fades out the list that scrolls behind the bar.
-            .background(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.7f to background))
+            // The list fades out above everything here, so nothing covers it.
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 20.dp.toPx()))
+            }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
@@ -87,12 +89,14 @@ fun MainBottomBar(
             }
         }
         CaptureButton(onClick = onCaptureClick, size = CaptureButtonSize, modifier = Modifier.padding(bottom = 8.dp))
-        // Right beside the part of the microphone that sticks out of the bar.
-        Row(modifier = Modifier.padding(bottom = 66.dp)) {
-            Spacer(modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(CaptureButtonSize))
-            Box(modifier = Modifier.weight(1f)) { TypeButton(onClick = onTypeClick) }
-        }
+        // Above the right end of the bar, clear of the microphone.
+        Box(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
+                .padding(bottom = 64.dp, end = 8.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) { TypeButton(onClick = onTypeClick) }
     }
 }
 
@@ -141,7 +145,7 @@ private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Four tabs and the microphone share one row, which leaves no room for larger letters. */
+/** The bar has a fixed height and width, which leaves no room for larger letters. */
 private const val MAX_LABEL_SCALE = 1.15f
 
 /** For those who would rather not speak. */
@@ -149,11 +153,13 @@ private const val MAX_LABEL_SCALE = 1.15f
 fun TypeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 36.dp),
+        modifier = modifier.height(32.dp),
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(16.dp))
-        Text(text = stringResource(R.string.capture_type), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+        CappedFontScale(MAX_LABEL_SCALE) {
+            Text(text = stringResource(R.string.capture_type), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+        }
     }
 }
 
