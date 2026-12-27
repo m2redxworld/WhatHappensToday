@@ -22,6 +22,7 @@ import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.waterGlasses
 import com.m2redx.whtandroid.domain.reminder.ReminderNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
@@ -95,7 +96,8 @@ class SystemReminderNotifier @Inject constructor(
             .setContentTitle(occurrence.event.title)
             .setContentText(occurrence.timeText())
         if (occurrence.event.type.isCompletable) {
-            builder.addAction(R.drawable.ic_check, context.getString(R.string.reminder_done), intent(ReminderAction.DONE, occurrence))
+            val label = if (occurrence.event.waterGlasses != null) R.string.reminder_drunk else R.string.reminder_done
+            builder.addAction(R.drawable.ic_check, context.getString(label), intent(ReminderAction.DONE, occurrence))
         }
         if (channel == Channel.ALARM) {
             builder.addAction(R.drawable.ic_event, context.getString(R.string.reminder_snooze), intent(ReminderAction.SNOOZE, occurrence))

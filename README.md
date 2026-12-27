@@ -29,6 +29,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 - Alışveriş listesi: daha önce alınan ürünlerden öneri, ürün işaretleme.
 - Antrenman: hareket kataloğu ve çizimleri, her set için tekrar ve ağırlık ya da süre ve mesafe, son 30 günün grafiği.
 - Yemek: öğün öğün kayıt, kalori, karbonhidrat, protein ve yağ dağılımı.
+- Su: günlük bardak sayısı ve hedef, son 7 günün grafiği. Su hatırlatmasını tamamlamak da sayılır.
 - Health Connect üzerinden günlük adım, kilo takibi ve bazal metabolizma (Mifflin-St Jeor).
 - Haftalık özet, bir önceki haftayla karşılaştırmalı.
 - Döngü takibi ve tahmini. Tahmin geçmiş kayıtların ortalamasıdır, tıbbi bir değerlendirme değildir.
@@ -146,11 +147,13 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) günün kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
+**Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
+
 **Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
 
 ## Veritabanı
 
-Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçişler bunlara karşı test edilir.
+Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçişler bunlara karşı test edilir.
 
 | Sürüm | Eklenen |
 |---|---|
@@ -162,6 +165,7 @@ Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 | 6 | `pets`, planın evcil hayvanı |
 | 7 | `weights` |
 | 8 | `periods`, plana özel alarm seçimi |
+| 9 | `water_days` |
 
 ## Gizlilik ve izinler
 
@@ -182,7 +186,7 @@ Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-257 test var: 172 birim, 85 cihaz testi (26 Aralık 2026).
+261 test var: 175 birim, 86 cihaz testi (27 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -224,11 +228,13 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 **26 Aralık 2026**
 - Ana ekran widget'ı.
 
+**27 Aralık 2026**
+- Su takibi: günlük kart, hedef, 7 günlük grafik, hatırlatmadan "İçtim".
+
 ## Sıradakiler
 
-1. Su takibi
-2. Aylık ve yıllık tekrar
-3. Arama
+1. Aylık ve yıllık tekrar
+2. Arama
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 

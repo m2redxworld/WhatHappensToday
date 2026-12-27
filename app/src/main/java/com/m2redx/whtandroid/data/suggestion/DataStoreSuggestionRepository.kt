@@ -57,6 +57,10 @@ class DataStoreSuggestionRepository @Inject constructor(
         }
     }
 
+    override suspend fun setWaterGoal(glasses: Int?) {
+        dataStore.edit { it.setOrRemove(WATER, glasses) }
+    }
+
     override val accepted: Flow<Set<String>> = saved.map { it[ACCEPTED].orEmpty() }.distinctUntilChanged()
 
     override suspend fun accept(key: String) {

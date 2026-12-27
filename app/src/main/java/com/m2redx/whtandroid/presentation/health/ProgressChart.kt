@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
@@ -39,6 +40,8 @@ import kotlin.math.abs
 /**
  * One value a day from [from] to [to]: bars for totals, a line for something that grows. Tapping picks the nearest day.
  * Says nothing to screen readers, so the values have to be told next to it.
+ *
+ * @param goal drawn as a dashed line.
  */
 @Composable
 internal fun ProgressChart(
@@ -50,9 +53,12 @@ internal fun ProgressChart(
     onSelect: (ProgressPoint) -> Unit,
     modifier: Modifier = Modifier,
     daysBetweenLabels: Int = 10,
+    goal: Double? = null,
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val scale = remember(points, isLine) { chartScale(points.map { it.value }, startAtZero = !isLine) }
+    val scale = remember(points, isLine, goal) {
+        chartScale(points.map { it.value } + listOfNotNull(goal), startAtZero = !isLine)
+    }
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val yLabels = remember(scale, labelStyle, textMeasurer) {
         scale.ticks.map { textMeasurer.measure(it.toNumberText(), labelStyle) }
@@ -61,6 +67,7 @@ internal fun ProgressChart(
         mark = MaterialTheme.colorScheme.primary,
         grid = MaterialTheme.colorScheme.outlineVariant,
         surface = MaterialTheme.colorScheme.surfaceContainer,
+        goal = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val days = (ChronoUnit.DAYS.between(from, to) + 1).toInt()
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -98,10 +105,15 @@ internal fun ProgressChart(
                 drawBar(position(point), plot.bottom, width, color)
             }
         }
+        if (goal != null) {
+            val y = plot.bottom - plot.height * scale.fraction(goal)
+            val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+            drawLine(colors.goal, Offset(plot.left, y), Offset(plot.right, y), strokeWidth = 2.dp.toPx(), pathEffect = dash)
+        }
     }
 }
 
-private class ChartColors(val mark: Color, val grid: Color, val surface: Color)
+private class ChartColors(val mark: Color, val grid: Color, val surface: Color, val goal: Color)
 
 /** Leaves room for the values on the left and the dates below. */
 private fun Density.plotArea(width: Float, height: Float, labels: List<TextLayoutResult>) = Rect(

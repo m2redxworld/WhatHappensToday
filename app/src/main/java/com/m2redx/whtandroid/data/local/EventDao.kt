@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
@@ -96,14 +97,33 @@ interface EventDao {
         )
     }
 
-    @Query("UPDATE events SET isCompleted = :isCompleted, updatedAt = :updatedAt WHERE id = :id")
-    suspend fun updateCompleted(id: String, isCompleted: Boolean, updatedAt: Long)
+    /** @return how many rows changed, so 0 if it was that way already. */
+    @Query("UPDATE events SET isCompleted = :isCompleted, updatedAt = :updatedAt WHERE id = :id AND isCompleted != :isCompleted")
+    suspend fun updateCompleted(id: String, isCompleted: Boolean, updatedAt: Long): Int
 
-    @Upsert
-    suspend fun addCompletion(completion: EventCompletionEntity)
+    /** @return -1 if it was there already. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addCompletion(completion: EventCompletionEntity): Long
 
     @Delete
-    suspend fun removeCompletion(completion: EventCompletionEntity)
+    suspend fun removeCompletion(completion: EventCompletionEntity): Int
+
+    @Query(ADD_WATER)
+    suspend fun addWater(epochDay: Long, glasses: Int)
+
+    /** @param water what is drunk by completing it, and taken away again when that is undone. */
+    @Transaction
+    suspend fun setCompleted(id: String, isCompleted: Boolean, updatedAt: Long, water: WaterEntity?) {
+        val hasChanged = updateCompleted(id, isCompleted, updatedAt) > 0
+        if (hasChanged && water != null) addWater(water.epochDay, if (isCompleted) water.glasses else -water.glasses)
+    }
+
+    /** The same for one day of a recurring event. */
+    @Transaction
+    suspend fun setCompleted(completion: EventCompletionEntity, isCompleted: Boolean, glasses: Int?) {
+        val hasChanged = if (isCompleted) addCompletion(completion) != -1L else removeCompletion(completion) > 0
+        if (hasChanged && glasses != null) addWater(completion.scheduledEpochDay, if (isCompleted) glasses else -glasses)
+    }
 }
 
 /** An event with all that was deleted along with it, to be able to put it back. */

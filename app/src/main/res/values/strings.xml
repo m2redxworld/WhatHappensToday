@@ -259,6 +259,20 @@
     <string name="food_own_hint">Değerlerini sen girersin</string>
     <string name="food_used_before">Daha önce yediklerin</string>
 
+    <string name="water_title">Su</string>
+    <string name="water_of_goal">%1$d / %2$d bardak</string>
+    <string name="water_goal_reached">Günlük hedefine ulaştın</string>
+    <string name="water_add">Bir bardak ekle</string>
+    <string name="water_remove">Bir bardak çıkar</string>
+    <string name="water_set_goal">Hedef belirle</string>
+    <string name="water_change_goal">Hedefi değiştir</string>
+    <string name="water_no_goal">Hedefi kaldır</string>
+    <string name="water_show_week">Son 7 gün</string>
+    <string name="water_hide_week">Grafiği gizle</string>
+    <string name="water_goal_line">Kesikli çizgi, %1$d bardaklık hedefin.</string>
+    <string name="water_previous_day">Önceki gün</string>
+    <string name="water_next_day">Sonraki gün</string>
+
     <string name="progress_title">Spor gelişimi, son %1$d gün</string>
     <string name="progress_empty">Egzersizlerini girdikçe grafiğin burada oluşur.</string>
     <string name="progress_no_duration">Bu spor için süre girilmemiş.</string>
@@ -293,6 +307,7 @@
     <string name="reminder_tomorrow">Yarın</string>
     <string name="reminder_time">%1$s, %2$s</string>
     <string name="reminder_done">Tamamlandı</string>
+    <string name="reminder_drunk">İçtim</string>
     <string name="reminder_alarm_channel">Alarmlar</string>
     <string name="reminder_snooze">10 dk ertele</string>
     <string name="reminder_stop">Kapat</string>

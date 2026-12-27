@@ -3,10 +3,12 @@ package com.m2redx.whtandroid.data.repository
 import com.m2redx.whtandroid.data.local.EventCompletionEntity
 import com.m2redx.whtandroid.data.local.EventDao
 import com.m2redx.whtandroid.data.local.ONE_OFF_DAY
+import com.m2redx.whtandroid.data.local.WaterEntity
 import com.m2redx.whtandroid.data.local.toDomain
 import com.m2redx.whtandroid.data.local.toEntity
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.waterGlasses
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.Undo
@@ -86,13 +88,16 @@ class OfflineEventRepository @Inject constructor(
 
     override suspend fun setCompleted(event: Event, scheduledDate: LocalDate?, isCompleted: Boolean) {
         if (event.recurrence == null) {
-            eventDao.updateCompleted(event.id, isCompleted, updatedAt = clock.millis())
+            val now = clock.instant()
+            val day = event.firstDate ?: now.atZone(ZoneId.systemDefault()).toLocalDate()
+            val water = event.waterGlasses?.let { WaterEntity(day.toEpochDay(), it) }
+            eventDao.setCompleted(event.id, isCompleted, updatedAt = now.toEpochMilli(), water = water)
             return
         }
 
         requireNotNull(scheduledDate) { "A recurring event is completed one day at a time" }
         val completion = EventCompletionEntity(event.id, scheduledDate.toEpochDay())
-        if (isCompleted) eventDao.addCompletion(completion) else eventDao.removeCompletion(completion)
+        eventDao.setCompleted(completion, isCompleted, event.waterGlasses)
     }
 
     private fun LocalDate.utcStartMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

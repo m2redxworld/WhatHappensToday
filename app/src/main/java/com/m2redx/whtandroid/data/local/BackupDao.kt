@@ -37,6 +37,9 @@ interface BackupDao {
     @Query("SELECT * FROM periods")
     suspend fun periods(): List<PeriodEntity>
 
+    @Query("SELECT * FROM water_days")
+    suspend fun water(): List<WaterEntity>
+
     @Query("DELETE FROM events")
     suspend fun deleteEvents()
 
@@ -67,6 +70,9 @@ interface BackupDao {
     @Query("DELETE FROM periods")
     suspend fun deletePeriods()
 
+    @Query("DELETE FROM water_days")
+    suspend fun deleteWater()
+
     @Insert
     suspend fun insertEvents(rows: List<EventEntity>)
 
@@ -96,4 +102,7 @@ interface BackupDao {
 
     @Insert
     suspend fun insertPeriods(rows: List<PeriodEntity>)
+
+    @Insert
+    suspend fun insertWater(rows: List<WaterEntity>)
 }

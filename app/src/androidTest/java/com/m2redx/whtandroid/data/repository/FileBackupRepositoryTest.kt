@@ -17,6 +17,7 @@ import com.m2redx.whtandroid.data.local.PeriodEntity
 import com.m2redx.whtandroid.data.local.PetEntity
 import com.m2redx.whtandroid.data.local.ShoppingItemEntity
 import com.m2redx.whtandroid.data.local.ShoppingProductEntity
+import com.m2redx.whtandroid.data.local.WaterEntity
 import com.m2redx.whtandroid.data.local.WeightEntity
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
@@ -185,6 +186,7 @@ class FileBackupRepositoryTest {
                 insertPets(listOf(PetEntity("p$id", "Boncuk", PetKind.CAT, 6)))
                 insertWeights(listOf(WeightEntity(20_811, 71.5)))
                 insertPeriods(listOf(PeriodEntity(20_800, null)))
+                insertWater(listOf(WaterEntity(20_811, 6)))
             }
             dataStore.edit {
                 it[Theme] = id
@@ -199,7 +201,7 @@ class FileBackupRepositoryTest {
         suspend fun rows(): List<List<Any>> = with(database.backupDao()) {
             listOf(
                 events(), completions(), shoppingItems(), shoppingProducts(), exercises(),
-                sets(), foods(), pets(), weights(), periods(),
+                sets(), foods(), pets(), weights(), periods(), water(),
             )
         }
 

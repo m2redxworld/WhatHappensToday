@@ -189,6 +189,25 @@ class OfflineEventRepositoryTest {
     private suspend fun idsOn(date: LocalDate) =
         repository.observeOccurrences(date, date, ISTANBUL).first().map { it.event.id }
 
+    @Test
+    fun completingAPlanToDrinkCountsItsGlassesOnce() = runTest {
+        val water = OfflineWaterRepository(database.waterDao())
+        suspend fun glasses() = water.observeGlasses(monday, monday.plusDays(1)).first()
+        val daily = event("Su iç (2 bardak)", monday.atTime(8, 0)).copy(recurrenceRule = "FREQ=DAILY")
+        val once = event("Su iç", monday.atTime(9, 0)).copy(type = EventType.TASK)
+        listOf(daily, once).forEach { repository.saveEvent(it) }
+
+        // The second time, as when a reminder and the list are both used.
+        repeat(2) { repository.setCompleted(daily, monday.plusDays(1), isCompleted = true) }
+        repeat(2) { repository.setCompleted(once, monday, isCompleted = true) }
+        assertEquals(mapOf(monday to 1, monday.plusDays(1) to 2), glasses())
+
+        repeat(2) { repository.setCompleted(daily, monday.plusDays(1), isCompleted = false) }
+        water.addGlasses(monday, -1)
+        repository.setCompleted(once, monday, isCompleted = false)
+        assertEquals(mapOf(monday to 0, monday.plusDays(1) to 0), glasses())
+    }
+
     private fun repositoryFor(database: WhtDatabase) =
         OfflineEventRepository(database.eventDao(), OccurrenceCalculator(), Clock.fixed(NOW, ZoneOffset.UTC))
 

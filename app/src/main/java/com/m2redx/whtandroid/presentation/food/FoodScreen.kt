@@ -61,6 +61,8 @@ fun FoodRoute(
             onAddClick = onAddClick,
             onChange = viewModel::update,
             onRemove = viewModel::remove,
+            onAddWater = viewModel::addWater,
+            onWaterGoalChange = viewModel::setWaterGoal,
             bottomPadding = bottomPadding,
             modifier = modifier,
         )
@@ -78,6 +80,8 @@ internal fun FoodScreen(
     onAddClick: (LocalDate, Meal) -> Unit,
     onChange: (Long, Int?, Macros?, Int) -> Unit,
     onRemove: (Long) -> Unit,
+    onAddWater: (LocalDate, Int) -> Unit,
+    onWaterGoalChange: (Int?) -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
 ) {
@@ -124,6 +128,19 @@ internal fun FoodScreen(
                 )
             }
             uiState.days[date]?.let { entries ->
+                // Nothing has been drunk on a day that is still to come.
+                if (date <= uiState.today) {
+                    item(key = "water") {
+                        WaterCard(
+                            glasses = uiState.water,
+                            date = date,
+                            goal = uiState.waterGoal,
+                            onAdd = { onAddWater(date, it) },
+                            onGoalChange = onWaterGoalChange,
+                            modifier = contentWidth,
+                        )
+                    }
+                }
                 if (entries.isNotEmpty()) {
                     item(key = "total") { DayTotalCard(entries, modifier = contentWidth) }
                 }
@@ -154,6 +171,8 @@ private fun FoodPreview() {
                 onAddClick = { _, _ -> },
                 onChange = { _, _, _, _ -> },
                 onRemove = {},
+                onAddWater = { _, _ -> },
+                onWaterGoalChange = {},
             )
         }
     }

@@ -41,6 +41,7 @@ import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
 import com.m2redx.whtandroid.domain.repository.Undo
+import com.m2redx.whtandroid.domain.repository.WaterRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import java.io.IOException
@@ -297,6 +298,15 @@ class FakeWeightRepository : WeightRepository {
     override suspend fun removeWeight(date: LocalDate) = weights.update { all -> all.filter { it.date != date } }
 }
 
+class FakeWaterRepository : WaterRepository {
+    val glasses = MutableStateFlow(emptyMap<LocalDate, Int>())
+
+    override fun observeGlasses(from: LocalDate, to: LocalDate) = glasses.map { all -> all.filterKeys { it in from..to } }
+
+    override suspend fun addGlasses(date: LocalDate, glasses: Int) =
+        this.glasses.update { it + (date to maxOf(0, (it[date] ?: 0) + glasses)) }
+}
+
 class FakeSuggestionRepository : SuggestionRepository {
     override val rhythm = MutableStateFlow(DayRhythm())
     override val accepted = MutableStateFlow(emptySet<String>())
@@ -305,6 +315,8 @@ class FakeSuggestionRepository : SuggestionRepository {
     override suspend fun setRhythm(rhythm: DayRhythm) {
         this.rhythm.value = rhythm
     }
+
+    override suspend fun setWaterGoal(glasses: Int?) = rhythm.update { it.copy(waterGlasses = glasses) }
 
     override suspend fun accept(key: String) = accepted.update { it + key }
 

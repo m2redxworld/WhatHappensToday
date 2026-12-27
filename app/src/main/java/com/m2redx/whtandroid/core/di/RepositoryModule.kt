@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
 import com.m2redx.whtandroid.data.repository.OfflinePetRepository
 import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
+import com.m2redx.whtandroid.data.repository.OfflineWaterRepository
 import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
 import com.m2redx.whtandroid.data.repository.OfflineWorkoutRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
@@ -23,6 +24,7 @@ import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
+import com.m2redx.whtandroid.domain.repository.WaterRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.domain.speech.SpeechTranscriber
@@ -52,6 +54,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindWeightRepository(repository: OfflineWeightRepository): WeightRepository
+
+    @Binds
+    fun bindWaterRepository(repository: OfflineWaterRepository): WaterRepository
 
     @Binds
     fun bindSuggestionRepository(repository: DataStoreSuggestionRepository): SuggestionRepository

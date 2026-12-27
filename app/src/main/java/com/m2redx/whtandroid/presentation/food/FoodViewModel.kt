@@ -7,6 +7,8 @@ import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.repository.FoodRepository
+import com.m2redx.whtandroid.domain.repository.SuggestionRepository
+import com.m2redx.whtandroid.domain.repository.WaterRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -37,11 +39,16 @@ data class FoodUiState(
     val selectedDate: LocalDate,
     val days: LoadedFood,
     val hasFailed: Boolean = false,
+    /** Glasses by day, for the same days as [days] and the week before each. */
+    val water: Map<LocalDate, Int> = emptyMap(),
+    val waterGoal: Int? = null,
 )
 
 @HiltViewModel
 class FoodViewModel @Inject constructor(
     private val foodRepository: FoodRepository,
+    private val waterRepository: WaterRepository,
+    private val suggestionRepository: SuggestionRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -59,8 +66,13 @@ class FoodViewModel @Inject constructor(
             // A few days on either side, so that swiping does not have to wait.
             val from = date.minusDays(DAYS_AROUND)
             val to = date.plusDays(DAYS_AROUND)
-            combine(foodRepository.observeEntries(from, to), hasFailed) { food, hasFailed ->
-                FoodUiState(today, date, LoadedFood(from, to, food.groupBy { it.date }), hasFailed)
+            combine(
+                foodRepository.observeEntries(from, to),
+                waterRepository.observeGlasses(from.minusDays(DAYS_IN_CHART - 1), to),
+                suggestionRepository.rhythm.map { it.waterGlasses }.distinctUntilChanged(),
+                hasFailed,
+            ) { food, water, waterGoal, hasFailed ->
+                FoodUiState(today, date, LoadedFood(from, to, food.groupBy { it.date }), hasFailed, water, waterGoal)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -74,6 +86,11 @@ class FoodViewModel @Inject constructor(
 
     fun remove(id: Long) = launchReportingFailure { foodRepository.removeEntry(id) }
 
+    /** @param glasses negative to take away. */
+    fun addWater(date: LocalDate, glasses: Int) = launchReportingFailure { waterRepository.addGlasses(date, glasses) }
+
+    fun setWaterGoal(glasses: Int?) = launchReportingFailure { suggestionRepository.setWaterGoal(glasses) }
+
     fun onFailureShown() {
         hasFailed.value = false
     }
@@ -85,7 +102,7 @@ class FoodViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Could not change the food", e)
+                Log.e(TAG, "Could not change the food or water", e)
                 hasFailed.value = true
             }
         }

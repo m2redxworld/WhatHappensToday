@@ -36,6 +36,7 @@ import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.DayRhythm
+import com.m2redx.whtandroid.domain.model.WaterGoals
 import com.m2redx.whtandroid.presentation.eventform.EventTimePicker
 import java.time.LocalTime
 
@@ -80,7 +81,7 @@ internal fun RhythmCard(rhythm: DayRhythm, onChange: (DayRhythm) -> Unit, modifi
                 style = MaterialTheme.typography.bodyLarge,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WaterOptions.forEach { glasses ->
+                WaterGoals.forEach { glasses ->
                     // A second tap takes the answer back.
                     FilterChip(
                         selected = rhythm.waterGlasses == glasses,
@@ -170,6 +171,4 @@ private fun MedicineDialog(initial: List<String>, onSave: (List<String>) -> Unit
     )
 }
 
-/** Even, because the suggestion is two glasses at a time. */
-private val WaterOptions = listOf(6, 8, 10, 12)
 private const val MAX_LENGTH = 200

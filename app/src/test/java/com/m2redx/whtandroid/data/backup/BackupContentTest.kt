@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.m2redx.whtandroid.data.local.WaterEntity
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.repository.NewerBackupException
@@ -53,6 +54,7 @@ class BackupContentTest {
         assertEquals("Süt", content.tables.shoppingItems.single().name)
         assertEquals(mapOf("theme" to "DARK"), content.settings.strings)
         assertNull(content.ownPhoto)
+        assertEquals(emptyList<WaterEntity>(), content.tables.water)
     }
 
     @Test
@@ -83,7 +85,7 @@ class BackupContentTest {
 
     @Test
     fun `a file of a later version is told apart, whatever is in it`() {
-        val later = """{"app":"What Happens Today?","format":2,"content":[]}"""
+        val later = """{"app":"What Happens Today?","format":3,"content":[]}"""
 
         assertThrows(NewerBackupException::class.java) { readBackup(zipped(later)) }
     }

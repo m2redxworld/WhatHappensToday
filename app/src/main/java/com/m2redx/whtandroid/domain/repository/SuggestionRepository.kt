@@ -10,6 +10,9 @@ interface SuggestionRepository {
 
     suspend fun setRhythm(rhythm: DayRhythm)
 
+    /** Only changes that part of the rhythm. */
+    suspend fun setWaterGoal(glasses: Int?)
+
     /** Keys of the suggestions the user agreed to. */
     val accepted: Flow<Set<String>>
 

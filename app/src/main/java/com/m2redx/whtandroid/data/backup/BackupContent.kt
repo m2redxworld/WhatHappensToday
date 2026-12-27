@@ -14,6 +14,7 @@ import com.m2redx.whtandroid.data.local.PeriodEntity
 import com.m2redx.whtandroid.data.local.PetEntity
 import com.m2redx.whtandroid.data.local.ShoppingItemEntity
 import com.m2redx.whtandroid.data.local.ShoppingProductEntity
+import com.m2redx.whtandroid.data.local.WaterEntity
 import com.m2redx.whtandroid.data.local.WeightEntity
 import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
 import com.m2redx.whtandroid.data.local.WorkoutSetEntity
@@ -58,6 +59,8 @@ data class BackupTables(
     val pets: List<PetEntity>,
     val weights: List<WeightEntity>,
     val periods: List<PeriodEntity>,
+    /** Since format 2. */
+    val water: List<WaterEntity> = emptyList(),
 )
 
 /** Saved choices by name, one map for each type they can have. */
@@ -120,7 +123,7 @@ data class BackupSettings(
 private data class BackupHeader(val app: String, val format: Int) {
     companion object {
         const val APP = "What Happens Today?"
-        const val CURRENT_FORMAT = 1
+        const val CURRENT_FORMAT = 2
     }
 }
 
