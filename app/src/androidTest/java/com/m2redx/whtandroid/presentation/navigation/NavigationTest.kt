@@ -322,6 +322,29 @@ class NavigationTest {
     }
 
     @Test
+    fun searchFindsAPlanAndReturnsToTheResults() {
+        val word = "Çiğdem${System.nanoTime()}"
+        openForm("yarin $word ara")
+        press(hasText("Kaydet"))
+        waitFor("Bugün")
+
+        tab("Takvim").performClick()
+        press(hasText("Planlarda ara"))
+        waitForText("Plan başlığı", substring = true)
+        compose.onNode(hasSetTextAction()).performTextReplacement(word.replace("Çiğ", "cig"))
+        waitForText("Bugün ve sonrası")
+        press(hasText("$word ara"))
+
+        waitForText("Kaydı düzenle")
+        press(hasContentDescription("Geri"))
+        waitForText("Bugün ve sonrası")
+        compose.onNodeWithText("$word ara").assertExists()
+
+        compose.onNode(hasSetTextAction()).performTextReplacement("yokboyle")
+        waitForText("“yokboyle” için sonuç yok.")
+    }
+
+    @Test
     fun workoutSetsAreLoggedOneByOne() {
         val title = "Spor ${System.nanoTime()}"
         compose.onNodeWithContentDescription("Sesle ekle").performClick()

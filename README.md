@@ -20,6 +20,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 - Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük, haftanın seçilen günlerinde, aylık ya da yıllık tekrar.
 - Bugün ekranı: sıradaki plan, günün ilerlemesi, zaman çizgisi ve önceki günlerden yarım kalanlar.
 - Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
+- Arama: plan başlıkları ve notları, listelerdeki ürünler, antrenmanlardaki hareketler. Türkçe karakter yazmadan da bulur.
 - Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
 - Bildirimle ya da alarm gibi çalarak hatırlatma.
 - Ana ekran widget'ı: sıradaki plan ve günün kalanı, işaretleme, sesle ya da yazarak ekleme.
@@ -116,6 +117,7 @@ app/src/main/java/com/m2redx/whtandroid/
 │   ├── recurrence/       Tekrarların hangi günlere düştüğü
 │   ├── reminder/         Hatırlatma kuralları
 │   ├── plan/             Planlar ve toplantıları birleştirme
+│   ├── search/           Planlarda arama ve sıralama
 │   ├── suggestion/       Öneri kuralları
 │   ├── health/           Antrenman gelişimi, haftalık özet
 │   └── food/ shopping/ workout/   Kataloglar ve öneriler
@@ -129,6 +131,7 @@ app/src/main/java/com/m2redx/whtandroid/
     ├── today/ calendar/ health/ food/      Dört ana sekme
     ├── capture/ eventform/                 Ses ekranı ve plan formu
     ├── shopping/ workout/ steps/           Plan içerikleri ve adım kartı
+    ├── search/                             Arama ekranı
     ├── week/ suggestion/ cycle/ pet/       Özet, öneriler, takipler
     ├── profile/ settings/ welcome/ intro/  Kişisel ekranlar ve ilk açılış
     ├── notice/                             "Geri al" bildirimi
@@ -142,6 +145,8 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 **Cümleden plana.** `SpeechRecognizer` metni üretir, [`SpokenPlan.kt`](app/src/main/java/com/m2redx/whtandroid/domain/speech/SpokenPlan.kt) sabit kurallarla gün, saat ve tekrarı ayıklar. Emin olunmayan sözcükler başlıkta kalır. Sonuç doğrudan kaydedilmez; dolu gelen form kullanıcıya gösterilir.
 
 **Tekrarlar.** Tekrar eden plan tek satır olarak saklanır; kural, iCalendar'ın (RFC 5545) `DAILY`, `WEEKLY`, `MONTHLY` ve `YEARLY` kurallarının bir alt kümesidir. Ayın 29, 30 ya da 31'inde tekrar eden plan daha kısa aylarda ayın son gününe düşer; bu da kuralın içinde yazar (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`). Hangi günlere düştüğünü [`OccurrenceCalculator`](app/src/main/java/com/m2redx/whtandroid/domain/recurrence/OccurrenceCalculator.kt) okuma anında hesaplar. Tamamlanan günler ayrı tablodadır, böylece bir günü işaretlemek diğerlerini etkilemez.
+
+**Arama.** [`PlanSearch`](app/src/main/java/com/m2redx/whtandroid/domain/search/PlanSearch.kt) sözcüklerin başlangıcına bakar ve karşılaştırmayı bellekte yapar, çünkü SQLite Türkçe harfleri tanımaz. Tekrar eden plan sonuçlarda bir kez, sıradaki günüyle çıkar; listesinde bir şey bulunan günler ayrıca görünür. Telefon takvimindeki toplantılar aranmaz.
 
 **Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur.
 
@@ -186,7 +191,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-268 test var: 182 birim, 86 cihaz testi (27 Aralık 2026).
+272 test var: 185 birim, 87 cihaz testi (27 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -231,10 +236,11 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 **27 Aralık 2026**
 - Su takibi: günlük kart, hedef, 7 günlük grafik, hatırlatmadan "İçtim".
 - Aylık ve yıllık tekrar, cümleden de okunur.
+- Takvim ekranından planlarda, listelerde ve antrenmanlarda arama.
 
 ## Sıradakiler
 
-1. Arama
+Planlanan özelliklerin hepsi yapıldı; sırada yayın hazırlığı var.
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 

@@ -70,6 +70,7 @@ fun MainScreen(
     onAddWorkoutClick: (LocalDate) -> Unit,
     onAddExerciseClick: (EventItem) -> Unit,
     onAddFoodClick: (LocalDate, Meal) -> Unit,
+    onSearchClick: () -> Unit,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -159,6 +160,7 @@ fun MainScreen(
                 }
                 composable<CalendarTab> {
                     CalendarRoute(
+                        onSearchClick = onSearchClick,
                         onEventClick = onEventClick,
                         menuActions = menuActions,
                         onDateShown = { shownDate = it },

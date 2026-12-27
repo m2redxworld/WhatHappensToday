@@ -22,6 +22,9 @@ data object MainRoute
 data class CaptureRoute(val epochDay: Long? = null, val isTyping: Boolean = false)
 
 @Serializable
+data object SearchRoute
+
+@Serializable
 data object SettingsRoute
 
 @Serializable

@@ -12,5 +12,6 @@ fun String.matchesSearch(query: String): Boolean {
     return key.isEmpty() || name.startsWith(key) || " $key" in name || "-$key" in name || "($key" in name
 }
 
-/** English names have to be found whether "incline" is typed with a dotted capital or not. */
-private fun searchKey(text: String) = nameKey(text).replace('ı', 'i')
+/** Many people type without Turkish letters, and "incline" may be typed with a dotted capital. */
+private fun searchKey(text: String) =
+    nameKey(text).map { letter -> "ığüşöçâîû".indexOf(letter).let { if (it < 0) letter else "igusocaiu"[it] } }.joinToString("")

@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.data.repository.OfflineCycleRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
 import com.m2redx.whtandroid.data.repository.OfflinePetRepository
+import com.m2redx.whtandroid.data.repository.OfflineSearchRepository
 import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
 import com.m2redx.whtandroid.data.repository.OfflineWaterRepository
 import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
@@ -20,6 +21,7 @@ import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
+import com.m2redx.whtandroid.domain.repository.SearchRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
@@ -54,6 +56,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindWeightRepository(repository: OfflineWeightRepository): WeightRepository
+
+    @Binds
+    fun bindSearchRepository(repository: OfflineSearchRepository): SearchRepository
 
     @Binds
     fun bindWaterRepository(repository: OfflineWaterRepository): WaterRepository

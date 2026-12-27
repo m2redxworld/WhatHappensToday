@@ -47,5 +47,7 @@ abstract class WhtDatabase : RoomDatabase() {
 
     abstract fun waterDao(): WaterDao
 
+    abstract fun searchDao(): SearchDao
+
     abstract fun backupDao(): BackupDao
 }

@@ -22,8 +22,7 @@ internal fun scheduleText(form: EventForm, today: LocalDate = LocalDate.now(form
             date.year == today.year -> date.toDayText()
             else -> date.toFullDateText()
         }
-        is RecurrenceRule.Weekly -> stringResource(R.string.form_repeat_every, recurrenceText(rule))
-        else -> recurrenceText(rule)
+        else -> repeatText(rule)
     }
     val start = form.startTime?.toTimeText()
     val end = form.endTime?.toTimeText()
@@ -34,3 +33,8 @@ internal fun scheduleText(form: EventForm, today: LocalDate = LocalDate.now(form
     }
     return "$day, $time"
 }
+
+/** Such as "Her gün", "Her Pazartesi" or "Her ayın 15’i". */
+@Composable
+internal fun repeatText(rule: RecurrenceRule): String =
+    if (rule is RecurrenceRule.Weekly) stringResource(R.string.form_repeat_every, recurrenceText(rule)) else recurrenceText(rule)

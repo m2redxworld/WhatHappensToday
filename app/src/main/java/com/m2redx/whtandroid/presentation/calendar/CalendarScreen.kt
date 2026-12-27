@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -21,10 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,6 +58,7 @@ private val MaxContentWidth = 640.dp
 /** @param onDateShown called with the selected day, or null for today. */
 @Composable
 fun CalendarRoute(
+    onSearchClick: () -> Unit,
     onEventClick: (EventItem) -> Unit,
     menuActions: EventMenuActions,
     onDateShown: (LocalDate?) -> Unit,
@@ -69,6 +74,7 @@ fun CalendarRoute(
         }
         CalendarScreen(
             uiState = state,
+            onSearchClick = onSearchClick,
             onDateSelect = viewModel::selectDate,
             onPreviousMonthClick = viewModel::showPreviousMonth,
             onNextMonthClick = viewModel::showNextMonth,
@@ -87,6 +93,7 @@ fun CalendarRoute(
 @Composable
 fun CalendarScreen(
     uiState: CalendarUiState,
+    onSearchClick: () -> Unit,
     onDateSelect: (LocalDate) -> Unit,
     onPreviousMonthClick: () -> Unit,
     onNextMonthClick: () -> Unit,
@@ -117,6 +124,7 @@ fun CalendarScreen(
         contentPadding = PaddingValues(top = 12.dp, bottom = bottomPadding + 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        item(key = "search") { SearchButton(onSearchClick, contentWidth.padding(bottom = 14.dp)) }
         item(key = "header") {
             MonthHeader(uiState.month, onPreviousMonthClick, onNextMonthClick, contentWidth)
         }
@@ -171,6 +179,27 @@ private fun DayPlan(
             )
             else -> EventTimeline(items, now, today, onEventClick, menuActions, onCompletedChange)
         }
+    }
+}
+
+/** Looks like the field that it opens. */
+@Composable
+private fun SearchButton(onClick: () -> Unit, modifier: Modifier = Modifier) = Surface(
+    onClick = onClick,
+    modifier = modifier.semantics { role = Role.Button },
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_search), contentDescription = null)
+        Text(stringResource(R.string.search_open), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -240,6 +269,7 @@ private fun CalendarPreview() {
         Surface {
             CalendarScreen(
                 uiState = CalendarUiState(today, today, LocalTime.NOON, LoadedDays(today, today, emptyMap())),
+                onSearchClick = {},
                 onDateSelect = {},
                 onPreviousMonthClick = {},
                 onNextMonthClick = {},

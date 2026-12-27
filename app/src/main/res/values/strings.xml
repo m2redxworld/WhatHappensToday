@@ -280,6 +280,14 @@
     <string name="water_previous_day">Önceki gün</string>
     <string name="water_next_day">Sonraki gün</string>
 
+    <string name="search_title">Ara</string>
+    <string name="search_open">Planlarda ara</string>
+    <string name="search_clear">Aramayı temizle</string>
+    <string name="search_hint">Plan başlığı, not, listedeki bir ürün ya da antrenmandaki bir hareket yaz.</string>
+    <string name="search_nothing">“%1$s” için sonuç yok.</string>
+    <string name="search_upcoming">Bugün ve sonrası</string>
+    <string name="search_past">Geçmiş</string>
+
     <string name="progress_title">Spor gelişimi, son %1$d gün</string>
     <string name="progress_empty">Egzersizlerini girdikçe grafiğin burada oluşur.</string>
     <string name="progress_no_duration">Bu spor için süre girilmemiş.</string>

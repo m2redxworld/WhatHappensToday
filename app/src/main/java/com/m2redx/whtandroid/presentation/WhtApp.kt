@@ -40,6 +40,7 @@ import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
 import com.m2redx.whtandroid.presentation.navigation.PetRoute
 import com.m2redx.whtandroid.presentation.navigation.ProfileRoute
+import com.m2redx.whtandroid.presentation.navigation.SearchRoute
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
 import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.navigation.SuggestionRoute
@@ -51,6 +52,7 @@ import com.m2redx.whtandroid.presentation.notice.NoticeHost
 import com.m2redx.whtandroid.presentation.notice.NoticeViewModel
 import com.m2redx.whtandroid.presentation.pet.PetRoute
 import com.m2redx.whtandroid.presentation.profile.ProfileRoute
+import com.m2redx.whtandroid.presentation.search.SearchRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
 import com.m2redx.whtandroid.presentation.shopping.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.suggestion.SuggestionRoute
@@ -116,6 +118,7 @@ fun WhtApp(
                     onAddFoodClick = { date, meal ->
                         navController.navigate(FoodPickerRoute(date.toEpochDay(), meal.name)) { launchSingleTop = true }
                     },
+                    onSearchClick = { navController.navigate(SearchRoute) { launchSingleTop = true } },
                     onWeekClick = { navController.navigate(WeekRoute) { launchSingleTop = true } },
                     onSuggestionsClick = { navController.navigate(SuggestionRoute) { launchSingleTop = true } },
                     onProfileClick = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
@@ -153,7 +156,10 @@ fun WhtApp(
                             navController.popBackStack<EventFormRoute>(inclusive = true)
                         } else {
                             // Also closes the voice screen the text came from, or the screen the event was opened from.
-                            navController.popBackStack<MainRoute>(inclusive = false)
+                            // Other results may still be wanted, though.
+                            if (!navController.popBackStack<SearchRoute>(inclusive = false)) {
+                                navController.popBackStack<MainRoute>(inclusive = false)
+                            }
                             content?.let { navController.navigate(it) }
                         }
                     },
@@ -183,6 +189,15 @@ fun WhtApp(
                 FoodPickerRoute(
                     route = entry.toRoute(),
                     onBack = { navController.popBackStack<FoodPickerRoute>(inclusive = true) },
+                )
+            }
+            composable<SearchRoute> {
+                SearchRoute(
+                    onBack = { navController.popBackStack<SearchRoute>(inclusive = true) },
+                    onResultClick = {
+                        val route = it.event.contentRoute(it.date) ?: EventFormRoute(eventId = it.event.id)
+                        navController.navigate(route) { launchSingleTop = true }
+                    },
                 )
             }
             composable<WeekRoute> {
