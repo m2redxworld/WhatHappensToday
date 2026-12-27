@@ -88,6 +88,7 @@ dependencies {
 
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.health.connect)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)

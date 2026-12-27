@@ -56,6 +56,13 @@
     <string name="calendar_today_description">Bugün, %1$s, %2$d plan</string>
     <string name="calendar_empty_day">Bu gün için plan yok</string>
 
+    <string name="widget_name">Bugünün planı</string>
+    <string name="widget_description">Sıradaki planın ve günün kalanı. Tamamladıklarını işaretle, sesle ya da yazarak ekle.</string>
+    <string name="widget_type">Yazarak ekle</string>
+    <string name="widget_complete">%1$s, tamamla</string>
+    <string name="widget_empty">Bugün için plan yok</string>
+    <string name="widget_all_done">Bugünlük hepsi tamam</string>
+
     <string name="capture_open">Sesle ekle</string>
     <string name="capture_type">Yaz</string>
     <string name="capture_type_example">Örnek: Yarın 18:00’de spor</string>

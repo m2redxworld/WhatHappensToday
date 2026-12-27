@@ -36,8 +36,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.m2redx.whtandroid.MainActivity
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toFullDateText
+import com.m2redx.whtandroid.presentation.widget.WidgetEntryPoint
+import com.m2redx.whtandroid.presentation.widget.WidgetLink
+import dagger.hilt.android.EntryPointAccessors
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -446,6 +454,34 @@ class NavigationTest {
         waitForText("70 kg", substring = true)
     }
 
+    @Test
+    fun theWidgetOpensThePlanAndTheVoiceScreen() {
+        val title = "Deneme${System.nanoTime()}"
+        openForm(title)
+        press(hasText("Kaydet"))
+        waitFor("Bugün")
+        val event = runBlocking {
+            val today = LocalDate.now()
+            EntryPointAccessors.fromApplication(compose.activity.applicationContext, WidgetEntryPoint::class.java)
+                .eventRepository.observeOccurrences(today, today, ZoneId.systemDefault()).first()
+                .first { it.event.title == title }.event
+        }
+
+        open(WidgetLink.Plan(event.id, LocalDate.now()))
+        waitForText("Kaydı düzenle")
+        waitForText(title)
+
+        // On top of the form, which may hold changes.
+        open(WidgetLink.Capture(isTyping = true))
+        waitForText("Örnek: Yarın 18:00’de spor")
+        press(hasContentDescription("Vazgeç"))
+        waitForText("Kaydı düzenle")
+
+        // From another app the same request does nothing.
+        val foreign = WidgetLink.Capture(isTyping = false).toIntent(compose.activity).setClass(compose.activity, MainActivity::class.java)
+        assertNull(WidgetLink.from(foreign))
+    }
+
     /** Saving a reminder would otherwise ask first. */
     private fun allowNotifications() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -466,6 +502,13 @@ class NavigationTest {
         compose.onNodeWithContentDescription("Aklındakini söyle ya da yaz").performTextReplacement(sentence)
         press(hasContentDescription("Onayla"))
         waitForText("Yeni kayıt")
+    }
+
+    private fun open(link: WidgetLink) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = link.toIntent(context)
+        assertEquals(link, WidgetLink.from(intent))
+        context.startActivity(intent)
     }
 
     private fun openMenu(title: String) {

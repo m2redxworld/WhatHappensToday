@@ -51,6 +51,12 @@
             </intent-filter>
         </activity>
 
+        <!-- How the widget opens the app. Not exported, so other apps cannot start the voice screen. -->
+        <activity-alias
+            android:name=".WidgetEntry"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <!-- Health Connect requires a page that tells what the steps are used for. Up to Android 13: -->
         <activity
             android:name=".StepsPrivacyActivity"
@@ -87,6 +93,26 @@
         <receiver
             android:name=".data.reminder.ReminderActionReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".presentation.widget.TodayWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/today_widget" />
+        </receiver>
+        <receiver
+            android:name=".presentation.widget.WidgetTimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

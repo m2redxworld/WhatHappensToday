@@ -22,6 +22,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 - Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
 - Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
 - Bildirimle ya da alarm gibi çalarak hatırlatma.
+- Ana ekran widget'ı: sıradaki plan ve günün kalanı, işaretleme, sesle ya da yazarak ekleme.
 - İstenirse telefon takvimindeki toplantılar da planda görünür (yalnızca okunur).
 
 **Listeler ve sağlık**
@@ -85,6 +86,7 @@ google.webClientId=...apps.googleusercontent.com
 | Hesap | Credential Manager, Google ile oturum açma |
 | Yedek | kotlinx.serialization (JSON), gzip |
 | Hatırlatma | `AlarmManager`, bildirimler |
+| Widget | Jetpack Glance |
 
 Sürümlerin tamamı [`gradle/libs.versions.toml`](gradle/libs.versions.toml) dosyasındadır.
 
@@ -128,7 +130,8 @@ app/src/main/java/com/m2redx/whtandroid/
     ├── shopping/ workout/ steps/           Plan içerikleri ve adım kartı
     ├── week/ suggestion/ cycle/ pet/       Özet, öneriler, takipler
     ├── profile/ settings/ welcome/ intro/  Kişisel ekranlar ve ilk açılış
-    └── notice/                             "Geri al" bildirimi
+    ├── notice/                             "Geri al" bildirimi
+    └── widget/                             Ana ekran widget'ı
 ```
 
 Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri bağlar), durumsuz `…Screen` (yalnızca aldığı durumu çizer) ve `…ViewModel`.
@@ -140,6 +143,8 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 **Tekrarlar.** Tekrar eden plan tek satır olarak saklanır; kural, iCalendar'ın (RFC 5545) `FREQ=DAILY` ve `FREQ=WEEKLY;BYDAY=…` alt kümesidir. Hangi günlere düştüğünü [`OccurrenceCalculator`](app/src/main/java/com/m2redx/whtandroid/domain/recurrence/OccurrenceCalculator.kt) okuma anında hesaplar. Tamamlanan günler ayrı tablodadır, böylece bir günü işaretlemek diğerlerini etkilemez.
 
 **Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur.
+
+**Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) günün kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
 **Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
 
@@ -177,7 +182,7 @@ Room, sürüm 8. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-252 test var: 168 birim, 84 cihaz testi (25 Aralık 2026).
+257 test var: 172 birim, 85 cihaz testi (26 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -216,12 +221,14 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Antrenman ve alışveriş listesinde "Kaydet", antrenmanlarda "+" düğmesi; bazal metabolizma kartında eksik bilginin adı.
 - Sağ altta sarı "Yaz" baloncuğu.
 
+**26 Aralık 2026**
+- Ana ekran widget'ı.
+
 ## Sıradakiler
 
-1. Ana ekran widget'ı
-2. Su takibi
-3. Aylık ve yıllık tekrar
-4. Arama
+1. Su takibi
+2. Aylık ve yıllık tekrar
+3. Arama
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,9 +58,18 @@ import com.m2redx.whtandroid.presentation.week.WeekRoute
 import com.m2redx.whtandroid.presentation.workout.WorkoutRoute
 import java.time.LocalDate
 
-/** Root of the UI: the tabbed main screen, and the screens that open on top of it. */
+/**
+ * Root of the UI: the tabbed main screen, and the screens that open on top of it.
+ *
+ * @param requestedRoute a screen to open now, asked for outside the app.
+ */
 @Composable
-fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hiltViewModel()) {
+fun WhtApp(
+    modifier: Modifier = Modifier,
+    requestedRoute: Any? = null,
+    onRequestedRouteOpened: () -> Unit = {},
+    noticeViewModel: NoticeViewModel = hiltViewModel(),
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val workoutTitle = stringResource(R.string.event_category_workout)
@@ -217,6 +227,20 @@ fun WhtApp(modifier: Modifier = Modifier, noticeViewModel: NoticeViewModel = hil
                     onIntroClick = { navController.navigate(IntroRoute) { launchSingleTop = true } },
                 )
             }
+        }
+        // After the host, which has to know its screens first.
+        LaunchedEffect(requestedRoute) {
+            when (requestedRoute) {
+                null -> return@LaunchedEffect
+                // Nothing in particular, so whatever is open stays open.
+                MainRoute -> Unit
+                else -> {
+                    // One voice screen is enough. Anything else stays below, because it may hold unsaved changes.
+                    if (requestedRoute is CaptureRoute) navController.popBackStack<CaptureRoute>(inclusive = true)
+                    navController.navigate(requestedRoute)
+                }
+            }
+            onRequestedRouteOpened()
         }
         NoticeHost(
             notice = notice,

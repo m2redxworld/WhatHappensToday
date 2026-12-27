@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,6 +16,7 @@ import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.WhtApp
 import com.m2redx.whtandroid.presentation.welcome.WelcomeRoute
+import com.m2redx.whtandroid.presentation.widget.WidgetLink
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -25,6 +27,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Otherwise it was opened already, before the activity was recreated.
+        if (savedInstanceState == null) WidgetLink.from(intent)?.let(viewModel::open)
         setContent {
             val theme by viewModel.theme.collectAsStateWithLifecycle()
             val isWelcomed by viewModel.isWelcomed.collectAsStateWithLifecycle()
@@ -45,9 +49,17 @@ class MainActivity : ComponentActivity() {
                 when (isWelcomed) {
                     null -> Unit
                     false -> WelcomeRoute()
-                    true -> WhtApp()
+                    true -> {
+                        val requestedRoute by viewModel.requestedRoute.collectAsStateWithLifecycle()
+                        WhtApp(requestedRoute = requestedRoute, onRequestedRouteOpened = viewModel::onRequestedRouteOpened)
+                    }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        WidgetLink.from(intent)?.let(viewModel::open)
     }
 }
