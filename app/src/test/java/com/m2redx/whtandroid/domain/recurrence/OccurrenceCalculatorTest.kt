@@ -65,6 +65,16 @@ class OccurrenceCalculatorTest {
     }
 
     @Test
+    fun `monthly event comes every month from its first day on`() {
+        val event = event(start = LocalDate.of(2027, 1, 31).atTime(9, 0), rule = "FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1")
+
+        assertEquals(
+            listOf("2027-01-31", "2027-02-28", "2027-03-31"),
+            between(event, LocalDate.of(2026, 12, 1), LocalDate.of(2027, 4, 15)).map { "${it.date}" },
+        )
+    }
+
+    @Test
     fun `completing one day leaves the other days open`() {
         val event = event(start = monday.atTime(8, 0), rule = "FREQ=DAILY", isCompleted = true)
 

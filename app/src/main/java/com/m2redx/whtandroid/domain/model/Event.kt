@@ -47,7 +47,7 @@ data class Event(
             val rule = recurrence
             if (start == null || rule == null) return start
             // A weekly event can start on a day that is not one of its weekdays.
-            return generateSequence(start) { it.plusDays(1) }.take(7).firstOrNull(rule::matches)
+            return rule.firstFrom(start)
         }
 
     /**

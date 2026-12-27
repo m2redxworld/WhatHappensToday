@@ -22,8 +22,8 @@ internal fun scheduleText(form: EventForm, today: LocalDate = LocalDate.now(form
             date.year == today.year -> date.toDayText()
             else -> date.toFullDateText()
         }
-        RecurrenceRule.Daily -> recurrenceText(rule)
         is RecurrenceRule.Weekly -> stringResource(R.string.form_repeat_every, recurrenceText(rule))
+        else -> recurrenceText(rule)
     }
     val start = form.startTime?.toTimeText()
     val end = form.endTime?.toTimeText()

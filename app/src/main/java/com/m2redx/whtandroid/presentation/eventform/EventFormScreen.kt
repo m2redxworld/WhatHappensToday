@@ -73,7 +73,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
-import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayName
@@ -92,6 +91,7 @@ import com.m2redx.whtandroid.presentation.reminderLabel
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.Month
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -558,18 +558,34 @@ private fun ReminderFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
 
 @Composable
 private fun RepeatFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
-    SegmentedSelector(
-        options = Repeat.entries,
-        selected = form.repeat,
-        label = { stringResource(it.label) },
-        onSelect = { onFormChange(form.withRepeat(it)) },
-    )
+    ChipGroup {
+        Repeat.entries.forEach { repeat ->
+            Chip(stringResource(repeat.label), repeat == form.repeat) {
+                if (repeat != form.repeat) onFormChange(form.withRepeat(repeat))
+            }
+        }
+    }
     if (form.repeat == Repeat.WEEKLY) {
         ChipGroup {
             DayOfWeek.entries.forEach { day ->
                 Chip(day.toDayName(), day in form.weekDays) { onFormChange(form.withWeekDayToggled(day)) }
             }
         }
+    }
+    val hint = when {
+        form.repeat == Repeat.YEARLY && form.dayOfMonth == 29 && form.date?.month == Month.FEBRUARY ->
+            stringResource(R.string.form_repeat_leap_day)
+        form.repeat == Repeat.YEARLY -> stringResource(R.string.form_repeat_follows_date)
+        form.repeat == Repeat.MONTHLY && (form.dayOfMonth ?: 0) > 28 -> stringResource(R.string.form_repeat_short_months)
+        form.repeat == Repeat.MONTHLY -> stringResource(R.string.form_repeat_follows_date)
+        else -> null
+    }
+    if (hint != null) {
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -659,6 +675,8 @@ private val Repeat.label: Int
         Repeat.NONE -> R.string.form_repeat_none
         Repeat.DAILY -> R.string.form_repeat_daily
         Repeat.WEEKLY -> R.string.form_repeat_weekly
+        Repeat.MONTHLY -> R.string.form_repeat_monthly
+        Repeat.YEARLY -> R.string.form_repeat_yearly
     }
 
 private val MaxContentWidth = 640.dp

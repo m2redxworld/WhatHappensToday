@@ -26,4 +26,11 @@ class TurkishFormatsTest {
             Locale.setDefault(previous)
         }
     }
+
+    @Test
+    fun `days of the month get the ending they are spoken with`() {
+        val expected = "1’i 2’si 3’ü 4’ü 5’i 6’sı 7’si 8’i 9’u 10’u 11’i 16’sı 20’si 21’i 29’u 30’u 31’i"
+        val days = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 20, 21, 29, 30, 31)
+        assertEquals(expected, days.joinToString(" ") { it.withPossessive() })
+    }
 }

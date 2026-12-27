@@ -4,15 +4,18 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.time.toDateText
 import com.m2redx.whtandroid.core.time.toDayName
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toShortDayName
 import com.m2redx.whtandroid.core.time.toTimeText
+import com.m2redx.whtandroid.core.time.withPossessive
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import java.time.Instant
+import java.time.MonthDay
 import java.time.ZoneId
 
 @get:StringRes
@@ -53,4 +56,7 @@ internal fun recurrenceText(rule: RecurrenceRule): String = when (rule) {
     RecurrenceRule.Daily -> stringResource(R.string.form_repeat_daily)
     is RecurrenceRule.Weekly ->
         rule.days.singleOrNull()?.toDayName() ?: rule.days.sorted().joinToString { it.toShortDayName() }
+    is RecurrenceRule.Monthly -> stringResource(R.string.form_repeat_every_month, rule.day.withPossessive())
+    is RecurrenceRule.Yearly ->
+        stringResource(R.string.form_repeat_every_year, MonthDay.of(rule.month, rule.day).toDateText())
 }

@@ -16,7 +16,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-enum class Repeat { NONE, DAILY, WEEKLY }
+enum class Repeat { NONE, DAILY, WEEKLY, MONTHLY, YEARLY }
 
 /** What the user picked; null minutes is a deliberate "no reminder". */
 data class ReminderChoice(val minutesBefore: Int?)
@@ -28,6 +28,8 @@ data class ReminderChoice(val minutesBefore: Int?)
  * @property startTime null for all-day events.
  * @property endTime at or before [startTime] means the event ends the next day.
  * @property weekDays used when [repeat] is weekly; never empty then.
+ * @property dayOfMonth used when [repeat] is monthly or yearly; never null then. Usually that of [date], which is
+ *   earlier when it falls in a month that is too short.
  * @property reminderChoice null until the user picks one, so the suggestion can still follow the other fields.
  * @property defaultReminder suggested for events with a start time.
  * @property ringsChoice whether the reminder is an alarm; null until the user picks, and follows [defaultRings].
@@ -44,6 +46,7 @@ data class EventForm(
     val endTime: LocalTime? = null,
     val repeat: Repeat = Repeat.NONE,
     val weekDays: Set<DayOfWeek> = emptySet(),
+    val dayOfMonth: Int? = null,
     val reminderChoice: ReminderChoice? = null,
     val defaultReminder: Int? = null,
     val petId: String? = null,
@@ -58,13 +61,15 @@ data class EventForm(
             Repeat.NONE -> null
             Repeat.DAILY -> RecurrenceRule.Daily
             Repeat.WEEKLY -> RecurrenceRule.Weekly(weekDays)
+            Repeat.MONTHLY -> dayOfMonth?.let(RecurrenceRule::Monthly)
+            Repeat.YEARLY -> dayOfMonth?.let { day -> date?.let { RecurrenceRule.Yearly(it.month, day) } }
         }
 
     /** The first day it takes place. A weekly plan can start on a day that is not one of its weekdays. */
     val firstDate: LocalDate?
         get() {
             val rule = recurrence ?: return date
-            return date?.let { start -> generateSequence(start) { it.plusDays(1) }.take(7).firstOrNull(rule::matches) }
+            return date?.let(rule::firstFrom)
         }
 
     /** Leaves out the settings it follows, which arrive after the form is shown. */
@@ -106,7 +111,17 @@ data class EventForm(
         copy(type = type, date = if (type == EventType.TASK) date else date ?: today)
 
     fun withDate(date: LocalDate?): EventForm = when {
-        date == null -> copy(date = null, startTime = null, endTime = null, repeat = Repeat.NONE, weekDays = emptySet())
+        date == null -> copy(
+            date = null,
+            startTime = null,
+            endTime = null,
+            repeat = Repeat.NONE,
+            weekDays = emptySet(),
+            dayOfMonth = null,
+        )
+        // Confirming the same day must not turn the 31st into the 28th.
+        date == this.date -> this
+        dayOfMonth != null -> copy(date = date, dayOfMonth = date.dayOfMonth)
         // A single weekday came from the date, so it moves along; a longer choice was deliberate.
         weekDays == setOfNotNull(this.date?.dayOfWeek) && repeat == Repeat.WEEKLY ->
             copy(date = date, weekDays = setOf(date.dayOfWeek))
@@ -122,6 +137,8 @@ data class EventForm(
     fun withRepeat(repeat: Repeat) = copy(
         repeat = repeat,
         weekDays = if (repeat == Repeat.WEEKLY) weekDays.ifEmpty { setOfNotNull(date?.dayOfWeek) } else emptySet(),
+        // Not taken over from the other one: a yearly plan is about the date itself.
+        dayOfMonth = if (repeat == Repeat.MONTHLY || repeat == Repeat.YEARLY) date?.dayOfMonth else null,
     )
 
     /** Does nothing when [day] is the only one left. */
@@ -168,18 +185,30 @@ fun Event.toForm(): EventForm {
         date = start?.toLocalDate(),
         startTime = start?.toLocalTime()?.takeUnless { isAllDay },
         endTime = endAt?.takeUnless { isAllDay }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() },
-        repeat = when (rule) {
-            null -> Repeat.NONE
-            RecurrenceRule.Daily -> Repeat.DAILY
-            is RecurrenceRule.Weekly -> Repeat.WEEKLY
-        },
+        repeat = rule.toRepeat(),
         weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
+        dayOfMonth = rule.dayOfMonth,
         reminderChoice = ReminderChoice(effectiveReminderMinutes),
         petId = petId,
         ringsChoice = ringsAsAlarm,
         zone = zone,
     )
 }
+
+private fun RecurrenceRule?.toRepeat() = when (this) {
+    null -> Repeat.NONE
+    RecurrenceRule.Daily -> Repeat.DAILY
+    is RecurrenceRule.Weekly -> Repeat.WEEKLY
+    is RecurrenceRule.Monthly -> Repeat.MONTHLY
+    is RecurrenceRule.Yearly -> Repeat.YEARLY
+}
+
+private val RecurrenceRule?.dayOfMonth: Int?
+    get() = when (this) {
+        is RecurrenceRule.Monthly -> day
+        is RecurrenceRule.Yearly -> day
+        else -> null
+    }
 
 /** A usual schedule for the care of a pet. Only a suggestion, like the category. */
 fun EventForm.withScheduleFor(care: PetCare): EventForm {
@@ -203,12 +232,9 @@ fun EventForm.withSchedule(spoken: SpokenPlan): EventForm {
         date = spoken.date ?: date,
         startTime = spoken.start,
         endTime = spoken.end,
-        repeat = when (rule) {
-            null -> Repeat.NONE
-            RecurrenceRule.Daily -> Repeat.DAILY
-            is RecurrenceRule.Weekly -> Repeat.WEEKLY
-        },
+        repeat = rule.toRepeat(),
         weekDays = (rule as? RecurrenceRule.Weekly)?.days.orEmpty(),
+        dayOfMonth = rule.dayOfMonth,
     )
 }
 

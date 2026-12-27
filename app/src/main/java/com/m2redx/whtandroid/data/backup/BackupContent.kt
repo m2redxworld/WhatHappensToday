@@ -123,7 +123,7 @@ data class BackupSettings(
 private data class BackupHeader(val app: String, val format: Int) {
     companion object {
         const val APP = "What Happens Today?"
-        const val CURRENT_FORMAT = 2
+        const val CURRENT_FORMAT = 3
     }
 }
 

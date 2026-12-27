@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.Month
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -54,6 +55,26 @@ class SpokenPlanTest {
         check("8'de film", "film", 0, "20:00")
         check("yarın 8'de kahvaltı", "kahvaltı", 1, "08:00")
         check("akşam yemeği 7'de", "akşam yemeği", 0, "19:00")
+    }
+
+    @Test
+    fun `every month and every year`() {
+        fun check(text: String, title: String, rule: RecurrenceRule, date: String, start: String? = null) =
+            assertEquals(text, SpokenPlan(title, LocalDate.parse(date), start?.let(LocalTime::parse), null, rule), read(text))
+
+        check("Her ayın 15'inde kira öde", "kira öde", RecurrenceRule.Monthly(15), "2027-01-15")
+        check("her ayin 15inde kira", "kira", RecurrenceRule.Monthly(15), "2027-01-15")
+        check("her ayın on beşinde saat 9'da fatura", "fatura", RecurrenceRule.Monthly(15), "2027-01-15", "09:00")
+        check("her ay 28'inde maaş", "maaş", RecurrenceRule.Monthly(28), "2026-12-28")
+        check("her ay ayın 5'inde aidat", "aidat", RecurrenceRule.Monthly(5), "2027-01-05")
+        check("her ayın son günü rapor", "rapor", RecurrenceRule.Monthly(31), "2026-12-31")
+        check("her ay başı bütçe", "bütçe", RecurrenceRule.Monthly(1), "2027-01-01")
+        check("her ay kitap al", "kitap al", RecurrenceRule.Monthly(24), "2026-12-24")
+        check("her ay onu ara", "onu ara", RecurrenceRule.Monthly(24), "2026-12-24")
+        check("Her yıl 3 Mayıs'ta Ayşe'nin doğum günü", "Ayşe'nin doğum günü", RecurrenceRule.Yearly(Month.MAY, 3), "2027-05-03")
+        check("10 ocakta her sene sigorta yenile", "sigorta yenile", RecurrenceRule.Yearly(Month.JANUARY, 10), "2027-01-10")
+        check("her yıl 29 şubatta kutlama", "kutlama", RecurrenceRule.Yearly(Month.FEBRUARY, 29), "2027-02-28")
+        assertEquals("her ayın 32'sinde olmaz", read("her ayın 32'sinde olmaz").title)
     }
 
     @Test

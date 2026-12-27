@@ -17,7 +17,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 
 **Plan**
 - Sesle ya da yazarak ekleme. Gün, saat, bitiş saati ve tekrar Türkçe cümleden okunur.
-- Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük ya da haftanın seçilen günlerinde tekrar.
+- Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük, haftanın seçilen günlerinde, aylık ya da yıllık tekrar.
 - Bugün ekranı: sıradaki plan, günün ilerlemesi, zaman çizgisi ve önceki günlerden yarım kalanlar.
 - Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
 - Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
@@ -141,7 +141,7 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Cümleden plana.** `SpeechRecognizer` metni üretir, [`SpokenPlan.kt`](app/src/main/java/com/m2redx/whtandroid/domain/speech/SpokenPlan.kt) sabit kurallarla gün, saat ve tekrarı ayıklar. Emin olunmayan sözcükler başlıkta kalır. Sonuç doğrudan kaydedilmez; dolu gelen form kullanıcıya gösterilir.
 
-**Tekrarlar.** Tekrar eden plan tek satır olarak saklanır; kural, iCalendar'ın (RFC 5545) `FREQ=DAILY` ve `FREQ=WEEKLY;BYDAY=…` alt kümesidir. Hangi günlere düştüğünü [`OccurrenceCalculator`](app/src/main/java/com/m2redx/whtandroid/domain/recurrence/OccurrenceCalculator.kt) okuma anında hesaplar. Tamamlanan günler ayrı tablodadır, böylece bir günü işaretlemek diğerlerini etkilemez.
+**Tekrarlar.** Tekrar eden plan tek satır olarak saklanır; kural, iCalendar'ın (RFC 5545) `DAILY`, `WEEKLY`, `MONTHLY` ve `YEARLY` kurallarının bir alt kümesidir. Ayın 29, 30 ya da 31'inde tekrar eden plan daha kısa aylarda ayın son gününe düşer; bu da kuralın içinde yazar (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`). Hangi günlere düştüğünü [`OccurrenceCalculator`](app/src/main/java/com/m2redx/whtandroid/domain/recurrence/OccurrenceCalculator.kt) okuma anında hesaplar. Tamamlanan günler ayrı tablodadır, böylece bir günü işaretlemek diğerlerini etkilemez.
 
 **Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur.
 
@@ -186,7 +186,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-261 test var: 175 birim, 86 cihaz testi (27 Aralık 2026).
+268 test var: 182 birim, 86 cihaz testi (27 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -230,11 +230,11 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 
 **27 Aralık 2026**
 - Su takibi: günlük kart, hedef, 7 günlük grafik, hatırlatmadan "İçtim".
+- Aylık ve yıllık tekrar, cümleden de okunur.
 
 ## Sıradakiler
 
-1. Aylık ve yıllık tekrar
-2. Arama
+1. Arama
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 

@@ -140,6 +140,13 @@
     <string name="form_repeat_none">Yok</string>
     <string name="form_repeat_daily">Her gün</string>
     <string name="form_repeat_weekly">Haftalık</string>
+    <string name="form_repeat_monthly">Aylık</string>
+    <string name="form_repeat_yearly">Yıllık</string>
+    <string name="form_repeat_every_month">Her ayın %1$s</string>
+    <string name="form_repeat_every_year">Her yıl %1$s</string>
+    <string name="form_repeat_follows_date">Günü değiştirmek için yukarıdaki tarihi değiştir.</string>
+    <string name="form_repeat_short_months">Daha kısa aylarda ayın son günü olur.</string>
+    <string name="form_repeat_leap_day">29 Şubat olmayan yıllarda 28 Şubat olur.</string>
     <string name="form_reminder_at">Bildirim: %1$s, %2$s</string>
     <string name="form_reminder_past">Bu hatırlatmanın saati geçti, bildirim gelmeyecek.</string>
     <string name="form_failed">İşlem tamamlanamadı. Tekrar dene.</string>

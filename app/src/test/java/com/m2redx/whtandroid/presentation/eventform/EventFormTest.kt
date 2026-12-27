@@ -1,6 +1,8 @@
 package com.m2redx.whtandroid.presentation.eventform
 
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.RecurrenceRule
+import com.m2redx.whtandroid.domain.speech.SpokenPlan
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -83,6 +85,28 @@ class EventFormTest {
 
         val twoDays = weekly.withWeekDayToggled(DayOfWeek.FRIDAY)
         assertEquals(twoDays.weekDays, twoDays.withDate(tuesday.plusDays(1)).weekDays)
+    }
+
+    @Test
+    fun `monthly and yearly repeats follow the date`() {
+        val monthly = form.withRepeat(Repeat.MONTHLY)
+        assertEquals("FREQ=MONTHLY;BYMONTHDAY=22", monthly.save().recurrenceRule)
+        assertEquals(monthly, monthly.save().toForm())
+        val yearly = monthly.withRepeat(Repeat.YEARLY).withDate(LocalDate.of(2027, 5, 3))
+        assertEquals("FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=3", yearly.save().recurrenceRule)
+        assertEquals(yearly, yearly.save().toForm())
+        assertNull(yearly.withDate(null).recurrence)
+        assertNull(yearly.withRepeat(Repeat.NONE).dayOfMonth)
+    }
+
+    @Test
+    fun `a plan for the 31st can start in a shorter month`() {
+        val february = LocalDate.of(2027, 2, 28)
+        val spoken = form.withSchedule(SpokenPlan("Rapor", february, recurrence = RecurrenceRule.Monthly(31)))
+
+        assertEquals(RecurrenceRule.Monthly(31), spoken.withDate(february).recurrence)
+        assertEquals(spoken, spoken.save().toForm())
+        assertEquals(RecurrenceRule.Monthly(1), spoken.withDate(LocalDate.of(2027, 3, 1)).recurrence)
     }
 
     @Test

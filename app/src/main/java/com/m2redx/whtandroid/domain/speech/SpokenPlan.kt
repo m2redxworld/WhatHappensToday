@@ -7,6 +7,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.Month
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
@@ -49,7 +50,12 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
     private var start: LocalTime? = null
     private var end: LocalTime? = null
     private var recurrence: RecurrenceRule? = null
-    private var isWeekly = false
+
+    /** Set when only that was said, so that the day decides on which one. */
+    private var period: ChronoUnit? = null
+
+    /** The day was named as 29 February, whatever [date] became. */
+    private var isLeapDay = false
 
     /** After midnight belongs to the evening before in speech, but not in a calendar. */
     private var isAfterMidnight = false
@@ -104,7 +110,22 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
             }
             isRepeated
         } || take(EveryWeek) {
-            isWeekly = true
+            period = ChronoUnit.WEEKS
+            true
+        } || take(EveryMonthDay) { match ->
+            val day = match.groupValues.drop(1).firstOrNull { it.isNotEmpty() }?.let(::number)
+            if (day == null || day !in 1..31) return@take false
+            recurrence = RecurrenceRule.Monthly(day)
+            true
+        } || take(EveryMonthEdge) { match ->
+            val isStart = match.groupValues.any { it == "ilk" || it == "baş" }
+            recurrence = RecurrenceRule.Monthly(if (isStart) 1 else 31)
+            true
+        } || take(EveryMonth) {
+            period = ChronoUnit.MONTHS
+            true
+        } || take(EveryYear) {
+            period = ChronoUnit.YEARS
             true
         }
     }
@@ -149,6 +170,11 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
 
     /** @param year null for the next time that day comes. */
     private fun setDate(day: Int, month: Int, year: Int?): Boolean {
+        if (period == ChronoUnit.YEARS && day == 29 && month == 2 && year == null) {
+            isLeapDay = true
+            date = RecurrenceRule.Yearly(Month.FEBRUARY, day).firstFrom(today)
+            return true
+        }
         date = try {
             val candidate = LocalDate.of(year ?: today.year, month, day)
             if (year == null && candidate < today) candidate.plusYears(1) else candidate
@@ -241,9 +267,9 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
         val time = start
         val isOver = time != null && !isAfterMidnight && time <= now.toLocalTime()
         val rule = recurrence
-        if (rule is RecurrenceRule.Weekly || rule == RecurrenceRule.Daily) {
+        if (rule != null) {
             val first = openedDay?.takeIf { it > today } ?: if (isOver) today.plusDays(1) else today
-            return generateSequence(first) { it.plusDays(1) }.first(rule::matches)
+            return rule.firstFrom(first)
         }
         val named = date
         val day = when {
@@ -254,12 +280,14 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
             else -> if (isOver) today.plusDays(1) else today
         }
         val calendarDay = if (isAfterMidnight) day?.plusDays(1) else day
-        if (isWeekly) {
-            val first = calendarDay ?: today
-            recurrence = RecurrenceRule.Weekly(setOf(first.dayOfWeek))
-            return first
+        if (period == null) return calendarDay
+        val first = calendarDay ?: today
+        recurrence = when (period) {
+            ChronoUnit.WEEKS -> RecurrenceRule.Weekly(setOf(first.dayOfWeek))
+            ChronoUnit.MONTHS -> RecurrenceRule.Monthly(first.dayOfMonth)
+            else -> RecurrenceRule.Yearly(first.month, if (isLeapDay) 29 else first.dayOfMonth)
         }
-        return calendarDay
+        return first
     }
 
     private fun title(): String {
@@ -321,7 +349,7 @@ private val NUMBER = Numbers.keys.sortedByDescending { it.length }.joinToString(
 private val WithoutTurkishLetters: Map<String, String> = (
     Weekdays.keys + Months + Numbers.keys.flatMap { it.split(' ') } + listOf(
         "yarın", "yarım", "bugün", "öbür", "önümüzdeki", "gün", "günü", "günleri", "ayın", "içi", "buçuk", "çeyrek",
-        "öğle", "akşam", "akşamüstü", "yarısı", "arası", "civarı", "sularında", "için",
+        "öğle", "akşam", "akşamüstü", "yarısı", "arası", "civarı", "sularında", "için", "yıl", "başı",
     )
     ).associateBy(::withoutTurkishLetters).filter { (plain, word) -> plain != word }
 
@@ -351,6 +379,14 @@ private val EveryWeekday = words(
 )
 private val PluralWeekday = Regex("""l[ae]r[ıi]$WORD_END""")
 private val EveryWeek = words("""her\s+hafta""")
+
+/** Without "ayın" only with digits, because "her ay onu ara" is about a person. */
+private val EveryMonthDay = words(
+    """her\s+(?:ayın\s+($NUMBER)['’]?s?[ıiuü](?:n[dt]?[ae])?|ay\s+(?:ayın\s+)?(\d{1,2})['’]?s?[ıiuü](?:n[dt]?[ae])?|ayın\s+(\d{1,2})\.?\s+günü(?:nde)?)""",
+)
+private val EveryMonthEdge = words("""her\s+ay(?:ın)?\s+(?:(ilk|son)\s+günü(?:nde)?|(baş|son)[ıu](?:n[dt]?a)?)""")
+private val EveryMonth = words("""her\s+ay""")
+private val EveryYear = words("""her\s+(?:yıl|sene)""")
 private val NamedDate = words("""(\d{1,2})\s+(${Months.joinToString("|")})(?:\s+(\d{4}))?(?:['’]?(?:[dt][ae]|y?[ae]))?(?:\s+$WEEKDAY)?(?:\s+günü)?(?:\s+kadar)?""")
 
 /** Without a year only with a slash, because "10.12" is just as well a time. */
