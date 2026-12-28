@@ -17,6 +17,7 @@ import com.m2redx.whtandroid.domain.model.DeviceCalendar
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
+import com.m2redx.whtandroid.presentation.account.ConnectionState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -93,7 +94,7 @@ class SettingsScreenTest {
 
     @Test
     fun failedConnectionIsExplainedAndCanBeRetried() {
-        show(canNotify = true, SettingsUiState(account = AccountUiState(canConnect = true, error = R.string.settings_google_failed)))
+        show(canNotify = true, SettingsUiState(account = AccountUiState(connection = ConnectionState(canConnect = true, error = R.string.settings_google_failed))))
 
         compose.onNodeWithText("Google hesabına bağlanılamadı. Biraz sonra yeniden dene.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Google ile bağlan").performScrollTo().performClick()
@@ -104,10 +105,10 @@ class SettingsScreenTest {
     @Test
     fun connectedAccountIsShownAndCanBeDisconnected() {
         val profile = Profile("Ada Yılmaz", "Ada", "ada@example.com", photoPath = null)
-        show(canNotify = true, SettingsUiState(account = AccountUiState(profile, canConnect = true)))
+        show(canNotify = true, SettingsUiState(account = AccountUiState(profile, ConnectionState(canConnect = true))))
 
         compose.onNode(hasText("Ada Yılmaz") and hasText("ada@example.com")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Bağlantıyı kes").performScrollTo().performClick()
+        compose.onNodeWithText("Google hesabından çık").performScrollTo().performClick()
 
         assertEquals(listOf("disconnect"), accountClicks)
     }

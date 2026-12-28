@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.core.di
 
 import com.m2redx.whtandroid.data.calendar.AndroidCalendarRepository
 import com.m2redx.whtandroid.data.repository.FileBackupRepository
+import com.m2redx.whtandroid.data.repository.LocalDataEraser
 import com.m2redx.whtandroid.data.repository.OfflineCycleRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
@@ -17,6 +18,7 @@ import com.m2redx.whtandroid.data.steps.HealthConnectStepRepository
 import com.m2redx.whtandroid.data.suggestion.DataStoreSuggestionRepository
 import com.m2redx.whtandroid.domain.repository.BackupRepository
 import com.m2redx.whtandroid.domain.repository.CycleRepository
+import com.m2redx.whtandroid.domain.repository.DataEraser
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
@@ -68,6 +70,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindBackupRepository(repository: FileBackupRepository): BackupRepository
+
+    @Binds
+    fun bindDataEraser(eraser: LocalDataEraser): DataEraser
 
     @Binds
     fun bindCycleRepository(repository: OfflineCycleRepository): CycleRepository

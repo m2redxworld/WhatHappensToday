@@ -2,10 +2,11 @@ package com.m2redx.whtandroid.presentation.settings
 
 import android.app.Activity
 import com.m2redx.whtandroid.R
-import com.m2redx.whtandroid.core.account.GoogleSignIn
 import com.m2redx.whtandroid.core.account.SignInResult
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.presentation.account.ConnectionState
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
+import com.m2redx.whtandroid.testing.FakeGoogleSignIn
 import com.m2redx.whtandroid.testing.FakeProfileRepository
 import com.m2redx.whtandroid.testing.FakeReminderNotifier
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
@@ -48,11 +49,11 @@ class SettingsViewModelTest {
         observeState()
 
         viewModel.connectGoogle(Activity())
-        assertTrue(account.isConnecting)
+        assertTrue(account.connection.isConnecting)
         signIn.result.complete(SignInResult.Success(GoogleAccount("ada@example.com", "Ada Yılmaz", "Ada", null)))
 
         assertEquals("Ada Yılmaz", account.profile?.name)
-        assertFalse(account.isConnecting)
+        assertFalse(account.connection.isConnecting)
 
         viewModel.disconnectGoogle()
 
@@ -66,26 +67,14 @@ class SettingsViewModelTest {
 
         viewModel.connectGoogle(Activity())
         signIn.result.complete(SignInResult.Failed)
-        assertEquals(AccountUiState(canConnect = true, error = R.string.settings_google_failed), account)
+        assertEquals(AccountUiState(connection = ConnectionState(canConnect = true, error = R.string.settings_google_failed)), account)
 
         signIn.result = CompletableDeferred(SignInResult.Cancelled)
         viewModel.connectGoogle(Activity())
-        assertEquals(AccountUiState(canConnect = true), account)
+        assertEquals(AccountUiState(connection = ConnectionState(canConnect = true)), account)
     }
 
     private fun TestScope.observeState() {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
-    }
-
-    private class FakeGoogleSignIn : GoogleSignIn {
-        var result = CompletableDeferred<SignInResult>()
-        var isForgotten = false
-        override val isAvailable = true
-
-        override suspend fun chooseAccount(activity: Activity) = result.await()
-
-        override suspend fun forgetAccount() {
-            isForgotten = true
-        }
     }
 }

@@ -518,6 +518,12 @@
     <string name="intro_reminder_pet">Pamuk\'u besle</string>
     <string name="intro_reminder_pet_body">Her gün, 19:00</string>
 
+    <string name="start_title">Nasıl başlamak istersin?</string>
+    <string name="start_body">Google hesabınla bağlanırsan adın ve fotoğrafın hazır gelir. İki seçenekte de kayıtların yalnızca telefonunda durur.</string>
+    <string name="start_google">Google hesabınla bağlan</string>
+    <string name="start_guest">Misafir olarak devam et</string>
+    <string name="start_later">Hesabını sonra Ayarlar\'dan da bağlayabilirsin.</string>
+    <string name="start_connecting">Bağlanıyor</string>
     <string name="welcome_title">Hoş geldin</string>
     <string name="welcome_body">Seni biraz tanıyalım. Bazal metabolizman bu bilgilerle hesaplanır. İstediğini boş bırakabilir, sonra Profil\'den değiştirebilirsin.</string>
     <string name="welcome_privacy">Bu bilgiler yalnızca telefonunda durur.</string>
@@ -558,7 +564,15 @@
     <string name="settings_google_body">Profil adın ve fotoğrafın için</string>
     <string name="settings_google_failed">Google hesabına bağlanılamadı. Biraz sonra yeniden dene.</string>
     <string name="settings_google_no_account">Kullanılabilecek bir Google hesabı bulunamadı. Hesabın telefona ekliyse Google Play hizmetlerini güncelle.</string>
-    <string name="settings_google_disconnect">Bağlantıyı kes</string>
+    <string name="settings_google_disconnect">Google hesabından çık</string>
+    <string name="settings_google_disconnect_body">Çıkınca kayıtların telefonda kalır; yalnızca hesaptan gelen ad ve fotoğraf silinir.</string>
+    <string name="erase_title">Verilerimi sil</string>
+    <string name="erase_body">Bütün kayıtlarını ve ayarlarını bu telefondan siler. Uygulama ilk açılıştaki haline döner.</string>
+    <string name="erase_action">Tüm verilerimi sil</string>
+    <string name="erase_confirm_title">Tüm verilerin silinsin mi?</string>
+    <string name="erase_confirm_body">Planların, listelerin, antrenmanların, yemek ve su kayıtların, profilin, sağlık bilgilerin, evcil hayvanların, hatırlatmaların ve ayarların silinir. Google hesabından da çıkılır. Bu geri alınamaz.\n\nKayıtlarını saklamak istersen önce vazgeçip yedek al. Daha önce kaydettiğin yedek dosyaları silinmez.</string>
+    <string name="erase_confirm">Hepsini sil</string>
+    <string name="erase_failed">Verilerinin hepsi silinemedi. Yeniden dene.</string>
     <string name="backup_title">Yedekleme</string>
     <string name="backup_body">Bütün kayıtlarını ve ayarlarını tek bir dosyaya kaydeder. Dosyada sağlık bilgilerin de olur ve şifresi yoktur, bu yüzden güvendiğin bir yerde sakla.</string>
     <string name="backup_save">Yedek al</string>

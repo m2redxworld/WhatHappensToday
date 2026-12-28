@@ -1,10 +1,14 @@
 package com.m2redx.whtandroid.presentation.welcome
 
+import android.app.Activity
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.m2redx.whtandroid.core.account.GoogleSignIn
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
+import com.m2redx.whtandroid.presentation.account.ConnectionState
+import com.m2redx.whtandroid.presentation.account.GoogleConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -17,20 +21,31 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What is known already, for people who used the app before it asked. */
-data class KnownInfo(val name: String, val body: BodyInfo)
+data class KnownInfo(val name: String, val body: BodyInfo, val hasAccount: Boolean = false)
 
 /** Asks once who the user is. The screen goes away as soon as the answer has been saved. */
 @HiltViewModel
-class WelcomeViewModel @Inject constructor(private val profileRepository: ProfileRepository) : ViewModel() {
+class WelcomeViewModel @Inject constructor(
+    private val profileRepository: ProfileRepository,
+    googleSignIn: GoogleSignIn,
+) : ViewModel() {
 
-    /** Null while loading. */
+    private val googleConnection = GoogleConnection(googleSignIn, profileRepository)
+    val connection: StateFlow<ConnectionState> = googleConnection.state
+
+    /** Null while loading. Not kept for later, because everything may have been erased by then. */
     val known: StateFlow<KnownInfo?> =
         combine(profileRepository.profile, profileRepository.body) { profile, body ->
-            KnownInfo(profile?.name.orEmpty(), body)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            KnownInfo(profile?.name.orEmpty(), body, hasAccount = profile?.email != null)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
 
     private val _hasFailed = MutableStateFlow(false)
     val hasFailed: StateFlow<Boolean> = _hasFailed.asStateFlow()
+
+    /** @param activity only used while the account chooser is open. */
+    fun connectGoogle(activity: Activity) {
+        viewModelScope.launch { googleConnection.connect(activity) }
+    }
 
     fun save(name: String, body: BodyInfo) = finishAfter {
         val newName = name.trim()

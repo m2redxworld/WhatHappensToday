@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.data.repository
 
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
@@ -10,6 +11,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.m2redx.whtandroid.core.account.GoogleSignIn
+import com.m2redx.whtandroid.core.account.SignInResult
 import com.m2redx.whtandroid.data.local.EventCompletionEntity
 import com.m2redx.whtandroid.data.local.EventEntity
 import com.m2redx.whtandroid.data.local.FoodEntryEntity
@@ -155,6 +158,42 @@ class FileBackupRepositoryTest {
         old.repository.save(uri)
         new.repository.restore(uri)
         tables.forEach { assertEquals(it, 1, new.count(it)) }
+    }
+
+    @Test
+    fun erasingLeavesNothingButTheBackup() = runBlocking {
+        old.fill("a", photo = byteArrayOf(1))
+        old.dataStore.edit { it[stringPreferencesKey("profile_email")] = "ada@example.com" }
+        val accountPhoto = File(old.photos.parentFile, "profile/photo").apply {
+            parentFile!!.mkdirs()
+            writeBytes(byteArrayOf(2))
+        }
+        old.repository.save(uri)
+        val saved = file.readBytes()
+        val signIn = FakeSignIn()
+
+        val eraser = LocalDataEraser(old.database, old.dataStore, signIn, old.context)
+        eraser.eraseEverything()
+        // There is no account any more, and nothing to delete is no problem.
+        eraser.eraseEverything()
+
+        old.tableNames().forEach { assertEquals(it, 0, old.count(it)) }
+        assertEquals(emptyMap<Preferences.Key<*>, Any>(), old.dataStore.data.first().asMap())
+        assertFalse(old.photos.exists())
+        assertFalse(accountPhoto.exists())
+        assertEquals(1, signIn.forgotten)
+        assertArrayEquals(saved, file.readBytes())
+    }
+
+    private class FakeSignIn : GoogleSignIn {
+        var forgotten = 0
+        override val isAvailable = true
+
+        override suspend fun chooseAccount(activity: Activity): SignInResult = SignInResult.Cancelled
+
+        override suspend fun forgetAccount() {
+            forgotten++
+        }
     }
 
     private inner class Phone(name: String) {

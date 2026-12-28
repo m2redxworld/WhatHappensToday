@@ -1,6 +1,5 @@
 package com.m2redx.whtandroid.presentation.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,14 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.presentation.ProfilePicture
+import com.m2redx.whtandroid.presentation.account.ConnectionState
 
-data class AccountUiState(
-    val profile: Profile? = null,
-    /** False in builds that cannot sign in. */
-    val canConnect: Boolean = false,
-    val isConnecting: Boolean = false,
-    @param:StringRes val error: Int? = null,
-)
+data class AccountUiState(val profile: Profile? = null, val connection: ConnectionState = ConnectionState())
 
 @Composable
 internal fun ColumnScope.AccountSection(state: AccountUiState, onConnect: () -> Unit, onDisconnect: () -> Unit) {
@@ -48,16 +42,21 @@ internal fun ColumnScope.AccountSection(state: AccountUiState, onConnect: () -> 
                 ProfilePicture(state.profile.photoPath)
                 RowText(title = state.profile.name ?: state.profile.email, body = state.profile.email, modifier = Modifier.weight(1f))
             }
+            Text(
+                text = stringResource(R.string.settings_google_disconnect_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             TextButton(onClick = onDisconnect, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.settings_google_disconnect))
             }
         }
-        state.canConnect -> {
+        state.connection.canConnect -> {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.small)
-                    .clickable(enabled = !state.isConnecting, role = Role.Button, onClick = onConnect)
+                    .clickable(enabled = !state.connection.isConnecting, role = Role.Button, onClick = onConnect)
                     .heightIn(min = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -67,11 +66,11 @@ internal fun ColumnScope.AccountSection(state: AccountUiState, onConnect: () -> 
                     body = stringResource(R.string.settings_google_body),
                     modifier = Modifier.weight(1f),
                 )
-                if (state.isConnecting) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                if (state.connection.isConnecting) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
-            if (state.error != null) {
+            if (state.connection.error != null) {
                 Text(
-                    text = stringResource(state.error),
+                    text = stringResource(state.connection.error),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,

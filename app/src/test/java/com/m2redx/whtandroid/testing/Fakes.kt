@@ -1,5 +1,8 @@
 package com.m2redx.whtandroid.testing
 
+import android.app.Activity
+import com.m2redx.whtandroid.core.account.GoogleSignIn
+import com.m2redx.whtandroid.core.account.SignInResult
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.CalendarSettings
@@ -48,6 +51,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -354,5 +358,17 @@ class FakeCycleRepository : CycleRepository {
 
     override suspend fun removeAll() {
         periods.value = emptyList()
+    }
+}
+
+class FakeGoogleSignIn : GoogleSignIn {
+    var result = CompletableDeferred<SignInResult>()
+    var isForgotten = false
+    override val isAvailable = true
+
+    override suspend fun chooseAccount(activity: Activity) = result.await()
+
+    override suspend fun forgetAccount() {
+        isForgotten = true
     }
 }

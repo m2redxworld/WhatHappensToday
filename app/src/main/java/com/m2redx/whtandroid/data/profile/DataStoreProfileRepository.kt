@@ -43,7 +43,7 @@ class DataStoreProfileRepository @Inject constructor(
     private val clock: Clock,
 ) : ProfileRepository {
 
-    private val photoDirectory get() = File(context.filesDir, "profile")
+    private val photoDirectory get() = accountPhotoDirectory(context)
     private val ownPhotoDirectory get() = ownPhotoDirectory(context)
 
     private val saved: Flow<Preferences> = dataStore.data
@@ -160,6 +160,11 @@ class DataStoreProfileRepository @Inject constructor(
 
         internal fun ownPhotoDirectory(context: Context) = File(context.filesDir, "own-photo")
 
+        private fun accountPhotoDirectory(context: Context) = File(context.filesDir, "profile")
+
+        /** Every place with photos of the user. */
+        internal fun photoDirectories(context: Context) = listOf(ownPhotoDirectory(context), accountPhotoDirectory(context))
+
         private const val TAG = "ProfileRepository"
 
         /** Enough for the largest place it is shown in, on the sharpest screens. */
@@ -167,7 +172,7 @@ class DataStoreProfileRepository @Inject constructor(
 
         /** Google's photo addresses end in the size, 96 pixels unless changed. */
         private val PHOTO_SIZE = Regex("=s\\d+-c$")
-        private val EMAIL = stringPreferencesKey("profile_email")
+        internal val EMAIL = stringPreferencesKey("profile_email")
         private val NAME = stringPreferencesKey("profile_name")
         private val FIRST_NAME = stringPreferencesKey("profile_first_name")
         private val PHOTO = stringPreferencesKey("profile_photo")

@@ -65,10 +65,13 @@ class NavigationTest {
         }
         // The first test of a new installation is shown around and asked who it is.
         val today = hasContentDescription("Bugün")
-        listOf("Atla", "Şimdi değil").forEach { text ->
-            val skip = hasText(text)
-            compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(skip or today).fetchSemanticsNodes().isNotEmpty() }
-            if (compose.onAllNodes(skip).fetchSemanticsNodes().isNotEmpty()) press(skip)
+        val questions = hasText("Şimdi değil")
+        // Builds without a Google client ID have nothing to choose between.
+        listOf(hasText("Atla"), hasText("Misafir olarak devam et"), questions).forEach { step ->
+            compose.waitUntil(TIMEOUT_MILLIS) {
+                compose.onAllNodes(step or questions or today).fetchSemanticsNodes().isNotEmpty()
+            }
+            if (compose.onAllNodes(step).fetchSemanticsNodes().isNotEmpty()) press(step)
         }
         waitFor("Bugün")
     }

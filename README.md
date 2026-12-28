@@ -38,7 +38,8 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 **Kişisel**
 - Profil, beden bilgileri, evcil hayvanlar ve bakım planları.
 - Alışkanlıklara, uyku ve öğün saatlerine göre plan önerileri. Yapay zekâ değil, sabit kurallarla üretilir.
-- Dosyaya yedek alma ve geri yükleme.
+- İlk açılışta Google hesabıyla ya da misafir olarak başlama. Uygulama iki durumda da aynı çalışır.
+- Dosyaya yedek alma ve geri yükleme; istenince telefondaki bütün verileri silme.
 - Açık, koyu ve sistemle uyumlu tema; büyük yazı ve ekran okuyucu düşünülerek yapıldı; geniş ekranda yan menü.
 
 ## Kurulum
@@ -134,6 +135,7 @@ app/src/main/java/com/m2redx/whtandroid/
     ├── search/                             Arama ekranı
     ├── week/ suggestion/ cycle/ pet/       Özet, öneriler, takipler
     ├── profile/ settings/ welcome/ intro/  Kişisel ekranlar ve ilk açılış
+    ├── account/                            Google hesabına bağlanma
     ├── notice/                             "Geri al" bildirimi
     └── widget/                             Ana ekran widget'ı
 ```
@@ -153,6 +155,8 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 **Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) günün kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
 **Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
+
+**Verileri silme.** [`LocalDataEraser`](app/src/main/java/com/m2redx/whtandroid/data/repository/LocalDataEraser.kt) sırayla bütün tabloları, açık bildirimleri, fotoğrafları ve en son ayarları siler. Ayarlar silinince uygulama karşılama ekranına döner. Yarıda bir hata olursa kullanıcıya söylenir ve işlem yeniden denenebilir. Kullanıcı verisi yeni bir yere yazılırsa burası da güncellenmelidir.
 
 **Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
 
@@ -177,6 +181,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 - Kayıtlar telefonda kalır ve Android'in bulut yedeğine girmez. Yeni telefona doğrudan aktarım açıktır.
 - Ses kaydı saklanmaz. Konuşmayı telefondaki ses tanıma hizmeti çevirir; bu hizmet sesi kendi sunucularına gönderebilir.
 - Yedek dosyası sağlık bilgilerini ve kendi seçtiğin profil fotoğrafını da içerir, şifresizdir. Google hesabı, takvim seçimi ve adımlar dosyaya girmez.
+- "Tüm verilerimi sil" yalnızca bu telefondaki verileri siler; dışarıya kaydedilen yedek dosyaları kalır.
 - Depoda anahtar ya da gizli bilgi bulunmaz.
 
 | İzin | Neden |
@@ -191,7 +196,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-272 test var: 185 birim, 87 cihaz testi (27 Aralık 2026).
+282 test var: 189 birim, 93 cihaz testi (28 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -237,6 +242,10 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Su takibi: günlük kart, hedef, 7 günlük grafik, hatırlatmadan "İçtim".
 - Aylık ve yıllık tekrar, cümleden de okunur.
 - Takvim ekranından planlarda, listelerde ve antrenmanlarda arama.
+
+**28 Aralık 2026**
+- Ayarlar'da "Tüm verilerimi sil".
+- İlk açılışta "Google hesabınla bağlan" ve "Misafir olarak devam et".
 
 ## Sıradakiler
 

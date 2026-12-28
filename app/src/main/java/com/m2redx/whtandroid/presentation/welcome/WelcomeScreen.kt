@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.welcome
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -59,8 +60,20 @@ fun WelcomeRoute(modifier: Modifier = Modifier, viewModel: WelcomeViewModel = hi
         IntroScreen(onDone = { isIntroduced = true }, modifier = modifier)
         return
     }
+    val connection by viewModel.connection.collectAsStateWithLifecycle()
+    var isGuest by rememberSaveable { mutableStateOf(false) }
+    val activity = LocalActivity.current
     known?.let {
-        WelcomeScreen(it, hasFailed, viewModel::save, viewModel::skip, viewModel::onFailureShown, modifier)
+        if (connection.canConnect && !it.hasAccount && !isGuest) {
+            StartScreen(
+                connection = connection,
+                onConnect = { activity?.let(viewModel::connectGoogle) },
+                onGuest = { isGuest = true },
+                modifier = modifier,
+            )
+        } else {
+            WelcomeScreen(it, hasFailed, viewModel::save, viewModel::skip, viewModel::onFailureShown, modifier)
+        }
     }
 }
 
