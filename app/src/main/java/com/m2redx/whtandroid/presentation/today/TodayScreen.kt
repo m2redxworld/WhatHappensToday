@@ -363,7 +363,11 @@ private fun DaySummary(items: List<EventItem>, next: EventItem?, now: LocalTime?
         color = MaterialTheme.brandColors.summaryCard,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Column(
+            modifier = Modifier
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
             val smallColor = MaterialTheme.colorScheme.onSurfaceVariant
             val start = next?.startTime
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

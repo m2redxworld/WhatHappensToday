@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.profile
 
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -43,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -150,10 +150,12 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                     You(uiState.profile, onNameClick = { isNaming = true }, actions)
                 }
                 CardSection(title = stringResource(R.string.body_title)) {
-                    Body(uiState.body)
-                    TextButton(onClick = { isEditingBody = true }, modifier = Modifier.align(Alignment.End)) {
-                        val isEmpty = uiState.body == BodyInfo()
-                        Text(stringResource(if (isEmpty) R.string.body_add else R.string.action_edit))
+                    Body(uiState.body, onEdit = { isEditingBody = true })
+                    // Until then every line offers to be filled in.
+                    if (uiState.body != BodyInfo()) {
+                        TextButton(onClick = { isEditingBody = true }, modifier = Modifier.align(Alignment.End)) {
+                            Text(stringResource(R.string.action_edit))
+                        }
                     }
                 }
                 if (uiState.offersCycle) {
@@ -240,39 +242,46 @@ private fun You(profile: Profile?, onNameClick: () -> Unit, actions: ProfileActi
     }
 }
 
-/** Leaves out what is not known. */
+/** What is not known keeps its line, so that it can be filled in later. */
 @Composable
-private fun Body(body: BodyInfo) {
+private fun Body(body: BodyInfo, onEdit: () -> Unit) {
     if (body == BodyInfo()) {
         Text(
             text = stringResource(R.string.body_none),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        return
     }
-    body.gender?.let { BodyRow(stringResource(R.string.body_gender), stringResource(it.label)) }
-    body.birthDate?.let { BodyRow(stringResource(R.string.body_birth_date), body.toInput().birthDate) }
-    body.heightCm?.let { BodyRow(stringResource(R.string.body_height_label), stringResource(R.string.body_cm, it)) }
-    body.weightKg?.let {
-        BodyRow(stringResource(R.string.body_weight_label), stringResource(R.string.body_kg, it.toWeightText()))
+    Column {
+        BodyRow(R.string.body_gender, body.gender?.let { stringResource(it.label) }, onEdit)
+        BodyRow(R.string.body_birth_date, body.birthDate?.toBirthDateText(), onEdit)
+        BodyRow(R.string.body_height_label, body.heightCm?.let { stringResource(R.string.body_cm, it) }, onEdit)
+        BodyRow(R.string.body_weight_label, body.weightKg?.let { stringResource(R.string.body_kg, it.toWeightText()) }, onEdit)
     }
 }
 
+/** @param value null while it is not known. */
 @Composable
-private fun BodyRow(label: String, value: String) = Row(
+private fun BodyRow(@StringRes label: Int, value: String?, onEdit: () -> Unit) = Row(
     modifier = Modifier
         .fillMaxWidth()
-        .semantics(mergeDescendants = true) {},
+        .clip(MaterialTheme.shapes.small)
+        .clickable(role = Role.Button, onClick = onEdit)
+        .heightIn(min = 48.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(
-        text = label,
+        text = stringResource(label),
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(text = value, style = MaterialTheme.typography.bodyLarge)
+    Text(
+        text = value ?: stringResource(R.string.body_add),
+        style = MaterialTheme.typography.bodyLarge,
+        color = if (value == null) MaterialTheme.colorScheme.primary else Color.Unspecified,
+    )
 }
 
 @Composable

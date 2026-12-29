@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.saidElsewhere
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toTimeText
@@ -170,13 +171,13 @@ private fun SuggestionItem(suggestion: Suggestion, actions: SuggestionActions) {
                 onClick = { actions.onDismiss(suggestion) },
                 modifier = Modifier.semantics { contentDescription = dismissLabel },
             ) {
-                Text(stringResource(R.string.suggestion_dismiss))
+                Text(stringResource(R.string.suggestion_dismiss), modifier = Modifier.saidElsewhere())
             }
             TextButton(
                 onClick = { actions.onAccept(suggestion) },
                 modifier = Modifier.semantics { contentDescription = acceptLabel },
             ) {
-                Text(stringResource(R.string.suggestion_accept))
+                Text(stringResource(R.string.suggestion_accept), modifier = Modifier.saidElsewhere())
             }
         }
     }

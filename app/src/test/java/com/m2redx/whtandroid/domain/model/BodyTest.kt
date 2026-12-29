@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.domain.model
 
 import com.m2redx.whtandroid.presentation.profile.BodyInput
+import com.m2redx.whtandroid.presentation.profile.toBirthDateText
 import com.m2redx.whtandroid.presentation.profile.toInput
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -31,20 +32,16 @@ class BodyTest {
     @Test
     fun `reads what is typed and writes it back`() {
         val body = BodyInfo(Gender.FEMALE, LocalDate.of(1990, 2, 5), 170, 70.5)
-        assertEquals(BodyInput(Gender.FEMALE, "05.02.1990", "170", "70,5"), body.toInput())
-        assertEquals(body, body.toInput().toBody(today))
-        assertEquals(body.birthDate, BodyInput(birthDate = "05021990").toBody(today)?.birthDate)
-        assertEquals(body.birthDate, BodyInput(birthDate = "5/2/1990").toBody(today)?.birthDate)
-        assertEquals(BodyInfo(), BodyInput().toBody(today))
+        assertEquals(BodyInput(Gender.FEMALE, LocalDate.of(1990, 2, 5), "170", "70,5"), body.toInput())
+        assertEquals(body, body.toInput().toBody())
+        assertEquals("05.02.1990", body.birthDate?.toBirthDateText())
+        assertEquals(BodyInfo(), BodyInput().toBody())
     }
 
     @Test
     fun `refuses what cannot be right`() = listOf(
-        BodyInput(birthDate = "31.02.1990"),
-        BodyInput(birthDate = "25.12.2026"),
-        BodyInput(birthDate = "1990"),
         BodyInput(height = "1,75"),
         BodyInput(weight = "7"),
         BodyInput(weight = "NaN"),
-    ).forEach { assertNull(it.toString(), it.toBody(today)) }
+    ).forEach { assertNull(it.toString(), it.toBody()) }
 }

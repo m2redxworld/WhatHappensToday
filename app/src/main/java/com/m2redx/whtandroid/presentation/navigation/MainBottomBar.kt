@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -39,12 +38,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CappedFontScale
+import com.m2redx.whtandroid.core.designsystem.component.saidElsewhere
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 
 /** A floating pill with tabs on either side of the microphone. */
@@ -60,6 +68,11 @@ fun MainBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            // Lists go on behind the bar. Without this, screen readers mix the two and skip the tabs.
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = 1f
+            }
             // The list fades out above everything here, so nothing covers it.
             .drawBehind {
                 drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 16.dp.toPx()))
@@ -80,7 +93,8 @@ fun MainBottomBar(
             Row(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
-                    .selectableGroup(),
+                    // Said here, because the count would otherwise include the gap for the microphone.
+                    .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = MainTab.entries.size) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val tabs = MainTab.entries
@@ -127,6 +141,7 @@ private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(if (isSelected) colors.selectedTab else Color.Transparent)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+            .semantics { collectionItemInfo = CollectionItemInfo(0, 1, columnIndex = tab.ordinal, columnSpan = 1) }
             .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -153,9 +168,12 @@ private const val MAX_LABEL_SCALE = 1.15f
 /** A small bubble for those who would rather not speak. */
 @Composable
 fun TypeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.widget_type)
     ElevatedButton(
         onClick = onClick,
-        modifier = modifier.height(38.dp),
+        modifier = modifier
+            .height(38.dp)
+            .semantics { contentDescription = description },
         shape = BubbleShape,
         colors = ButtonDefaults.elevatedButtonColors(
             containerColor = MaterialTheme.brandColors.bubble,
@@ -168,7 +186,9 @@ fun TypeButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         CappedFontScale(MAX_LABEL_SCALE) {
             Text(
                 text = stringResource(R.string.capture_type),
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .saidElsewhere(),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
             )

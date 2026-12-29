@@ -6,13 +6,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -83,6 +86,20 @@ class TodayScreenTest {
         val now = compose.onNodeWithText("Şimdi").getUnclippedBoundsInRoot()
         val upcoming = compose.onNode(hasText("gelecek") and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue(past.bottom <= now.top && now.bottom <= upcoming.top)
+    }
+
+    @Test
+    fun screenReadersHearTheTimeTogetherWithTheTitle() {
+        show(
+            listOf(
+                item("geçmiş", EventType.TASK),
+                item("gelecek", EventType.TASK).copy(startTime = LocalTime.of(18, 0)),
+            ),
+        )
+
+        compose.onNode(hasText("gelecek") and hasClickAction() and hasContentDescription("18:00")).assertIsDisplayed()
+        // The time is not a stop of its own.
+        compose.onAllNodesWithText("18:00").assertCountEquals(0)
     }
 
     @Test

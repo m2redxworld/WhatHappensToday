@@ -74,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
+import com.m2redx.whtandroid.core.designsystem.component.singleChoice
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayName
 import com.m2redx.whtandroid.core.time.toDayText
@@ -568,7 +569,7 @@ private fun RepeatFields(form: EventForm, onFormChange: (EventForm) -> Unit) {
     if (form.repeat == Repeat.WEEKLY) {
         ChipGroup {
             DayOfWeek.entries.forEach { day ->
-                Chip(day.toDayName(), day in form.weekDays) { onFormChange(form.withWeekDayToggled(day)) }
+                Chip(day.toDayName(), day in form.weekDays, isOnlyChoice = false) { onFormChange(form.withWeekDayToggled(day)) }
             }
         }
     }
@@ -595,8 +596,13 @@ private fun ChipGroup(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Chip(label: String, isSelected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = isSelected, onClick = onClick, label = { Text(label) })
+private fun Chip(label: String, isSelected: Boolean, isOnlyChoice: Boolean = true, onClick: () -> Unit) {
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = if (isOnlyChoice) Modifier.singleChoice() else Modifier,
+    )
 }
 
 @Composable

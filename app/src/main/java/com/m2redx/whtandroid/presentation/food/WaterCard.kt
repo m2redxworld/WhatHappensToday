@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
+import com.m2redx.whtandroid.core.designsystem.component.singleChoice
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.domain.health.ProgressPoint
@@ -178,7 +179,12 @@ private fun GoalDialog(goal: Int?, onChoose: (Int?) -> Unit, onDismiss: () -> Un
     text = {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WaterGoals.forEach {
-                FilterChip(selected = it == goal, onClick = { onChoose(it) }, label = { Text(glassesText(it)) })
+                FilterChip(
+                    selected = it == goal,
+                    onClick = { onChoose(it) },
+                    label = { Text(glassesText(it)) },
+                    modifier = Modifier.singleChoice(),
+                )
             }
         }
     },

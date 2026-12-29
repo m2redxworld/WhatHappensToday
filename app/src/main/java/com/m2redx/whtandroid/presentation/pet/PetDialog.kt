@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.singleChoice
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
@@ -56,6 +57,7 @@ internal fun PetDialog(pet: Pet?, onSave: (String, PetKind) -> Unit, onDismiss: 
                             selected = option == kind,
                             onClick = { kind = option },
                             label = { Text("${option.symbol} ${stringResource(option.label)}") },
+                            modifier = Modifier.singleChoice(),
                         )
                     }
                 }

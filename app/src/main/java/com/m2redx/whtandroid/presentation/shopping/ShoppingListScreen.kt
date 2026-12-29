@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
@@ -322,7 +323,9 @@ private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean,
                 OutlinedTextField(
                     value = input,
                     onValueChange = actions.onInputChange,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fieldName(stringResource(R.string.shopping_input)),
                     placeholder = { Text(stringResource(R.string.shopping_input_hint)) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,

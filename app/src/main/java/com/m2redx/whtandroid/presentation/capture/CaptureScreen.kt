@@ -81,6 +81,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.saidElsewhere
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.domain.speech.SpeechFailure
@@ -302,7 +303,12 @@ private fun TranscriptField(
         decorationBox = { innerTextField ->
             Box(contentAlignment = Alignment.TopCenter) {
                 if (text.isEmpty()) {
-                    Text(text = placeholder, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = placeholder,
+                        modifier = Modifier.saidElsewhere(),
+                        style = style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 innerTextField()
             }

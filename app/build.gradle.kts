@@ -38,9 +38,11 @@ android {
 
     buildTypes {
         release {
+            // Removes unused code and resources and shortens names. The libraries bring most of the keep rules.
             optimization {
-                enable = false
+                enable = true
             }
+            proguardFiles("proguard-rules.pro")
         }
     }
     compileOptions {

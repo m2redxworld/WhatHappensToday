@@ -89,7 +89,7 @@ internal fun WelcomeScreen(
     var name by rememberSaveable { mutableStateOf(known.name) }
     var input by rememberSaveable { mutableStateOf(known.body.toInput()) }
     val today = LocalDate.now()
-    val body = input.toBody(today)
+    val body = input.toBody()
     val snackbarHostState = remember { SnackbarHostState() }
     val failedMessage = stringResource(R.string.form_failed)
     LaunchedEffect(hasFailed) {

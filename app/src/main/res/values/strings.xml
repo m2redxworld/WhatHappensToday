@@ -158,6 +158,7 @@
     <string name="shopping_all_done">Hepsi alındı</string>
     <string name="shopping_empty">Liste boş. Aşağıya yaz ya da önerilerden seç.</string>
     <string name="shopping_input_hint">2 litre süt, ekmek…</string>
+    <string name="shopping_input">Listeye yazılacak ürün</string>
     <string name="shopping_add">Listeye ekle</string>
     <string name="shopping_leftovers">Geçen listede kalanlar</string>
     <string name="shopping_take_leftovers">Bu listeye taşı</string>
@@ -359,6 +360,7 @@
     <string name="settings_calendars">Takvimler</string>
     <string name="settings_calendars_body">Planında görünecek takvimler</string>
     <string name="settings_calendars_none">Bu telefonda takvim bulunamadı</string>
+    <string name="settings_calendars_wait">Hesabın telefonuna yeni eklendiyse toplantıların gelmesi birkaç dakika sürebilir. Geldiklerinde kendiliğinden görünürler.</string>
     <string name="settings_calendars_selected">%1$d seçili</string>
     <string name="profile_title">Profil</string>
     <string name="profile_you">Sen</string>
@@ -380,8 +382,9 @@
     <string name="body_female">Kadın</string>
     <string name="body_male">Erkek</string>
     <string name="body_birth_date">Doğum tarihi</string>
-    <string name="body_birth_date_format">gg.aa.yyyy</string>
-    <string name="body_birth_date_error">Gün, ay ve yılı yaz. Örnek: 24.12.1990</string>
+    <string name="body_birth_date_hint">Yılı seçmek için aşağıdaki ay ve yıla dokun.</string>
+    <string name="body_birth_date_clear">Doğum tarihini sil</string>
+    <string name="body_unknown">Girilmedi</string>
     <string name="body_height">Boy (cm)</string>
     <string name="body_height_label">Boy</string>
     <string name="body_height_error">50–250 arası</string>

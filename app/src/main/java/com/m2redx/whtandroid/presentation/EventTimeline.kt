@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.saidElsewhere
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventCategory
@@ -143,6 +144,7 @@ private fun TimelineRow(
 ) {
     val event = item.event
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val time = if (event.isAllDay) stringResource(R.string.event_all_day) else item.startTime?.toTimeText()
     Row(
         modifier = modifier
             .height(IntrinsicSize.Min)
@@ -150,13 +152,11 @@ private fun TimelineRow(
         horizontalArrangement = Arrangement.spacedBy(ColumnGap),
     ) {
         Text(
-            text = when {
-                event.isAllDay -> stringResource(R.string.event_all_day)
-                else -> item.startTime?.toTimeText().orEmpty()
-            },
+            text = time.orEmpty(),
             modifier = Modifier
                 .width(timeColumnWidth())
-                .padding(top = 2.dp),
+                .padding(top = 2.dp)
+                .saidElsewhere(),
             style = MaterialTheme.typography.labelLarge,
             color = mutedColor,
             textAlign = TextAlign.End,
@@ -180,6 +180,8 @@ private fun TimelineRow(
                         onLongClick = openMenu,
                         onClick = onClick,
                     )
+                    // Read together with the title.
+                    .semantics { if (time != null) contentDescription = time }
                     .padding(bottom = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -279,7 +281,9 @@ internal fun CompletionToggle(title: String, isCompleted: Boolean, onChange: (Bo
 private fun NowMarker(now: LocalTime, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
     Row(
-        modifier = modifier.padding(bottom = 14.dp),
+        modifier = modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(ColumnGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -79,17 +79,22 @@ class NavigationTest {
     @Test
     fun bodyInfoGivesTheBasalMetabolismAndCanBeChanged() {
         fun edit(weight: String) {
-            compose.onNode(hasSetTextAction() and hasText("Doğum tarihi")).performTextReplacement("24.12.1990")
             compose.onNode(hasSetTextAction() and hasText("Boy (cm)")).performTextReplacement("180")
             compose.onNode(hasSetTextAction() and hasText("Kilo (kg)")).performTextReplacement(weight)
             press(hasText("Kaydet"))
         }
         compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
         waitForText("Vücut bilgileri")
-        press(hasText("Ekle"))
+        press(hasText("Doğum tarihi"))
         press(hasText("Erkek"))
+        press(hasContentDescription("Doğum tarihi"))
+        press(hasText("Ocak 2000"))
+        press(hasText("1998", substring = true))
+        press(hasText("24 Ocak 1998", substring = true))
+        press(hasText("Tamam"))
         edit("80,5")
         waitForText("80,5 kg")
+        waitForText("24.01.1998")
 
         press(hasText("Düzenle"))
         edit("75")
@@ -141,6 +146,14 @@ class NavigationTest {
 
         tab("Bugün").assertIsSelected()
         compose.onNodeWithText("Bugün ne var?").assertIsDisplayed()
+    }
+
+    @Test
+    fun screenReadersHearWhichTabItIs() {
+        listOf("Bugün", "Takvim", "Spor", "Yemek").forEachIndexed { index, label ->
+            val position = tab(label).fetchSemanticsNode().config[SemanticsProperties.CollectionItemInfo]
+            assertEquals(label, index, position.columnIndex)
+        }
     }
 
     @Test
@@ -257,7 +270,7 @@ class NavigationTest {
 
     @Test
     fun typingDoesNotNeedTheMicrophone() {
-        press(hasText("Yaz"))
+        press(hasContentDescription("Yazarak ekle"))
         waitForText("Örnek: Yarın 18:00’de spor")
         compose.onNode(hasSetTextAction() and isFocused()).performTextReplacement("yarın 18:00'de Deneme")
         press(hasContentDescription("Onayla"))

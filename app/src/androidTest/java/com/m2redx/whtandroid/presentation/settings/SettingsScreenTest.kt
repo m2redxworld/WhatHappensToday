@@ -1,5 +1,8 @@
 package com.m2redx.whtandroid.presentation.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -93,6 +96,18 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun calendarSaysThatMeetingsMayTakeAWhile() {
+        val note = "toplantıların gelmesi birkaç dakika sürebilir"
+        var uiState by mutableStateOf(SettingsUiState(calendar = CalendarSettings(isEnabled = false)))
+        show(canNotify = true, { uiState }, CalendarAccess.GRANTED)
+        compose.onNodeWithText(note, substring = true).assertDoesNotExist()
+
+        uiState = SettingsUiState(calendar = CalendarSettings(isEnabled = true))
+
+        compose.onNodeWithText(note, substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun failedConnectionIsExplainedAndCanBeRetried() {
         show(canNotify = true, SettingsUiState(account = AccountUiState(connection = ConnectionState(canConnect = true, error = R.string.settings_google_failed))))
 
@@ -117,10 +132,16 @@ class SettingsScreenTest {
         canNotify: Boolean,
         uiState: SettingsUiState = SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()),
         calendarAccess: CalendarAccess = CalendarAccess.NOT_GRANTED,
+    ) = show(canNotify, { uiState }, calendarAccess)
+
+    private fun show(
+        canNotify: Boolean,
+        uiState: () -> SettingsUiState,
+        calendarAccess: CalendarAccess,
     ) = compose.setContent {
         WhtTheme {
             SettingsScreen(
-                uiState = uiState,
+                uiState = uiState(),
                 canNotify = canNotify,
                 onThemeChange = {},
                 onRemindersChange = { changes += it },

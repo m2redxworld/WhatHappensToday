@@ -97,6 +97,12 @@ internal fun ColumnScope.CalendarSettingsSection(
             )
         }
     }
+    // The phone fetches a new account's calendars on its own time and does not say when it is done.
+    Text(
+        text = stringResource(R.string.settings_calendars_wait),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     if (isChoosing) CalendarsDialog(settings, calendars, onChange, onDismiss = { isChoosing = false })
 }
 

@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.Placeholder
+import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.food.FoodCatalog
@@ -141,8 +143,8 @@ internal fun FoodPickerScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = contentWidth,
-                    placeholder = { Text(stringResource(R.string.workout_search_hint)) },
+                    modifier = contentWidth.fieldName(stringResource(R.string.workout_search_hint)),
+                    placeholder = { Placeholder(stringResource(R.string.workout_search_hint)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     singleLine = true,
                     shape = MaterialTheme.shapes.medium,

@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.Placeholder
+import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.time.toDayText
@@ -114,8 +116,10 @@ internal fun SearchScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it.take(MAX_LENGTH) },
-                modifier = contentWidth.focusRequester(focusRequester),
-                placeholder = { Text(stringResource(R.string.search_open)) },
+                modifier = contentWidth
+                    .focusRequester(focusRequester)
+                    .fieldName(stringResource(R.string.search_open)),
+                placeholder = { Placeholder(stringResource(R.string.search_open)) },
                 trailingIcon = if (query.isEmpty()) {
                     null
                 } else {

@@ -37,7 +37,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.designsystem.component.Placeholder
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
+import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.ExerciseKind
@@ -94,8 +96,10 @@ internal fun ExercisePicker(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text(stringResource(R.string.workout_search_hint)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fieldName(stringResource(R.string.workout_search_hint)),
+                        placeholder = { Placeholder(stringResource(R.string.workout_search_hint)) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         singleLine = true,
                         shape = MaterialTheme.shapes.medium,

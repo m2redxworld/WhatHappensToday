@@ -196,7 +196,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 
 ## Testler
 
-282 test var: 189 birim, 93 cihaz testi (28 Aralık 2026).
+288 test var: 189 birim, 99 cihaz testi (29 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -247,13 +247,19 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Ayarlar'da "Tüm verilerimi sil".
 - İlk açılışta "Google hesabınla bağlan" ve "Misafir olarak devam et".
 
+**29 Aralık 2026**
+- Takvim ayarında, yeni eklenen hesabın toplantılarının birkaç dakika sürebileceği bilgisi.
+- Doğum tarihi takvimden seçilir; girilmeyen vücut bilgileri Profil'de "Ekle" ile durur.
+- Yayın sürümünde kod ve kaynak küçültme. Ana ekran aracının ihtiyaç duyduğu iki kural `app/proguard-rules.pro` dosyasında; onlar olmadan araç yayın sürümünde yüklenmiyor.
+- Uygulama TalkBack ile gezildi: sekme sırası, planın saatiyle birlikte okunması, arama alanlarının adı, listeye eklemenin sesli onayı ve tek seçimli etiketler düzeltildi.
+
 ## Sıradakiler
 
 Planlanan özelliklerin hepsi yapıldı; sırada yayın hazırlığı var.
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 
-**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Ekran okuyucuyla baştan sona deneme ve release sürümünde kod küçültme henüz yapılmadı.
+**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Yatay düzen ve ana ekran aracı ekran okuyucuyla denenmedi. Küçültülmüş yayın sürümü emülatörde elle denendi; otomatik testler küçültülmemiş sürümde çalışır.
 
 ## Lisans
 

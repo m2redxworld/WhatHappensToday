@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,7 @@ private const val MAX_WEEKDAY_SCALE = 1.4f
 /** The days of the month, each with a dash for every plan on it. */
 @Composable
 internal fun MonthGrid(uiState: CalendarUiState, onDateClick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         // Every day already says its weekday to screen readers.
         CappedFontScale(MAX_WEEKDAY_SCALE) {
             Row(modifier = Modifier.clearAndSetSemantics {}) {

@@ -123,7 +123,7 @@ private fun changeText(since: ProgressPoint, now: ProgressPoint): String {
 private fun WeightDialog(date: LocalDate, initial: Double?, onChange: (Double?) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial?.toWeightText().orEmpty()) }
     val isValid = BodyInput(weight = text).isWeightValid
-    val weight = BodyInput(weight = text).toBody(date)?.weightKg
+    val weight = BodyInput(weight = text).toBody()?.weightKg
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(date.toDayText()) },
