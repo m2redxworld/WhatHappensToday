@@ -19,10 +19,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.m2redx.whtandroid.R
+import com.m2redx.whtandroid.core.text.halvesText
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.Medicine
 import com.m2redx.whtandroid.domain.model.waterGlasses
+import com.m2redx.whtandroid.domain.reminder.MorningSummary
 import com.m2redx.whtandroid.domain.reminder.ReminderNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
@@ -41,6 +44,31 @@ class SystemReminderNotifier @Inject constructor(
     override fun show(occurrence: EventOccurrence, isAlarm: Boolean) {
         val wasShown = post(occurrence.tag, builder(occurrence, if (isAlarm) Channel.ALARM else Channel.NOTIFICATION), isAlarm)
         if (isAlarm && wasShown) sendLater(occurrence, ReminderAction.FALL_SILENT, RINGING_TIME)
+    }
+
+    override fun showSummary(summary: MorningSummary) {
+        val resources = context.resources
+        val sentences = listOfNotNull(
+            summary.next?.let {
+                val time = it.startAt!!.atZone(ZoneId.systemDefault()).toLocalTime().toTimeText()
+                context.getString(R.string.summary_next, time, it.event.title)
+            },
+            summary.leftovers.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.summary_leftovers, it, it) },
+            summary.runningLow.takeIf { it.isNotEmpty() }?.let { medicines ->
+                context.getString(R.string.summary_medicine, medicines.joinToString { it.name })
+            },
+        )
+        val title = if (summary.plans > 0) {
+            resources.getQuantityString(R.plurals.summary_plans, summary.plans, summary.plans)
+        } else {
+            context.getString(R.string.summary_no_plans)
+        }
+        val text = sentences.joinToString(" ")
+        val builder = builder(Channel.SUMMARY)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        post(SUMMARY_TAG, builder, isAlarm = false)
     }
 
     override fun showExample() {
@@ -94,7 +122,7 @@ class SystemReminderNotifier @Inject constructor(
     private fun builder(occurrence: EventOccurrence, channel: Channel): NotificationCompat.Builder {
         val builder = builder(channel)
             .setContentTitle(occurrence.event.title)
-            .setContentText(occurrence.timeText())
+            .setContentText(listOfNotNull(occurrence.timeText(), occurrence.medicine?.doseText()).joinToString(" · "))
         if (occurrence.event.type.isCompletable) {
             val label = if (occurrence.event.waterGlasses != null) R.string.reminder_drunk else R.string.reminder_done
             builder.addAction(R.drawable.ic_check, context.getString(label), intent(ReminderAction.DONE, occurrence))
@@ -107,7 +135,7 @@ class SystemReminderNotifier @Inject constructor(
     }
 
     private fun createChannel(channel: Channel) {
-        val created = NotificationChannel(channel.id, context.getString(channel.title), NotificationManager.IMPORTANCE_HIGH)
+        val created = NotificationChannel(channel.id, context.getString(channel.title), channel.importance)
         if (channel == Channel.ALARM) {
             val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -129,6 +157,17 @@ class SystemReminderNotifier @Inject constructor(
         }
         val time = startAt?.atZone(zone)?.toLocalTime()?.toTimeText() ?: context.getString(R.string.event_all_day)
         return context.getString(R.string.reminder_time, day, time)
+    }
+
+    /** How much and, once it is nearly used up, how long it still lasts. */
+    private fun Medicine.doseText(): String {
+        val pieces = context.getString(R.string.medicine_pieces, halvesText(halvesPerDose))
+        val days = daysLeft
+        return when {
+            !isRunningLow || days == null -> pieces
+            days == 0 -> "$pieces · ${context.getString(R.string.medicine_none_left)}"
+            else -> "$pieces · ${context.getString(R.string.medicine_days_left, days)}"
+        }
     }
 
     private val EventOccurrence.tag get() = "${event.id}@$scheduledDate"
@@ -166,15 +205,21 @@ class SystemReminderNotifier @Inject constructor(
     }
 
     /** The sound of a channel cannot be changed later, so each kind has its own. */
-    private enum class Channel(val id: String, @param:StringRes val title: Int) {
+    private enum class Channel(
+        val id: String,
+        @param:StringRes val title: Int,
+        val importance: Int = NotificationManager.IMPORTANCE_HIGH,
+    ) {
         NOTIFICATION("reminders", R.string.reminder_channel),
         ALARM("alarms", R.string.reminder_alarm_channel),
+        SUMMARY("summary", R.string.settings_summary, NotificationManager.IMPORTANCE_DEFAULT),
     }
 
     private companion object {
         const val NOTIFICATION_ID = 1
         const val TAG = "ReminderNotifier"
         const val EXAMPLE_TAG = "example"
+        const val SUMMARY_TAG = "summary"
         val RINGING_TIME: Duration = Duration.ofMinutes(2)
         val SNOOZE_TIME: Duration = Duration.ofMinutes(10)
         val EXAMPLE_TIME: Duration = Duration.ofSeconds(30)

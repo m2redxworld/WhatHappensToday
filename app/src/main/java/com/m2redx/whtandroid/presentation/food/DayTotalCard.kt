@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,24 +25,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.NutritionGoal
 import com.m2redx.whtandroid.domain.model.calorieTotal
 import com.m2redx.whtandroid.domain.model.macroTotal
 import java.time.LocalDate
 
-/** The calories of a day, and how they divide over carbohydrates, protein and fat. */
+/** The calories of a day, how they compare to the goal and how they divide over carbohydrates, protein and fat. */
 @Composable
-internal fun DayTotalCard(entries: List<FoodEntry>, modifier: Modifier = Modifier) {
+internal fun DayTotalCard(
+    entries: List<FoodEntry>,
+    goal: NutritionGoal,
+    onGoalClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (entries.isEmpty() && goal == NutritionGoal()) {
+        EmptyCard(
+            title = stringResource(R.string.goal_title),
+            modifier = modifier,
+            action = stringResource(R.string.goal_set),
+            onClick = onGoalClick,
+        )
+        return
+    }
     val calories = entries.calorieTotal()
     val macros = entries.macroTotal()
     CardSection(title = stringResource(R.string.food_total), modifier = modifier) {
@@ -49,6 +68,24 @@ internal fun DayTotalCard(entries: List<FoodEntry>, modifier: Modifier = Modifie
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.primary,
         )
+        goal.calories?.let {
+            GoalBar(
+                eaten = calories.calories,
+                goal = it,
+                left = R.string.goal_calories_left,
+                over = R.string.goal_calories_over,
+                reached = R.string.goal_calories_reached,
+            )
+        }
+        goal.protein?.let {
+            GoalBar(
+                eaten = macros.grams.protein,
+                goal = it,
+                left = R.string.goal_protein_left,
+                over = null,
+                reached = R.string.goal_protein_reached,
+            )
+        }
         macros.shares?.let { shares ->
             val colors = MaterialTheme.brandColors.macros
             val parts = listOf(
@@ -70,8 +107,41 @@ internal fun DayTotalCard(entries: List<FoodEntry>, modifier: Modifier = Modifie
         if (macros.unknown > 0) {
             Note(pluralStringResource(R.plurals.food_macros_unknown_count, macros.unknown, macros.unknown))
         }
+        TextButton(onClick = onGoalClick, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(if (goal == NutritionGoal()) R.string.goal_set else R.string.goal_change))
+        }
     }
 }
+
+/**
+ * How far along the day is. Going over is told in the same tone: it is information, not a mistake.
+ *
+ * @param left gets how much there still is to go.
+ * @param over gets how much it is above the goal; null when that makes no difference.
+ */
+@Composable
+private fun GoalBar(eaten: Int, goal: Int, @StringRes left: Int, @StringRes over: Int?, @StringRes reached: Int) =
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = when {
+                eaten < goal -> stringResource(left, goal - eaten, goal)
+                eaten > goal && over != null -> stringResource(over, eaten - goal, goal)
+                else -> stringResource(reached, goal)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        LinearProgressIndicator(
+            progress = { (eaten.toFloat() / goal).coerceAtMost(1f) },
+            modifier = Modifier
+                .fillMaxWidth()
+                // The text says the same.
+                .clearAndSetSemantics {},
+            drawStopIndicator = {},
+        )
+    }
 
 private class Part(@param:StringRes val label: Int, val grams: Int, val percent: Int, val color: Color)
 
@@ -137,7 +207,11 @@ private fun DayTotalPreview() {
     val simit = Food("Simit", "1 adet (100 g)", 290, Macros(carbs = 56, protein = 9, fat = 4))
     WhtTheme {
         Surface {
-            DayTotalCard(listOf(FoodEntry(1, LocalDate.of(2026, 12, 24), Meal.BREAKFAST, simit, halfPortions = 3)))
+            DayTotalCard(
+                entries = listOf(FoodEntry(1, LocalDate.of(2026, 12, 24), Meal.BREAKFAST, simit, halfPortions = 3)),
+                goal = NutritionGoal(calories = 2_000, protein = 90),
+                onGoalClick = {},
+            )
         }
     }
 }

@@ -112,6 +112,34 @@ class OfflineWorkoutRepositoryTest {
         assertTrue(repository.observeExerciseCounts().first().isEmpty())
     }
 
+    @Test
+    fun aTemplateKeepsTheExercisesButNotWhatWasLifted() = runTest {
+        repository.addExercise(today, "Squat", STRENGTH)
+        repository.addExercise(today, "Koşu", ENDURANCE)
+        repository.setSetCount(exercises(today).first().id, 3)
+        repository.updateSet(exercises(today).first().sets.first().id, heavy)
+        repository.saveTemplate("Bacak günü", exercises(today).take(1))
+        repository.saveTemplate("Bacak günü", exercises(today))
+        val template = repository.observeTemplates().first().single()
+        assertEquals(listOf("Squat", "Koşu"), template.exercises)
+
+        val next = EventDay("a", monday.plusDays(7))
+        repository.addExercise(next, "Koşu", ENDURANCE)
+        repeat(2) { repository.addFromTemplate(next, template.id) }
+
+        val added = exercises(next)
+        assertEquals(setOf("Koşu", "Squat"), added.map { it.name }.toSet())
+        assertEquals(2, added.size)
+        val squat = added.single { it.name == "Squat" }
+        assertEquals(3, squat.sets.size)
+        assertTrue(squat.sets.all { it.isEmpty })
+        assertEquals(listOf(heavy), squat.previousSets)
+
+        repository.removeTemplate(template.id)
+        assertTrue(repository.observeTemplates().first().isEmpty())
+        assertEquals(2, exercises(next).size)
+    }
+
     private suspend fun exercises(day: EventDay) = repository.observeExercises(day).first()
 
     private fun event(id: String) = Event(

@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.core.time.TurkishLocale
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.frequentFoods
 import com.m2redx.whtandroid.domain.repository.FoodRepository
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
 import dagger.assisted.Assisted
@@ -29,6 +30,8 @@ data class FoodPickerUiState(
     val entries: List<FoodEntry> = emptyList(),
     /** Eaten before, most recent first. */
     val usedFoods: List<Food> = emptyList(),
+    /** Those that are often part of this meal. */
+    val frequentFoods: List<Food> = emptyList(),
     val hasFailed: Boolean = false,
 )
 
@@ -46,8 +49,12 @@ class FoodPickerViewModel @AssistedInject constructor(
     val uiState: StateFlow<FoodPickerUiState?> = combine(
         foodRepository.observeEntries(date, date).map { entries -> entries.filter { it.meal == meal } },
         foodRepository.observeUsedFoods(),
+        foodRepository.observeEntries(date.minusDays(HABIT_DAYS), date)
+            .map { entries -> entries.filter { it.meal == meal }.frequentFoods() },
         hasFailed,
-    ) { entries, usedFoods, hasFailed -> FoodPickerUiState(meal, entries, usedFoods, hasFailed) }
+    ) { entries, usedFoods, frequentFoods, hasFailed ->
+        FoodPickerUiState(meal, entries, usedFoods, frequentFoods, hasFailed)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** @param onAdded called once it is stored. */
@@ -77,6 +84,7 @@ class FoodPickerViewModel @AssistedInject constructor(
     }
 
     private companion object {
+        const val HABIT_DAYS = 60L
         const val TAG = "FoodPickerViewModel"
     }
 }

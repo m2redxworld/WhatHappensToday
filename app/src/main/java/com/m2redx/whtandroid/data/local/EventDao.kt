@@ -27,6 +27,9 @@ interface EventDao {
     @Query("SELECT * FROM event_completions WHERE scheduledEpochDay BETWEEN :firstDay AND :lastDay")
     fun observeCompletions(firstDay: Long, lastDay: Long): Flow<List<EventCompletionEntity>>
 
+    @Query("SELECT * FROM event_completions")
+    fun observeAllCompletions(): Flow<List<EventCompletionEntity>>
+
     /** Emits after every change to the table, even when the number stays the same. */
     @Query("SELECT COUNT(*) FROM events")
     fun observeCount(): Flow<Int>
@@ -111,10 +114,20 @@ interface EventDao {
     @Query(ADD_WATER)
     suspend fun addWater(epochDay: Long, glasses: Int)
 
+    /** Does nothing for other events, or when what is left is not counted. */
+    @Query(
+        """
+        UPDATE medicines SET remainingHalves = MAX(0, remainingHalves + :doses * halvesPerDose)
+        WHERE id = (SELECT medicineId FROM events WHERE id = :eventId)
+        """,
+    )
+    suspend fun addDoses(eventId: String, doses: Int)
+
     /** @param water what is drunk by completing it, and taken away again when that is undone. */
     @Transaction
     suspend fun setCompleted(id: String, isCompleted: Boolean, updatedAt: Long, water: WaterEntity?) {
         val hasChanged = updateCompleted(id, isCompleted, updatedAt) > 0
+        if (hasChanged) addDoses(id, if (isCompleted) -1 else 1)
         if (hasChanged && water != null) addWater(water.epochDay, if (isCompleted) water.glasses else -water.glasses)
     }
 
@@ -122,6 +135,7 @@ interface EventDao {
     @Transaction
     suspend fun setCompleted(completion: EventCompletionEntity, isCompleted: Boolean, glasses: Int?) {
         val hasChanged = if (isCompleted) addCompletion(completion) != -1L else removeCompletion(completion) > 0
+        if (hasChanged) addDoses(completion.eventId, if (isCompleted) -1 else 1)
         if (hasChanged && glasses != null) addWater(completion.scheduledEpochDay, if (isCompleted) glasses else -glasses)
     }
 }

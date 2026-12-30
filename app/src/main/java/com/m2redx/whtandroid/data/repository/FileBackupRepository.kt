@@ -96,6 +96,9 @@ class FileBackupRepository @Inject constructor(
                 weights = dao.weights(),
                 periods = dao.periods(),
                 water = dao.water(),
+                medicines = dao.medicines(),
+                templates = dao.templates(),
+                templateExercises = dao.templateExercises(),
             )
         }
         val photo = preferences[DataStoreProfileRepository.OWN_PHOTO]?.let { File(photoDirectory, it) }
@@ -120,6 +123,9 @@ class FileBackupRepository @Inject constructor(
         deleteWeights()
         deletePeriods()
         deleteWater()
+        deleteMedicines()
+        deleteTemplateExercises()
+        deleteTemplates()
 
         insertEvents(tables.events)
         insertCompletions(tables.completions)
@@ -132,6 +138,9 @@ class FileBackupRepository @Inject constructor(
         insertWeights(tables.weights)
         insertPeriods(tables.periods)
         insertWater(tables.water)
+        insertMedicines(tables.medicines)
+        insertTemplates(tables.templates)
+        insertTemplateExercises(tables.templateExercises)
     }
 
     private fun read(uri: String): BackupContent =

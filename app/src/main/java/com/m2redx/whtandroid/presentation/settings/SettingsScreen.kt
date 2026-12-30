@@ -62,13 +62,16 @@ import com.m2redx.whtandroid.core.designsystem.component.RoundIconButton
 import com.m2redx.whtandroid.core.designsystem.component.SegmentedSelector
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.CalendarSettings
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.TimedReminderOptions
+import com.m2redx.whtandroid.presentation.eventform.EventTimePicker
 import com.m2redx.whtandroid.presentation.mustAskToNotify
 import com.m2redx.whtandroid.presentation.openAppSettings
 import com.m2redx.whtandroid.presentation.reminderLabel
+import java.time.LocalTime
 
 @Composable
 fun SettingsRoute(
@@ -116,7 +119,7 @@ fun SettingsRoute(
         onThemeChange = viewModel::setTheme,
         onRemindersChange = {
             viewModel.setReminders(it)
-            if (it.isEnabled && context.mustAskToNotify()) {
+            if ((it.isEnabled || it.summaryAt != null) && context.mustAskToNotify()) {
                 notificationRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         },
@@ -226,6 +229,7 @@ fun SettingsScreen(
                 uiState.reminders?.let {
                     ReminderSettings(it, canNotify, onRemindersChange, onOpenNotificationSettings)
                     if (it.isEnabled && canNotify) AlarmSettings(it, isAlarmMuted, onRemindersChange, onTryAlarm)
+                    SummarySettings(it, canNotify, onRemindersChange)
                 }
             }
             CardSection(title = stringResource(R.string.settings_meetings)) {
@@ -273,7 +277,7 @@ private fun ColumnScope.ReminderSettings(
         )
         Switch(checked = isOn, onCheckedChange = null)
     }
-    if (settings.isEnabled && !canNotify) {
+    if ((settings.isEnabled || settings.summaryAt != null) && !canNotify) {
         TextButton(onClick = onOpenNotificationSettings, modifier = Modifier.align(Alignment.End)) {
             Text(stringResource(R.string.settings_open_notifications))
         }
@@ -337,6 +341,63 @@ private fun ColumnScope.AlarmSettings(
         }
     }
 }
+
+/** One notification that sums up the day. */
+@Composable
+private fun SummarySettings(settings: ReminderSettings, canNotify: Boolean, onChange: (ReminderSettings) -> Unit) {
+    val time = settings.summaryAt
+    val isOn = time != null && canNotify
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = isOn, role = Role.Switch) {
+                onChange(settings.copy(summaryAt = if (it) time ?: SuggestedSummaryTime else null))
+            }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val isBlocked = time != null && !canNotify
+        RowText(
+            title = stringResource(R.string.settings_summary),
+            body = stringResource(if (isBlocked) R.string.settings_reminders_blocked else R.string.settings_summary_body),
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = isOn, onCheckedChange = null)
+    }
+    if (time == null || !canNotify) return
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button) { isPicking = true }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_summary_time),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = time.toTimeText(),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    if (isPicking) {
+        EventTimePicker(
+            title = stringResource(R.string.settings_summary_time),
+            initial = time,
+            onPick = { onChange(settings.copy(summaryAt = it)) },
+            onDismiss = { isPicking = false },
+        )
+    }
+}
+
+private val SuggestedSummaryTime = LocalTime.of(8, 0)
 
 @Composable
 private fun DefaultReminderDialog(selected: Int?, onSelect: (Int?) -> Unit, onDismiss: () -> Unit) {

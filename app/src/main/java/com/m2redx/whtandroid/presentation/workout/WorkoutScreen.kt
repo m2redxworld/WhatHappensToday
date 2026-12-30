@@ -81,6 +81,7 @@ import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.model.WorkoutSet
+import com.m2redx.whtandroid.domain.model.WorkoutTemplate
 import com.m2redx.whtandroid.presentation.DetailHeader
 import com.m2redx.whtandroid.presentation.navigation.WorkoutRoute
 import java.time.LocalDate
@@ -94,6 +95,7 @@ fun WorkoutRoute(
     viewModel: WorkoutViewModel = hiltViewModel<WorkoutViewModel, WorkoutViewModel.Factory> { it.create(route) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val rest by viewModel.rest.collectAsStateWithLifecycle()
     var isPicking by rememberSaveable { mutableStateOf(route.isAdding) }
     // Whoever came only to add an exercise and changes their mind goes back to where they were.
     var leavesWithPicker by rememberSaveable { mutableStateOf(route.isAdding) }
@@ -108,6 +110,14 @@ fun WorkoutRoute(
                 viewModel.addExercise(name, kind)
             },
             onBack = closePicker,
+            // Only to start with, so that nothing is added to a workout by accident.
+            templates = uiState?.takeIf { it.exercises.isEmpty() }?.templates.orEmpty(),
+            onTemplatePick = {
+                isPicking = false
+                leavesWithPicker = false
+                viewModel.addFromTemplate(it)
+            },
+            onTemplateRemove = viewModel::removeTemplate,
             modifier = modifier,
         )
     } else {
@@ -120,6 +130,10 @@ fun WorkoutRoute(
                 onSetCountChange = viewModel::setSetCount,
                 onInputChange = viewModel::onInputChange,
                 onCopyFirstSet = viewModel::copyFirstSetToEmptyOnes,
+                onFillLikeLastTime = viewModel::fillLikeLastTime,
+                onTemplatePick = viewModel::addFromTemplate,
+                onTemplateRemove = viewModel::removeTemplate,
+                onTemplateSave = viewModel::saveTemplate,
                 onSetAdd = viewModel::addSet,
                 onSetChange = viewModel::updateSet,
                 onSetRemove = viewModel::removeSet,
@@ -127,6 +141,13 @@ fun WorkoutRoute(
                 onBack = onBack,
                 onSaveClick = { viewModel.finish(onBack) },
                 onEditEvent = onEditEvent,
+            ),
+            rest = rest,
+            restActions = RestActions(
+                onStart = viewModel::startRest,
+                onExtend = viewModel::extendRest,
+                onStop = viewModel::stopRest,
+                onSecondsChange = viewModel::setRestSeconds,
             ),
             modifier = modifier,
         )
@@ -139,6 +160,10 @@ class WorkoutActions(
     val onSetCountChange: (Exercise, Int) -> Unit = { _, _ -> },
     val onInputChange: (setId: Long, SetInput) -> Unit = { _, _ -> },
     val onCopyFirstSet: (Exercise) -> Unit = {},
+    val onFillLikeLastTime: (Exercise) -> Unit = {},
+    val onTemplatePick: (WorkoutTemplate) -> Unit = {},
+    val onTemplateRemove: (WorkoutTemplate) -> Unit = {},
+    val onTemplateSave: (String) -> Unit = {},
     val onSetAdd: (Exercise, SetValues) -> Unit = { _, _ -> },
     val onSetChange: (setId: Long, SetValues) -> Unit = { _, _ -> },
     val onSetRemove: (setId: Long) -> Unit = {},
@@ -159,6 +184,8 @@ fun WorkoutScreen(
     inputs: Map<Long, SetInput>,
     actions: WorkoutActions,
     modifier: Modifier = Modifier,
+    rest: RestUiState? = null,
+    restActions: RestActions = RestActions(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val failedMessage = stringResource(R.string.timeline_update_failed)
@@ -173,6 +200,7 @@ fun WorkoutScreen(
     var openExerciseId by rememberSaveable { mutableStateOf<Long?>(null) }
     var openSetId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removedExerciseId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var isNamingTemplate by rememberSaveable { mutableStateOf(false) }
     // In landscape the keyboard leaves room for little more than one set.
     val isHeaderFixed = LocalWindowInfo.current.containerDpSize.height >= FixedHeaderMinHeight
     val header = @Composable {
@@ -200,6 +228,8 @@ fun WorkoutScreen(
                         .all { it.toValues(ExerciseKind.STRENGTH) != null },
                     onAddClick = actions.onAddExerciseClick,
                     onSaveClick = actions.onSaveClick,
+                    rest = rest?.takeIf { exercises.any { it.kind == ExerciseKind.STRENGTH } && !WindowInsets.isImeVisible },
+                    restActions = restActions,
                 )
             }
         },
@@ -232,6 +262,11 @@ fun WorkoutScreen(
                     )
                 }
             }
+            if (uiState != null && exercises.isEmpty() && uiState.templates.isNotEmpty()) {
+                item(key = "templates") {
+                    TemplatesCard(uiState.templates, actions.onTemplatePick, actions.onTemplateRemove, contentWidth)
+                }
+            }
             items(exercises, key = { it.id }) { exercise ->
                 ExerciseCard(
                     exercise = exercise,
@@ -256,9 +291,27 @@ fun WorkoutScreen(
                     modifier = contentWidth.animateItem(),
                 )
             }
+            if (exercises.isNotEmpty()) {
+                item(key = "save-template") {
+                    TextButton(onClick = { isNamingTemplate = true }, modifier = Modifier.animateItem()) {
+                        Text(stringResource(R.string.template_save))
+                    }
+                }
+            }
         }
     }
 
+    if (isNamingTemplate) {
+        TemplateNameDialog(
+            initial = uiState?.title.orEmpty(),
+            usedNames = uiState?.templates.orEmpty().map { it.name },
+            onSave = {
+                isNamingTemplate = false
+                actions.onTemplateSave(it)
+            },
+            onDismiss = { isNamingTemplate = false },
+        )
+    }
     exercises.find { it.id == openExerciseId }?.let { exercise ->
         val set = exercise.sets.find { it.id == openSetId }
         val close = { openExerciseId = null }
@@ -296,13 +349,29 @@ internal fun Exercise.suggestNextSet(): SetValues? = previousSets.getOrNull(sets
 
 /** Everything is stored as it is entered, but people look for a button that says so and brings them back. */
 @Composable
-private fun BottomBar(hasExercises: Boolean, canSave: Boolean, onAddClick: () -> Unit, onSaveClick: () -> Unit) {
-    Box(
+private fun BottomBar(
+    hasExercises: Boolean,
+    canSave: Boolean,
+    onAddClick: () -> Unit,
+    onSaveClick: () -> Unit,
+    rest: RestUiState?,
+    restActions: RestActions,
+) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (rest != null) {
+            RestBar(
+                rest = rest,
+                actions = restActions,
+                modifier = Modifier
+                    .widthIn(max = MaxContentWidth)
+                    .padding(start = 20.dp, top = 8.dp, end = 20.dp),
+            )
+        }
         Row(
             modifier = Modifier
                 .widthIn(max = MaxContentWidth)
@@ -451,6 +520,11 @@ private fun StrengthSets(
                     isLast = index == sets.lastIndex,
                     onChange = { actions.onInputChange(set.id, it) },
                 )
+            }
+        }
+        if (exercise.previousSets.isNotEmpty() && sets.all { it.isEmpty }) {
+            TextButton(onClick = { actions.onFillLikeLastTime(exercise) }, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.workout_fill_last_time))
             }
         }
         if (sets.size > 1 && sets.first().isDone && sets.any { it.isEmpty }) {
@@ -668,7 +742,7 @@ private fun NumberField(
 }
 
 @Composable
-private fun ConfirmDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ConfirmDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

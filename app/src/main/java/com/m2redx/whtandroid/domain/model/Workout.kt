@@ -27,6 +27,9 @@ data class WorkoutSet(val id: Long, val values: SetValues) {
     val isEmpty: Boolean get() = (values as? SetValues.Strength)?.isEmpty == true
 }
 
+/** The exercises of a workout done before, to start another one from. */
+data class WorkoutTemplate(val id: Long, val name: String, val exercises: List<String>)
+
 /** Whole grams, metres and seconds, so that nothing is lost to rounding. */
 sealed interface SetValues {
 

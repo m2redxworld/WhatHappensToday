@@ -20,6 +20,7 @@ class EventMenuActions(
     val onEdit: (EventItem) -> Unit = {},
     val onMove: (List<EventItem>, LocalDate) -> Unit = { _, _ -> },
     val onDelete: (EventItem) -> Unit = {},
+    val onHabit: (EventItem) -> Unit = {},
 )
 
 /** @param content gets what opens the menu, or null for a meeting, which can only be changed in its own calendar. */
@@ -55,6 +56,9 @@ internal fun EventMenuBox(
                 if (item.scheduledDate != tomorrow) {
                     Entry(stringResource(R.string.event_move_tomorrow)) { actions.onMove(listOf(item), tomorrow) }
                 }
+            }
+            if (isRepeating && item.event.type.isCompletable) {
+                Entry(stringResource(R.string.habit_open)) { actions.onHabit(item) }
             }
             Entry(stringResource(R.string.action_edit)) { actions.onEdit(item) }
             // Can be taken back, so only what reaches further than this one day is worth a question.

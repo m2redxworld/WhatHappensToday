@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.food
 
+import com.m2redx.whtandroid.core.text.halvesText
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.Meal
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute

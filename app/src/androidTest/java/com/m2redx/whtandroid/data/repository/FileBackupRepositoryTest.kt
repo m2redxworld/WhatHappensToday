@@ -16,6 +16,7 @@ import com.m2redx.whtandroid.core.account.SignInResult
 import com.m2redx.whtandroid.data.local.EventCompletionEntity
 import com.m2redx.whtandroid.data.local.EventEntity
 import com.m2redx.whtandroid.data.local.FoodEntryEntity
+import com.m2redx.whtandroid.data.local.MedicineEntity
 import com.m2redx.whtandroid.data.local.PeriodEntity
 import com.m2redx.whtandroid.data.local.PetEntity
 import com.m2redx.whtandroid.data.local.ShoppingItemEntity
@@ -25,6 +26,8 @@ import com.m2redx.whtandroid.data.local.WeightEntity
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
 import com.m2redx.whtandroid.data.local.WorkoutSetEntity
+import com.m2redx.whtandroid.data.local.WorkoutTemplateEntity
+import com.m2redx.whtandroid.data.local.WorkoutTemplateExerciseEntity
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.ExerciseKind
@@ -212,7 +215,7 @@ class FileBackupRepositoryTest {
                     listOf(
                         EventEntity(
                             id, id, "Not", EventType.ROUTINE, 5, 6, false, "Europe/Istanbul", "FREQ=DAILY", 15,
-                            false, 1, 2, EventCategory.WORKOUT, petId = "p$id", ringsAsAlarm = true,
+                            false, 1, 2, EventCategory.WORKOUT, petId = "p$id", ringsAsAlarm = true, medicineId = "m$id",
                         ),
                     ),
                 )
@@ -226,6 +229,9 @@ class FileBackupRepositoryTest {
                 insertWeights(listOf(WeightEntity(20_811, 71.5)))
                 insertPeriods(listOf(PeriodEntity(20_800, null)))
                 insertWater(listOf(WaterEntity(20_811, 6)))
+                insertMedicines(listOf(MedicineEntity("m$id", "D vitamini", 1, 30, 7)))
+                insertTemplates(listOf(WorkoutTemplateEntity(4, "Göğüs $id")))
+                insertTemplateExercises(listOf(WorkoutTemplateExerciseEntity(5, 4, "Bench", ExerciseKind.STRENGTH, 3)))
             }
             dataStore.edit {
                 it[Theme] = id
@@ -240,7 +246,8 @@ class FileBackupRepositoryTest {
         suspend fun rows(): List<List<Any>> = with(database.backupDao()) {
             listOf(
                 events(), completions(), shoppingItems(), shoppingProducts(), exercises(),
-                sets(), foods(), pets(), weights(), periods(), water(),
+                sets(), foods(), pets(), weights(), periods(), water(), medicines(),
+                templates(), templateExercises(),
             )
         }
 

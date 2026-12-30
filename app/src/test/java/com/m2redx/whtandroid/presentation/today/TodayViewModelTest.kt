@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeMedicineRepository
 import com.m2redx.whtandroid.testing.FakeProfileRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import com.m2redx.whtandroid.testing.FakeShoppingRepository
@@ -37,7 +38,7 @@ class TodayViewModelTest {
     private val repository = FakeEventRepository()
     private val shopping = FakeShoppingRepository()
     private val workouts = FakeWorkoutRepository()
-    private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository(), shopping, workouts)
+    private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository(), shopping, workouts, FakeMedicineRepository())
     private val viewModel by lazy { TodayViewModel(repository, planReader, shopping, workouts, FakeProfileRepository(), time) }
 
     private val state get() = checkNotNull(viewModel.uiState.value)

@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- At the end of the rest between two sets. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Steps are read from Health Connect, never written. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -92,6 +94,9 @@
         </receiver>
         <receiver
             android:name=".data.reminder.ReminderActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".data.workout.RestReceiver"
             android:exported="false" />
 
         <receiver

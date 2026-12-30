@@ -21,6 +21,7 @@ import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.account.ConnectionState
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -71,7 +72,7 @@ class SettingsScreenTest {
     fun blockedNotificationsAreShownAsOff() {
         show(canNotify = false)
 
-        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNode(isToggleable() and hasText("Hatırlatma bildirimleri")).assertIsOff()
         compose.onNodeWithText("Bildirimlere izin ver").performScrollTo().assertIsDisplayed()
     }
 
@@ -126,6 +127,21 @@ class SettingsScreenTest {
         compose.onNodeWithText("Google hesabından çık").performScrollTo().performClick()
 
         assertEquals(listOf("disconnect"), accountClicks)
+    }
+
+    @Test
+    fun theMorningSummaryIsOffUntilItIsTurnedOn() {
+        var uiState by mutableStateOf(SettingsUiState(ThemePreference.SYSTEM, ReminderSettings()))
+        show(canNotify = true, uiState = { uiState }, calendarAccess = CalendarAccess.NOT_GRANTED)
+
+        compose.onNodeWithText("Özetin saati").assertDoesNotExist()
+        compose.onNode(hasText("Sabah özeti") and isToggleable()).performScrollTo().assertIsOff().performClick()
+        assertEquals(ReminderSettings(summaryAt = LocalTime.of(8, 0)), changes.last())
+
+        uiState = SettingsUiState(ThemePreference.SYSTEM, changes.last())
+        compose.onNode(hasText("Özetin saati") and hasText("08:00")).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Sabah özeti") and isToggleable()).performClick()
+        assertEquals(ReminderSettings(), changes.last())
     }
 
     private fun show(

@@ -60,7 +60,39 @@ data class WorkoutSetEntity(
     val meters: Int?,
 )
 
+/** A workout to start from, such as a leg day. */
+@Serializable
+@Entity(tableName = "workout_templates")
+data class WorkoutTemplateEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
+
+/** @property setCount only for strength. */
+@Serializable
+@Entity(
+    tableName = "workout_template_exercises",
+    indices = [Index("templateId")],
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutTemplateEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["templateId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class WorkoutTemplateExerciseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val templateId: Long,
+    val name: String,
+    val kind: ExerciseKind,
+    val setCount: Int,
+)
+
 /** Results of queries, not tables. */
+data class TemplateWithExercises(
+    @Embedded val template: WorkoutTemplateEntity,
+    @Relation(parentColumn = "id", entityColumn = "templateId") val exercises: List<WorkoutTemplateExerciseEntity>,
+)
+
 data class ExerciseWithSets(
     @Embedded val exercise: WorkoutExerciseEntity,
     @Relation(parentColumn = "id", entityColumn = "exerciseId") val sets: List<WorkoutSetEntity>,

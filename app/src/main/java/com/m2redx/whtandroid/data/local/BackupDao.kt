@@ -40,6 +40,15 @@ interface BackupDao {
     @Query("SELECT * FROM water_days")
     suspend fun water(): List<WaterEntity>
 
+    @Query("SELECT * FROM medicines")
+    suspend fun medicines(): List<MedicineEntity>
+
+    @Query("SELECT * FROM workout_templates")
+    suspend fun templates(): List<WorkoutTemplateEntity>
+
+    @Query("SELECT * FROM workout_template_exercises")
+    suspend fun templateExercises(): List<WorkoutTemplateExerciseEntity>
+
     @Query("DELETE FROM events")
     suspend fun deleteEvents()
 
@@ -73,6 +82,15 @@ interface BackupDao {
     @Query("DELETE FROM water_days")
     suspend fun deleteWater()
 
+    @Query("DELETE FROM medicines")
+    suspend fun deleteMedicines()
+
+    @Query("DELETE FROM workout_templates")
+    suspend fun deleteTemplates()
+
+    @Query("DELETE FROM workout_template_exercises")
+    suspend fun deleteTemplateExercises()
+
     @Insert
     suspend fun insertEvents(rows: List<EventEntity>)
 
@@ -105,4 +123,13 @@ interface BackupDao {
 
     @Insert
     suspend fun insertWater(rows: List<WaterEntity>)
+
+    @Insert
+    suspend fun insertMedicines(rows: List<MedicineEntity>)
+
+    @Insert
+    suspend fun insertTemplates(rows: List<WorkoutTemplateEntity>)
+
+    @Insert
+    suspend fun insertTemplateExercises(rows: List<WorkoutTemplateExerciseEntity>)
 }

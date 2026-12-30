@@ -40,6 +40,13 @@ data object SuggestionRoute
 data object CycleRoute
 
 @Serializable
+data object MedicineRoute
+
+/** How well a repeating event has been kept up. */
+@Serializable
+data class HabitRoute(val eventId: String)
+
+@Serializable
 data object IntroRoute
 
 @Serializable

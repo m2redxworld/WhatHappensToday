@@ -10,7 +10,7 @@ import com.m2redx.whtandroid.domain.model.EventType
 import kotlinx.serialization.Serializable
 
 @Serializable
-@Entity(tableName = "events", indices = [Index("startAt"), Index("petId")])
+@Entity(tableName = "events", indices = [Index("startAt"), Index("petId"), Index("medicineId")])
 data class EventEntity(
     @PrimaryKey val id: String,
     val title: String,
@@ -29,6 +29,7 @@ data class EventEntity(
     @ColumnInfo(defaultValue = "GENERAL") val category: EventCategory,
     val petId: String? = null,
     val ringsAsAlarm: Boolean? = null,
+    val medicineId: String? = null,
 )
 
 fun EventEntity.toDomain() = Event(
@@ -48,6 +49,7 @@ fun EventEntity.toDomain() = Event(
     category = category,
     petId = petId,
     ringsAsAlarm = ringsAsAlarm,
+    medicineId = medicineId,
 )
 
 fun Event.toEntity() = EventEntity(
@@ -67,4 +69,5 @@ fun Event.toEntity() = EventEntity(
     category = category,
     petId = petId,
     ringsAsAlarm = ringsAsAlarm,
+    medicineId = medicineId,
 )

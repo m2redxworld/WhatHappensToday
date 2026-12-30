@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeCycleRepository
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeMedicineRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import com.m2redx.whtandroid.testing.FakeShoppingRepository
 import com.m2redx.whtandroid.testing.FakeWorkoutRepository
@@ -37,7 +38,7 @@ class CalendarViewModelTest {
     private val repository = FakeEventRepository()
     private val shopping = FakeShoppingRepository()
     private val workouts = FakeWorkoutRepository()
-    private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository(), shopping, workouts)
+    private val planReader = PlanReader(repository, FakeDeviceCalendarRepository(), FakeSettingsRepository(), shopping, workouts, FakeMedicineRepository())
     private val viewModel by lazy { CalendarViewModel(repository, planReader, FakeCycleRepository(), time) }
     private val state get() = checkNotNull(viewModel.uiState.value)
 

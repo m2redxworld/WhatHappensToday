@@ -1,6 +1,6 @@
 # What Happens Today?
 
-Sesle çalışan kişisel günlük planlayıcı. "Yarın akşam 7'de spor" dersin, uygulama günü, saati ve tekrarı cümleden çıkarıp plana ekler. Planın yanında alışveriş listesi, antrenman, yemek, adım, kilo, evcil hayvan bakımı ve döngü takibi de aynı yerde durur.
+Sesle çalışan kişisel günlük planlayıcı. "Yarın akşam 7'de spor" dersin, uygulama günü, saati ve tekrarı cümleden çıkarıp plana ekler. Planın yanında alışveriş listesi, antrenman, yemek, adım, kilo, ilaç, evcil hayvan bakımı ve döngü takibi de aynı yerde durur.
 
 Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kayıtlar yalnızca telefonda tutulur; uygulamanın kendi sunucusu yoktur.
 
@@ -23,13 +23,18 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 - Arama: plan başlıkları ve notları, listelerdeki ürünler, antrenmanlardaki hareketler. Türkçe karakter yazmadan da bulur.
 - Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
 - Bildirimle ya da alarm gibi çalarak hatırlatma.
+- Sabah özeti (isteğe bağlı): seçilen saatte günün planlarını, yarım kalanları ve bitmek üzere olan ilaçları tek bildirimde toplar.
+- Alışkanlık serisi: tekrar eden planların kaç gündür aksamadığı, en uzun seri ve ay ay geçmişi.
 - Ana ekran widget'ı: sıradaki plan ve günün kalanı, işaretleme, sesle ya da yazarak ekleme.
 - İstenirse telefon takvimindeki toplantılar da planda görünür (yalnızca okunur).
 
 **Listeler ve sağlık**
 - Alışveriş listesi: daha önce alınan ürünlerden öneri, ürün işaretleme.
 - Antrenman: hareket kataloğu ve çizimleri, her set için tekrar ve ağırlık ya da süre ve mesafe, son 30 günün grafiği.
-- Yemek: öğün öğün kayıt, kalori, karbonhidrat, protein ve yağ dağılımı.
+- Hazır antrenmanlar, geçen seferki setleri tek dokunuşla doldurma ve set arası sayacı. Süre bitince ekran kapalıyken de titretir.
+- Yemek: öğün öğün kayıt, kalori, karbonhidrat, protein ve yağ dağılımı. Günlük kalori ve protein hedefi; vücut bilgilerinden tahmin de önerilir.
+- Sık yenenler listenin başında; bir öğün, geçen seferki haliyle tek dokunuşla eklenir.
+- İlaç takibi: her saat için hatırlatma, kutuda kalan adet ve bitmeden uyarı. Dozu kullanıcı girer, uygulama doz önermez.
 - Su: günlük bardak sayısı ve hedef, son 7 günün grafiği. Su hatırlatmasını tamamlamak da sayılır.
 - Health Connect üzerinden günlük adım, kilo takibi ve bazal metabolizma (Mifflin-St Jeor).
 - Haftalık özet, bir önceki haftayla karşılaştırmalı.
@@ -110,14 +115,15 @@ app/src/main/java/com/m2redx/whtandroid/
 │   ├── account/          Google oturumunun arayüzü
 │   ├── designsystem/     Renkler, yazı tipi, ortak bileşenler
 │   ├── di/               Hilt modülleri
+│   ├── text/             Yarımlı adetlerin yazımı
 │   └── time/             Saat akışı, Türkçe tarih biçimleri
 ├── domain/
 │   ├── model/            Event, Workout, Food, Pet, Cycle...
 │   ├── repository/       Depo arayüzleri
 │   ├── speech/           Türkçe cümleden plan okuma
 │   ├── recurrence/       Tekrarların hangi günlere düştüğü
-│   ├── reminder/         Hatırlatma kuralları
-│   ├── plan/             Planlar ve toplantıları birleştirme
+│   ├── reminder/         Hatırlatma kuralları, sabah özeti
+│   ├── plan/             Planlar ve toplantıları birleştirme, seriler
 │   ├── search/           Planlarda arama ve sıralama
 │   ├── suggestion/       Öneri kuralları
 │   ├── health/           Antrenman gelişimi, haftalık özet
@@ -133,7 +139,8 @@ app/src/main/java/com/m2redx/whtandroid/
     ├── capture/ eventform/                 Ses ekranı ve plan formu
     ├── shopping/ workout/ steps/           Plan içerikleri ve adım kartı
     ├── search/                             Arama ekranı
-    ├── week/ suggestion/ cycle/ pet/       Özet, öneriler, takipler
+    ├── habit/                              Seri ve geçmiş
+    ├── week/ suggestion/ cycle/ pet/ medicine/   Özet, öneriler, takipler
     ├── profile/ settings/ welcome/ intro/  Kişisel ekranlar ve ilk açılış
     ├── account/                            Google hesabına bağlanma
     ├── notice/                             "Geri al" bildirimi
@@ -150,7 +157,11 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Arama.** [`PlanSearch`](app/src/main/java/com/m2redx/whtandroid/domain/search/PlanSearch.kt) sözcüklerin başlangıcına bakar ve karşılaştırmayı bellekte yapar, çünkü SQLite Türkçe harfleri tanımaz. Tekrar eden plan sonuçlarda bir kez, sıradaki günüyle çıkar; listesinde bir şey bulunan günler ayrıca görünür. Telefon takvimindeki toplantılar aranmaz.
 
-**Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur.
+**Hatırlatmalar.** [`ReminderCoordinator`](app/src/main/java/com/m2redx/whtandroid/domain/reminder/ReminderCoordinator.kt) her zaman yalnızca bir sonraki anı kurar. Alarm geldiğinde gerisi planlardan yeniden hesaplanır; bu yüzden silinen ya da değişen bir plandan artık alarm kalmaz. Telefon yeniden başlatıldığında da tekrar kurulur. Sabah özeti de aynı yoldan kurulur, günde bir kez gelir; telefon kapalıysa en çok 4 saat gecikmeyle gösterilir, daha geç kalırsa o gün atlanır.
+
+**İlaçlar.** İlacın her saati, ilaca bağlı ve her gün tekrar eden bir plandır; hatırlatma, işaretleme ve seri bu yüzden ayrıca yazılmadı. Doz nereden işaretlenirse işaretlensin kutudaki adet aynı işlemde düşer, geri alınınca eklenir. Adetler yarımlık olarak saklanır, böylece yarım tablet de sayılabilir.
+
+**Seriler.** [`Streaks.kt`](app/src/main/java/com/m2redx/whtandroid/domain/plan/Streaks.kt) yalnızca planın düştüğü günlere bakar; haftada üç gün yapılan bir spor aradaki günlerde seriyi bozmaz. Bugün henüz yapılmadıysa seri bozulmuş sayılmaz.
 
 **Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) günün kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
@@ -162,7 +173,7 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 ## Veritabanı
 
-Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçişler bunlara karşı test edilir.
+Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçişler bunlara karşı test edilir.
 
 | Sürüm | Eklenen |
 |---|---|
@@ -175,6 +186,7 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 | 7 | `weights` |
 | 8 | `periods`, plana özel alarm seçimi |
 | 9 | `water_days` |
+| 10 | `medicines`, planın ilacı, `workout_templates`, `workout_template_exercises` |
 
 ## Gizlilik ve izinler
 
@@ -192,11 +204,12 @@ Room, sürüm 9. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geçi
 | `RECEIVE_BOOT_COMPLETED` | Yeniden başlatınca hatırlatmaları kurma |
 | `READ_CALENDAR` | Toplantıları gösterme. İsteğe bağlı. |
 | `health.READ_STEPS` | Adımları gösterme. İsteğe bağlı. |
+| `VIBRATE` | Set arası bitince titreme |
 | `INTERNET` | Yalnızca bağlı Google hesabının fotoğrafı |
 
 ## Testler
 
-288 test var: 189 birim, 99 cihaz testi (29 Aralık 2026).
+317 test var: 209 birim, 108 cihaz testi (30 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -253,13 +266,22 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Yayın sürümünde kod ve kaynak küçültme. Ana ekran aracının ihtiyaç duyduğu iki kural `app/proguard-rules.pro` dosyasında; onlar olmadan araç yayın sürümünde yüklenmiyor.
 - Uygulama TalkBack ile gezildi: sekme sırası, planın saatiyle birlikte okunması, arama alanlarının adı, listeye eklemenin sesli onayı ve tek seçimli etiketler düzeltildi.
 
+**30 Aralık 2026**
+- Sabah özeti bildirimi.
+- Alışkanlık serisi ve geçmişi.
+- Hazır antrenmanlar, "Geçen seferkini doldur" ve set arası sayacı.
+- Günlük kalori ve protein hedefi; sık yenenler ve "Geçen seferkinin aynısı".
+- İlaç takibi ve kutu bitmeden uyarı.
+
 ## Sıradakiler
 
-Planlanan özelliklerin hepsi yapıldı; sırada yayın hazırlığı var.
+- Uygulama kilidi.
+- Aileyle ortak alışveriş listesi (sunucu gerektirir).
+- Yayın hazırlığı.
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 
-**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Yatay düzen ve ana ekran aracı ekran okuyucuyla denenmedi. Küçültülmüş yayın sürümü emülatörde elle denendi; otomatik testler küçültülmemiş sürümde çalışır.
+**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Yatay düzen ve ana ekran aracı ekran okuyucuyla denenmedi. 30 Aralık'ta eklenen ekranlar ekran okuyucuyla ve küçültülmüş sürümde henüz denenmedi. Küçültülmüş yayın sürümü emülatörde elle denendi; otomatik testler küçültülmemiş sürümde çalışır.
 
 ## Lisans
 

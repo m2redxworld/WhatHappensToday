@@ -87,4 +87,49 @@ interface WorkoutDao {
 
     @Query("DELETE FROM workout_sets WHERE id = :id")
     suspend fun deleteSet(id: Long)
+
+    @Transaction
+    @Query("SELECT * FROM workout_templates ORDER BY id DESC")
+    fun observeTemplates(): Flow<List<TemplateWithExercises>>
+
+    @Transaction
+    @Query("SELECT * FROM workout_templates WHERE id = :id")
+    suspend fun findTemplate(id: Long): TemplateWithExercises?
+
+    @Query("DELETE FROM workout_templates WHERE name = :name")
+    suspend fun deleteTemplatesNamed(name: String)
+
+    @Query("DELETE FROM workout_templates WHERE id = :id")
+    suspend fun deleteTemplate(id: Long)
+
+    @Insert
+    suspend fun insertTemplate(template: WorkoutTemplateEntity): Long
+
+    @Insert
+    suspend fun insertTemplateExercises(exercises: List<WorkoutTemplateExerciseEntity>)
+
+    /** Takes the place of one with the same name. */
+    @Transaction
+    suspend fun saveTemplate(name: String, exercises: List<WorkoutTemplateExerciseEntity>) {
+        deleteTemplatesNamed(name)
+        val id = insertTemplate(WorkoutTemplateEntity(name = name))
+        insertTemplateExercises(exercises.map { it.copy(templateId = id) })
+    }
+
+    @Query("SELECT id FROM workout_exercises WHERE eventId = :eventId AND epochDay = :epochDay AND `key` = :key AND kind = :kind")
+    suspend fun findExerciseId(eventId: String, epochDay: Long, key: String, kind: ExerciseKind): Long?
+
+    /** All or nothing. Exercises that are there already stay as they are. */
+    @Transaction
+    suspend fun addFromTemplate(templateId: Long, toExercise: (WorkoutTemplateExerciseEntity) -> WorkoutExerciseEntity) {
+        findTemplate(templateId)?.exercises.orEmpty().sortedBy { it.id }.forEach {
+            val exercise = toExercise(it)
+            with(exercise) {
+                if (!hasExercise(eventId, epochDay, key, kind)) {
+                    insertExercise(exercise)
+                    setSetCount(findExerciseId(eventId, epochDay, key, kind)!!, it.setCount)
+                }
+            }
+        }
+    }
 }

@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.domain.model.DeviceMeeting
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.ListProgress
+import com.m2redx.whtandroid.domain.model.Medicine
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -22,6 +23,10 @@ data class EventItem(
     val listProgress: ListProgress? = null,
     /** Exercises logged for this day. */
     val exerciseCount: Int = 0,
+    /** How often in a row a repeating event was done, up to and including this day. */
+    val streak: Int = 0,
+    /** Set when this is about taking one. */
+    val medicine: Medicine? = null,
 ) {
     /** Unique within a list, even when a recurring event appears more than once. */
     val key: String get() = "${event.id}@$scheduledDate"
@@ -36,6 +41,8 @@ fun EventOccurrence.toItem(displayZone: ZoneId) = EventItem(
     meeting = meeting,
     listProgress = listProgress,
     exerciseCount = exerciseCount,
+    streak = streak,
+    medicine = medicine,
 )
 
 fun Event.toUndatedItem(listProgress: ListProgress?, exerciseCount: Int) = EventItem(

@@ -3,6 +3,7 @@ package com.m2redx.whtandroid.domain.reminder
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -32,6 +33,8 @@ interface ReminderNotifier {
     /** @param isAlarm rings until it is stopped, instead of a short sound. */
     fun show(occurrence: EventOccurrence, isAlarm: Boolean)
 
+    fun showSummary(summary: MorningSummary)
+
     /** Rings at once, so that the user can hear whether it works. */
     fun showExample()
 }
@@ -41,4 +44,9 @@ interface ReminderHistory {
     suspend fun lastCheck(): Instant?
 
     suspend fun setLastCheck(at: Instant?)
+
+    /** The day of the last morning summary, or null while there are none. */
+    suspend fun lastSummary(): LocalDate?
+
+    suspend fun setLastSummary(day: LocalDate?)
 }

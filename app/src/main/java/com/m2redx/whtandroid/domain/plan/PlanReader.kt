@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.dayFor
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.MedicineRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
@@ -26,6 +27,7 @@ class PlanReader @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val shoppingRepository: ShoppingRepository,
     private val workoutRepository: WorkoutRepository,
+    private val medicineRepository: MedicineRepository,
 ) {
     /** Same range and order as [EventRepository.observeOccurrences]. */
     fun observeOccurrences(from: LocalDate, to: LocalDate, displayZone: ZoneId): Flow<List<EventOccurrence>> {
@@ -41,10 +43,18 @@ class PlanReader @Inject constructor(
             eventRepository.observeOccurrences(from, to, displayZone),
             shoppingRepository.observeProgress(),
             workoutRepository.observeExerciseCounts(),
-        ) { occurrences, progress, exerciseCounts ->
+            eventRepository.observeCompletedDays(),
+            medicineRepository.observeMedicines(),
+        ) { occurrences, progress, exerciseCounts, completedDays, medicines ->
+            val medicinesById = medicines.associateBy { it.id }
             occurrences.map {
                 val day = it.event.dayFor(it.scheduledDate)
-                it.copy(listProgress = progress[day], exerciseCount = exerciseCounts[day] ?: 0)
+                it.copy(
+                    listProgress = progress[day],
+                    exerciseCount = exerciseCounts[day] ?: 0,
+                    streak = it.event.streakOn(it.scheduledDate, completedDays[it.event.id].orEmpty()),
+                    medicine = medicinesById[it.event.medicineId],
+                )
             }
         }
         return combine(own, meetings) { own, others ->

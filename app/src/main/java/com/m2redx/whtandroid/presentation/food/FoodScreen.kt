@@ -26,8 +26,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.NutritionGoal
 import com.m2redx.whtandroid.presentation.DayHeader
 import com.m2redx.whtandroid.presentation.dateOfPage
 import com.m2redx.whtandroid.presentation.rememberDayPagerState
@@ -63,6 +65,8 @@ fun FoodRoute(
             onRemove = viewModel::remove,
             onAddWater = viewModel::addWater,
             onWaterGoalChange = viewModel::setWaterGoal,
+            onGoalChange = viewModel::setGoal,
+            onRepeat = viewModel::repeat,
             bottomPadding = bottomPadding,
             modifier = modifier,
         )
@@ -71,6 +75,7 @@ fun FoodRoute(
 
 /**
  * @param onChange gets the id of an entry, the calories and nutrients of one portion and the number of half portions.
+ * @param onRepeat gets what was eaten before, to be eaten again on the given day.
  * @param bottomPadding height of whatever floats over the end of the list.
  */
 @Composable
@@ -82,6 +87,8 @@ internal fun FoodScreen(
     onRemove: (Long) -> Unit,
     onAddWater: (LocalDate, Int) -> Unit,
     onWaterGoalChange: (Int?) -> Unit,
+    onGoalChange: (NutritionGoal) -> Unit,
+    onRepeat: (LocalDate, List<FoodEntry>) -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
 ) {
@@ -102,6 +109,19 @@ internal fun FoodScreen(
         )
     }
 
+    var isSettingGoal by rememberSaveable { mutableStateOf(false) }
+    if (isSettingGoal) {
+        GoalDialog(
+            goal = uiState.goal,
+            body = uiState.body,
+            today = uiState.today,
+            onSave = {
+                isSettingGoal = false
+                onGoalChange(it)
+            },
+            onDismiss = { isSettingGoal = false },
+        )
+    }
     HorizontalPager(
         state = rememberDayPagerState(uiState.selectedDate, onDateChange),
         modifier = modifier.fillMaxSize(),
@@ -141,14 +161,19 @@ internal fun FoodScreen(
                         )
                     }
                 }
-                if (entries.isNotEmpty()) {
-                    item(key = "total") { DayTotalCard(entries, modifier = contentWidth) }
+                item(key = "total") {
+                    DayTotalCard(entries, uiState.goal, onGoalClick = { isSettingGoal = true }, modifier = contentWidth)
                 }
                 item(key = "meals") {
                     MealsCard(
                         entries = entries,
                         onAddClick = { onAddClick(date, it) },
                         onEntryClick = { editedId = it.id },
+                        lastMeal = { meal ->
+                            // Nobody knows yet what will be eaten.
+                            if (date <= uiState.today) uiState.days.lastMeal(date, meal) else emptyList()
+                        },
+                        onRepeatClick = { onRepeat(date, it) },
                         modifier = contentWidth,
                     )
                 }
@@ -173,6 +198,8 @@ private fun FoodPreview() {
                 onRemove = {},
                 onAddWater = { _, _ -> },
                 onWaterGoalChange = {},
+                onGoalChange = {},
+                onRepeat = { _, _ -> },
             )
         }
     }

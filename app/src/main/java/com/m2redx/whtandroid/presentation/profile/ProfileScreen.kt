@@ -1,9 +1,9 @@
 package com.m2redx.whtandroid.presentation.profile
 
-import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,6 +55,7 @@ import com.m2redx.whtandroid.core.designsystem.component.SymbolBox
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Medicine
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.Profile
@@ -67,6 +68,7 @@ import com.m2redx.whtandroid.presentation.pet.label
 fun ProfileRoute(
     onBack: () -> Unit,
     onPetClick: (Pet) -> Unit,
+    onMedicinesClick: () -> Unit,
     onCycleClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -86,6 +88,7 @@ fun ProfileRoute(
                 onBodyChange = viewModel::setBody,
                 onAddPet = viewModel::addPet,
                 onPetClick = onPetClick,
+                onMedicinesClick = onMedicinesClick,
                 onCycleClick = onCycleClick,
                 onFailureShown = viewModel::onFailureShown,
                 onBack = onBack,
@@ -102,6 +105,7 @@ class ProfileActions(
     val onBodyChange: (BodyInfo) -> Unit = {},
     val onAddPet: (String, PetKind) -> Unit = { _, _ -> },
     val onPetClick: (Pet) -> Unit = {},
+    val onMedicinesClick: () -> Unit = {},
     val onCycleClick: () -> Unit = {},
     val onFailureShown: () -> Unit = {},
     val onBack: () -> Unit = {},
@@ -158,8 +162,13 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                         }
                     }
                 }
+                CardSection(title = stringResource(R.string.medicine_title)) {
+                    LinkRow(medicinesText(uiState.medicines), actions.onMedicinesClick)
+                }
                 if (uiState.offersCycle) {
-                    CardSection(title = stringResource(R.string.cycle_title)) { CycleRow(actions.onCycleClick) }
+                    CardSection(title = stringResource(R.string.cycle_title)) {
+                        LinkRow(stringResource(R.string.cycle_profile_body), actions.onCycleClick)
+                    }
                 }
                 CardSection(title = stringResource(R.string.profile_pets)) {
                     if (uiState.pets.isEmpty()) {
@@ -285,7 +294,7 @@ private fun BodyRow(@StringRes label: Int, value: String?, onEdit: () -> Unit) =
 }
 
 @Composable
-private fun CycleRow(onClick: () -> Unit) = Row(
+private fun LinkRow(text: String, onClick: () -> Unit) = Row(
     modifier = Modifier
         .fillMaxWidth()
         .clip(MaterialTheme.shapes.small)
@@ -295,11 +304,21 @@ private fun CycleRow(onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(
-        text = stringResource(R.string.cycle_profile_body),
+        text = text,
         modifier = Modifier.weight(1f),
         style = MaterialTheme.typography.bodyLarge,
     )
     Icon(painterResource(R.drawable.ic_next), contentDescription = null)
+}
+
+@Composable
+private fun medicinesText(medicines: List<Medicine>): String {
+    val low = medicines.filter { it.isRunningLow }
+    return when {
+        medicines.isEmpty() -> stringResource(R.string.medicine_profile_body)
+        low.isEmpty() -> medicines.joinToString { it.name }
+        else -> stringResource(R.string.medicine_low_names, low.joinToString { it.name })
+    }
 }
 
 @Composable

@@ -29,15 +29,19 @@ import com.m2redx.whtandroid.presentation.cycle.CycleRoute
 import com.m2redx.whtandroid.presentation.eventform.EventFormOutcome
 import com.m2redx.whtandroid.presentation.eventform.EventFormRoute
 import com.m2redx.whtandroid.presentation.food.FoodPickerRoute
+import com.m2redx.whtandroid.presentation.habit.HabitRoute
 import com.m2redx.whtandroid.presentation.intro.IntroScreen
+import com.m2redx.whtandroid.presentation.medicine.MedicineRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
 import com.m2redx.whtandroid.presentation.navigation.CycleRoute
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
+import com.m2redx.whtandroid.presentation.navigation.HabitRoute
 import com.m2redx.whtandroid.presentation.navigation.IntroRoute
 import com.m2redx.whtandroid.presentation.navigation.MainRoute
 import com.m2redx.whtandroid.presentation.navigation.MainScreen
+import com.m2redx.whtandroid.presentation.navigation.MedicineRoute
 import com.m2redx.whtandroid.presentation.navigation.PetRoute
 import com.m2redx.whtandroid.presentation.navigation.ProfileRoute
 import com.m2redx.whtandroid.presentation.navigation.SearchRoute
@@ -103,6 +107,7 @@ fun WhtApp(
                         onEdit = { navController.navigate(EventFormRoute(eventId = it.event.id)) { launchSingleTop = true } },
                         onMove = { items, date -> noticeViewModel.move(items.map { it.event }, date) },
                         onDelete = { noticeViewModel.delete(it.event) },
+                        onHabit = { navController.navigate(HabitRoute(it.event.id)) { launchSingleTop = true } },
                     ),
                     onAddWorkoutClick = { date ->
                         navController.navigate(EventFormRoute(title = workoutTitle, epochDay = date.toEpochDay())) {
@@ -212,10 +217,20 @@ fun WhtApp(
             composable<CycleRoute> {
                 CycleRoute(onBack = { navController.popBackStack<CycleRoute>(inclusive = true) })
             }
+            composable<MedicineRoute> {
+                MedicineRoute(onBack = { navController.popBackStack<MedicineRoute>(inclusive = true) })
+            }
+            composable<HabitRoute> { entry ->
+                HabitRoute(
+                    route = entry.toRoute(),
+                    onBack = { navController.popBackStack<HabitRoute>(inclusive = true) },
+                )
+            }
             composable<ProfileRoute> {
                 ProfileRoute(
                     onBack = { navController.popBackStack<ProfileRoute>(inclusive = true) },
                     onPetClick = { navController.navigate(PetRoute(it.id)) { launchSingleTop = true } },
+                    onMedicinesClick = { navController.navigate(MedicineRoute) { launchSingleTop = true } },
                     onCycleClick = { navController.navigate(CycleRoute) { launchSingleTop = true } },
                 )
             }

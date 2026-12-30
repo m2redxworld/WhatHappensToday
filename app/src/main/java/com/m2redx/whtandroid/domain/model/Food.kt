@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.domain.model
 
+import com.m2redx.whtandroid.domain.nameKey
 import java.time.LocalDate
 
 enum class Meal { BREAKFAST, LUNCH, DINNER, SNACK }
@@ -58,3 +59,14 @@ private fun percentages(parts: List<Int>): List<Int>? {
     val raised = parts.indices.sortedByDescending { parts[it] * 100 % sum }.take(left)
     return parts.mapIndexed { index, part -> part * 100 / sum + if (index in raised) 1 else 0 }
 }
+
+/** What is eaten again and again, most often first, as it was last entered. */
+fun List<FoodEntry>.frequentFoods(): List<Food> = groupBy { nameKey(it.food.name) }.values
+    // On separate days: two helpings of the same meal are no habit.
+    .map { entries -> entries.distinctBy { it.date }.size to entries.maxBy { it.id }.food }
+    .filter { (days, _) -> days >= 2 }
+    .sortedByDescending { (days, _) -> days }
+    .take(MAX_FREQUENT)
+    .map { (_, food) -> food }
+
+private const val MAX_FREQUENT = 5

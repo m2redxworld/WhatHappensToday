@@ -10,10 +10,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.m2redx.whtandroid.domain.model.CalendarSettings
+import com.m2redx.whtandroid.domain.model.NutritionGoal
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import java.io.IOException
+import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -52,6 +54,7 @@ class DataStoreSettingsRepository @Inject constructor(
                     else -> saved
                 },
                 isAlarm = preferences[REMINDERS_RING] ?: defaults.isAlarm,
+                summaryAt = preferences[SUMMARY_AT]?.let { LocalTime.of(it / 60, it % 60) },
             )
         }
         .distinctUntilChanged()
@@ -61,6 +64,11 @@ class DataStoreSettingsRepository @Inject constructor(
             it[REMINDERS_ENABLED] = settings.isEnabled
             it[DEFAULT_REMINDER] = settings.defaultMinutesBefore ?: NO_REMINDER
             it[REMINDERS_RING] = settings.isAlarm
+            if (settings.summaryAt == null) {
+                it.remove(SUMMARY_AT)
+            } else {
+                it[SUMMARY_AT] = settings.summaryAt.hour * 60 + settings.summaryAt.minute
+            }
         }
     }
 
@@ -84,6 +92,23 @@ class DataStoreSettingsRepository @Inject constructor(
         }
     }
 
+    override val nutritionGoal: Flow<NutritionGoal> = preferences
+        .map { NutritionGoal(calories = it[GOAL_CALORIES], protein = it[GOAL_PROTEIN]) }
+        .distinctUntilChanged()
+
+    override suspend fun setNutritionGoal(goal: NutritionGoal) {
+        dataStore.edit {
+            if (goal.calories == null) it.remove(GOAL_CALORIES) else it[GOAL_CALORIES] = goal.calories
+            if (goal.protein == null) it.remove(GOAL_PROTEIN) else it[GOAL_PROTEIN] = goal.protein
+        }
+    }
+
+    override val restSeconds: Flow<Int> = preferences.map { it[REST_SECONDS] ?: USUAL_REST_SECONDS }.distinctUntilChanged()
+
+    override suspend fun setRestSeconds(seconds: Int) {
+        dataStore.edit { it[REST_SECONDS] = seconds }
+    }
+
     private companion object {
         const val TAG = "SettingsRepository"
 
@@ -92,7 +117,12 @@ class DataStoreSettingsRepository @Inject constructor(
         val THEME = stringPreferencesKey("theme")
         val REMINDERS_ENABLED = booleanPreferencesKey("reminders_enabled")
         val REMINDERS_RING = booleanPreferencesKey("reminders_ring")
+        val SUMMARY_AT = intPreferencesKey("summary_at")
         val DEFAULT_REMINDER = intPreferencesKey("default_reminder")
+        const val USUAL_REST_SECONDS = 90
+        val GOAL_CALORIES = intPreferencesKey("goal_calories")
+        val GOAL_PROTEIN = intPreferencesKey("goal_protein")
+        val REST_SECONDS = intPreferencesKey("rest_seconds")
         val CALENDAR_ENABLED = booleanPreferencesKey("calendar_enabled")
         val CALENDAR_IDS = stringSetPreferencesKey("calendar_ids")
     }

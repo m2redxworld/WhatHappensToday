@@ -88,7 +88,9 @@ internal fun FoodPickerScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable(stateSaver = FoodSaver) { mutableStateOf<Food?>(null) }
-    val groups = remember(query, uiState.usedFoods) { FoodCatalog.search(query, uiState.usedFoods) }
+    val groups = remember(query, uiState.usedFoods, uiState.frequentFoods) {
+        FoodCatalog.search(query, uiState.usedFoods, uiState.frequentFoods)
+    }
     val isNew = query.isNotBlank() && groups.none { group ->
         group.foods.any { nameKey(it.name) == nameKey(query) }
     }
@@ -164,9 +166,10 @@ internal fun FoodPickerScreen(
                 }
             }
             groups.forEach { group ->
-                item(key = "title-${group.title}") {
+                item(key = "title-${group.title}-${group.isFrequent}") {
                     Text(
-                        text = group.title ?: stringResource(R.string.food_used_before),
+                        text = group.title
+                            ?: stringResource(if (group.isFrequent) R.string.food_frequent else R.string.food_used_before),
                         modifier = contentWidth
                             .padding(top = 18.dp, bottom = 4.dp)
                             .semantics { heading() },

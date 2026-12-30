@@ -168,6 +168,7 @@ data class EventForm(
             updatedAt = now.toEpochMilli(),
             category = category,
             petId = petId,
+            medicineId = existing?.medicineId,
             ringsAsAlarm = ringsChoice,
         )
     }

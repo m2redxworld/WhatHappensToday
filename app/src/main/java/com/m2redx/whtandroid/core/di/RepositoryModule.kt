@@ -6,6 +6,7 @@ import com.m2redx.whtandroid.data.repository.LocalDataEraser
 import com.m2redx.whtandroid.data.repository.OfflineCycleRepository
 import com.m2redx.whtandroid.data.repository.OfflineEventRepository
 import com.m2redx.whtandroid.data.repository.OfflineFoodRepository
+import com.m2redx.whtandroid.data.repository.OfflineMedicineRepository
 import com.m2redx.whtandroid.data.repository.OfflinePetRepository
 import com.m2redx.whtandroid.data.repository.OfflineSearchRepository
 import com.m2redx.whtandroid.data.repository.OfflineShoppingRepository
@@ -22,6 +23,7 @@ import com.m2redx.whtandroid.domain.repository.DataEraser
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
+import com.m2redx.whtandroid.domain.repository.MedicineRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.SearchRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
@@ -55,6 +57,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindPetRepository(repository: OfflinePetRepository): PetRepository
+
+    @Binds
+    fun bindMedicineRepository(repository: OfflineMedicineRepository): MedicineRepository
 
     @Binds
     fun bindWeightRepository(repository: OfflineWeightRepository): WeightRepository

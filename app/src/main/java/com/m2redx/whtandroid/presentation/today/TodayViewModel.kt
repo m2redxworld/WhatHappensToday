@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.dayFor
+import com.m2redx.whtandroid.domain.plan.LEFTOVER_DAYS
 import com.m2redx.whtandroid.domain.plan.PlanReader
+import com.m2redx.whtandroid.domain.plan.isLeftover
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
@@ -71,8 +73,7 @@ class TodayViewModel @Inject constructor(
         .distinctUntilChanged()
         .flatMapLatest { (today, zone) ->
             eventRepository.observeOccurrences(today.minusDays(LEFTOVER_DAYS), today.minusDays(1), zone).map { occurrences ->
-                // What repeats has its own turn again.
-                occurrences.filter { it.event.type.isCompletable && !it.isCompleted && it.event.recurrence == null }
+                occurrences.filter { it.isLeftover }
                     .map { it.toItem(zone) }
                     .sortedByDescending { it.scheduledDate }
             }
@@ -124,8 +125,5 @@ class TodayViewModel @Inject constructor(
     private companion object {
         const val TAG = "TodayViewModel"
         const val DAYS_AROUND = 3L
-
-        /** What was left open longer ago is no longer brought up. */
-        const val LEFTOVER_DAYS = 7L
     }
 }

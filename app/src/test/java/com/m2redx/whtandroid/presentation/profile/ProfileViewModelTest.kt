@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.testing.FakeCycleRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeMedicineRepository
 import com.m2redx.whtandroid.testing.FakePetRepository
 import com.m2redx.whtandroid.testing.FakeProfileRepository
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,9 @@ class ProfileViewModelTest {
 
     @Test
     fun `name, photo and pets can be entered`() = runTest {
-        val viewModel = ProfileViewModel(FakeProfileRepository(), FakePetRepository(FakeEventRepository()), FakeCycleRepository())
+        val viewModel = ProfileViewModel(
+            FakeProfileRepository(), FakePetRepository(FakeEventRepository()), FakeMedicineRepository(), FakeCycleRepository(),
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
         fun state() = viewModel.uiState.value!!
         assertEquals(ProfileUiState(profile = null), state())

@@ -9,19 +9,24 @@ import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.SetValues
+import com.m2redx.whtandroid.domain.model.WorkoutTemplate
 import com.m2redx.whtandroid.domain.repository.EventRepository
+import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
+import com.m2redx.whtandroid.domain.workout.RestTimer
 import com.m2redx.whtandroid.presentation.navigation.WorkoutRoute
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,14 +40,20 @@ data class WorkoutUiState(
     val exercises: List<Exercise>,
     /** Exercises logged before, most recent first. */
     val usedExercises: Map<ExerciseKind, List<String>> = emptyMap(),
+    val templates: List<WorkoutTemplate> = emptyList(),
     val hasFailed: Boolean = false,
 )
+
+/** @property endsAt null while there is no rest. */
+data class RestUiState(val seconds: Int, val endsAt: Instant? = null)
 
 @HiltViewModel(assistedFactory = WorkoutViewModel.Factory::class)
 class WorkoutViewModel @AssistedInject constructor(
     @Assisted route: WorkoutRoute,
     eventRepository: EventRepository,
     private val workoutRepository: WorkoutRepository,
+    private val settingsRepository: SettingsRepository,
+    private val restTimer: RestTimer,
 ) : ViewModel() {
 
     private val day = EventDay(route.eventId, route.epochDay?.let(LocalDate::ofEpochDay))
@@ -62,18 +73,59 @@ class WorkoutViewModel @AssistedInject constructor(
     val uiState: StateFlow<WorkoutUiState?> = combine(
         flow { emit(eventRepository.getEvent(route.eventId)) },
         workoutRepository.observeExercises(day),
-        workoutRepository.observeUsedExercises(ExerciseKind.STRENGTH),
-        workoutRepository.observeUsedExercises(ExerciseKind.ENDURANCE),
+        combine(
+            workoutRepository.observeUsedExercises(ExerciseKind.STRENGTH),
+            workoutRepository.observeUsedExercises(ExerciseKind.ENDURANCE),
+        ) { strength, endurance -> mapOf(ExerciseKind.STRENGTH to strength, ExerciseKind.ENDURANCE to endurance) },
+        workoutRepository.observeTemplates(),
         hasFailed,
-    ) { event, exercises, strength, endurance, hasFailed ->
+    ) { event, exercises, used, templates, hasFailed ->
         WorkoutUiState(
             title = event?.title.orEmpty(),
             date = day.date ?: event?.firstDate,
             exercises = exercises,
-            usedExercises = mapOf(ExerciseKind.STRENGTH to strength, ExerciseKind.ENDURANCE to endurance),
+            usedExercises = used,
+            templates = templates,
             hasFailed = hasFailed,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Null while loading. */
+    val rest: StateFlow<RestUiState?> = combine(settingsRepository.restSeconds, restTimer.endsAt, ::RestUiState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun startRest() {
+        rest.value?.let { restTimer.start(it.seconds) }
+    }
+
+    fun extendRest() = restTimer.extend(EXTRA_REST_SECONDS)
+
+    fun stopRest() = restTimer.stop()
+
+    fun setRestSeconds(seconds: Int) = launchReportingFailure { settingsRepository.setRestSeconds(seconds) }
+
+    fun saveTemplate(name: String) {
+        val exercises = uiState.value?.exercises.orEmpty()
+        if (name.isBlank() || exercises.isEmpty()) return
+        launchReportingFailure { workoutRepository.saveTemplate(name.trim(), exercises) }
+    }
+
+    fun addFromTemplate(template: WorkoutTemplate) =
+        launchReportingFailure { workoutRepository.addFromTemplate(day, template.id) }
+
+    fun removeTemplate(template: WorkoutTemplate) =
+        launchReportingFailure { workoutRepository.removeTemplate(template.id) }
+
+    /** Fills in what was done the last time, to change where needed. Leaves sets beyond those empty. */
+    fun fillLikeLastTime(exercise: Exercise) = launchReportingFailure {
+        val previous = exercise.previousSets
+        if (exercise.sets.size < previous.size) workoutRepository.setSetCount(exercise.id, previous.size)
+        val sets = workoutRepository.observeExercises(day).first().find { it.id == exercise.id }?.sets.orEmpty()
+        sets.zip(previous).forEach { (set, values) ->
+            _inputs.remove(set.id)
+            workoutRepository.updateSet(set.id, values)
+        }
+    }
 
     fun addExercise(name: String, kind: ExerciseKind) {
         if (name.isBlank()) return
@@ -139,5 +191,6 @@ class WorkoutViewModel @AssistedInject constructor(
 
     private companion object {
         const val TAG = "WorkoutViewModel"
+        const val EXTRA_REST_SECONDS = 15
     }
 }

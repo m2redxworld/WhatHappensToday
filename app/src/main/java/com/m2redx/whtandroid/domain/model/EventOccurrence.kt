@@ -24,6 +24,10 @@ data class EventOccurrence(
     val listProgress: ListProgress? = null,
     /** Exercises logged for this day. */
     val exerciseCount: Int = 0,
+    /** How often in a row a repeating event was done, up to and including this day. */
+    val streak: Int = 0,
+    /** Set when this is about taking one. */
+    val medicine: Medicine? = null,
 ) {
     companion object {
         /** By day; within a day, all-day events first (they have no start), then by start time. */

@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.domain.reminder.CycleReminder
 import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeMedicineRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import com.m2redx.whtandroid.testing.FakeShoppingRepository
 import com.m2redx.whtandroid.testing.FakeWorkoutRepository
@@ -102,6 +103,7 @@ class DayAgendaTest {
         val time = FakeCurrentTime(instant("08:00").atZone(zone))
         val planReader = PlanReader(
             events, FakeDeviceCalendarRepository(), FakeSettingsRepository(), FakeShoppingRepository(), FakeWorkoutRepository(),
+            FakeMedicineRepository(),
         )
         val seen = mutableListOf<DayAgenda>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { DayAgendaReader(planReader, time).observe().toList(seen) }

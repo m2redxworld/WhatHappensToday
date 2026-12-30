@@ -4,13 +4,19 @@ import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.ReminderSettings
+import com.m2redx.whtandroid.domain.plan.PlanReader
+import com.m2redx.whtandroid.testing.FakeDeviceCalendarRepository
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeMedicineRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
+import com.m2redx.whtandroid.testing.FakeShoppingRepository
+import com.m2redx.whtandroid.testing.FakeWorkoutRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TimeZone
@@ -30,6 +36,8 @@ class ReminderCoordinatorTest {
     private val today = LocalDate.of(2026, 12, 22)
     private val events = FakeEventRepository()
     private val settings = FakeSettingsRepository()
+    private val medicines = FakeMedicineRepository()
+    private val summaries = mutableListOf<MorningSummary>()
     private val shown = mutableListOf<String>()
     private val rung = mutableListOf<String>()
     private var rings = false
@@ -56,15 +64,33 @@ class ReminderCoordinatorTest {
                 if (isAlarm) rung += occurrence.event.id
             }
 
+            override fun showSummary(summary: MorningSummary) {
+                summaries += summary
+            }
+
             override fun showExample() = Unit
         },
         history = object : ReminderHistory {
             private var last: Instant? = null
+            private var summary: LocalDate? = null
             override suspend fun lastCheck() = last
             override suspend fun setLastCheck(at: Instant?) {
                 last = at
             }
+
+            override suspend fun lastSummary() = summary
+
+            override suspend fun setLastSummary(day: LocalDate?) {
+                summary = day
+            }
         },
+        medicineRepository = medicines,
+        summaryReader = MorningSummaryReader(
+            PlanReader(
+                events, FakeDeviceCalendarRepository(), settings, FakeShoppingRepository(), FakeWorkoutRepository(), medicines,
+            ),
+            medicines,
+        ),
         clock = clock,
     )
 
@@ -187,6 +213,59 @@ class ReminderCoordinatorTest {
         settings.reminders.value = ReminderSettings(isEnabled = true)
         coordinator.refresh()
         assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun `the day is summed up once, at the chosen time, also without reminders`() = runTest {
+        val tomorrow = today.plusDays(1)
+        events.events.value = listOf(
+            event("left over", today.atTime(18, 0), minutesBefore = null),
+            event("meeting", tomorrow.atTime(9, 30), minutesBefore = null),
+            event("done", tomorrow.atTime(10, 0), minutesBefore = null).copy(isCompleted = true),
+            event(CycleReminder.EVENT_ID, tomorrow.atTime(8, 30), minutesBefore = null),
+        )
+        settings.reminders.value = ReminderSettings(isEnabled = false, summaryAt = LocalTime.of(8, 0))
+
+        // Switched on in the afternoon, so the first one is tomorrow's.
+        coordinator.refresh()
+        assertTrue(summaries.isEmpty())
+        assertEquals(at(tomorrow.atTime(8, 0)), alarm)
+
+        clock.now = at(tomorrow.atTime(8, 0))
+        repeat(2) { coordinator.refresh() }
+        val summary = summaries.single()
+        assertEquals(1, summary.plans)
+        assertEquals("meeting", summary.next?.event?.id)
+        assertEquals(1, summary.leftovers)
+        assertEquals(at(tomorrow.plusDays(1).atTime(8, 0)), alarm)
+    }
+
+    @Test
+    fun `an empty day and a late start of the phone bring no summary`() = runTest {
+        settings.reminders.value = ReminderSettings(summaryAt = LocalTime.of(8, 0))
+        coordinator.refresh()
+        clock.now = at(today.plusDays(1).atTime(8, 0))
+        coordinator.refresh()
+
+        events.events.value = listOf(event("a", today.plusDays(2).atTime(20, 0), minutesBefore = null))
+        clock.now = at(today.plusDays(2).atTime(13, 0))
+        coordinator.refresh()
+
+        assertTrue(summaries.isEmpty())
+    }
+
+    @Test
+    fun `a summary set for later the same day still comes, and changing the time does not repeat it`() = runTest {
+        events.events.value = listOf(event("a", today.atTime(20, 0), minutesBefore = null))
+        settings.reminders.value = ReminderSettings(summaryAt = LocalTime.of(12, 30))
+        coordinator.refresh()
+        clock.now = at(today.atTime(12, 30))
+        coordinator.refresh()
+        assertEquals(1, summaries.size)
+
+        settings.reminders.value = ReminderSettings(summaryAt = LocalTime.of(12, 10))
+        coordinator.refresh()
+        assertEquals(1, summaries.size)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.m2redx.whtandroid.data.local.EventCompletionEntity
 import com.m2redx.whtandroid.data.local.EventEntity
 import com.m2redx.whtandroid.data.local.FoodEntryEntity
+import com.m2redx.whtandroid.data.local.MedicineEntity
 import com.m2redx.whtandroid.data.local.PeriodEntity
 import com.m2redx.whtandroid.data.local.PetEntity
 import com.m2redx.whtandroid.data.local.ShoppingItemEntity
@@ -18,6 +19,8 @@ import com.m2redx.whtandroid.data.local.WaterEntity
 import com.m2redx.whtandroid.data.local.WeightEntity
 import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
 import com.m2redx.whtandroid.data.local.WorkoutSetEntity
+import com.m2redx.whtandroid.data.local.WorkoutTemplateEntity
+import com.m2redx.whtandroid.data.local.WorkoutTemplateExerciseEntity
 import com.m2redx.whtandroid.domain.repository.NewerBackupException
 import com.m2redx.whtandroid.domain.repository.NotABackupException
 import java.io.ByteArrayOutputStream
@@ -61,6 +64,10 @@ data class BackupTables(
     val periods: List<PeriodEntity>,
     /** Since format 2. */
     val water: List<WaterEntity> = emptyList(),
+    /** Since format 4, like the ones below. */
+    val medicines: List<MedicineEntity> = emptyList(),
+    val templates: List<WorkoutTemplateEntity> = emptyList(),
+    val templateExercises: List<WorkoutTemplateExerciseEntity> = emptyList(),
 )
 
 /** Saved choices by name, one map for each type they can have. */
@@ -95,6 +102,7 @@ data class BackupSettings(
             "calendar_enabled",
             "calendar_ids",
             "last_reminder_check",
+            "last_summary_day",
         )
 
         fun from(preferences: Preferences): BackupSettings {
@@ -123,7 +131,7 @@ data class BackupSettings(
 private data class BackupHeader(val app: String, val format: Int) {
     companion object {
         const val APP = "What Happens Today?"
-        const val CURRENT_FORMAT = 3
+        const val CURRENT_FORMAT = 4
     }
 }
 

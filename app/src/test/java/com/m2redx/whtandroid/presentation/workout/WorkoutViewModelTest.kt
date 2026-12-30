@@ -3,10 +3,16 @@ package com.m2redx.whtandroid.presentation.workout
 import com.m2redx.whtandroid.domain.model.EventDay
 import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.SetValues
+import com.m2redx.whtandroid.domain.workout.RestTimer
 import com.m2redx.whtandroid.presentation.navigation.WorkoutRoute
 import com.m2redx.whtandroid.testing.FakeEventRepository
+import com.m2redx.whtandroid.testing.FakeRestAlarm
+import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import com.m2redx.whtandroid.testing.FakeWorkoutRepository
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -24,6 +30,9 @@ import org.junit.Test
 class WorkoutViewModelTest {
 
     private val repository = FakeWorkoutRepository()
+    private val now = Instant.parse("2026-12-25T12:00:00Z")
+    private val restAlarm = FakeRestAlarm()
+    private val timer = RestTimer(restAlarm, Clock.fixed(now, ZoneOffset.UTC))
     private val friday = LocalDate.of(2026, 12, 25)
 
     @Before
@@ -34,7 +43,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun `exercises and sets are kept for the day that was opened`() = runTest {
-        val viewModel = WorkoutViewModel(WorkoutRoute("a", friday.toEpochDay()), FakeEventRepository(), repository)
+        val viewModel = viewModel(friday)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
         fun exercises() = viewModel.uiState.value!!.exercises
 
@@ -63,4 +72,47 @@ class WorkoutViewModelTest {
         viewModel.removeExercise(exercises().single())
         assertTrue(exercises().isEmpty())
     }
+
+    @Test
+    fun `a saved workout is added to another day, and filled in like the last time`() = runTest {
+        val viewModel = viewModel(friday)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
+        viewModel.addExercise("Bench press", ExerciseKind.STRENGTH)
+        viewModel.setSetCount(viewModel.uiState.value!!.exercises.single(), 3)
+        viewModel.saveTemplate(" ")
+        viewModel.saveTemplate(" Göğüs günü ")
+        assertEquals(listOf("Göğüs günü"), viewModel.uiState.value!!.templates.map { it.name })
+
+        val next = friday.plusDays(7)
+        val other = viewModel(next)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { other.uiState.collect { } }
+        other.addFromTemplate(other.uiState.value!!.templates.single())
+        val exercise = other.uiState.value!!.exercises.single()
+        assertEquals("Bench press" to 3, exercise.name to exercise.sets.size)
+
+        val lastTime = listOf(SetValues.Strength(10, 60_000), SetValues.Strength(8, 65_000))
+        other.fillLikeLastTime(exercise.copy(previousSets = lastTime))
+        assertEquals(
+            lastTime + SetValues.Strength(null, null),
+            other.uiState.value!!.exercises.single().sets.map { it.values },
+        )
+    }
+
+    @Test
+    fun `a rest is as long as it was last chosen`() = runTest {
+        val viewModel = viewModel(friday)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.rest.collect { } }
+
+        viewModel.setRestSeconds(120)
+        viewModel.startRest()
+        assertEquals(RestUiState(120, now.plusSeconds(120)), viewModel.rest.value)
+        viewModel.extendRest()
+        assertEquals(now.plusSeconds(135), restAlarm.at)
+        viewModel.stopRest()
+        assertEquals(null, viewModel.rest.value?.endsAt)
+    }
+
+    private fun viewModel(date: LocalDate) = WorkoutViewModel(
+        WorkoutRoute("a", date.toEpochDay()), FakeEventRepository(), repository, FakeSettingsRepository(), timer,
+    )
 }

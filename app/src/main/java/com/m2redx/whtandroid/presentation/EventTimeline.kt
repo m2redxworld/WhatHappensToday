@@ -50,6 +50,10 @@ import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
+import com.m2redx.whtandroid.domain.model.Medicine
+import com.m2redx.whtandroid.domain.model.RecurrenceRule
+import com.m2redx.whtandroid.core.text.halvesText
+import com.m2redx.whtandroid.presentation.medicine.daysLeftText
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -198,6 +202,9 @@ private fun TimelineRow(
                         stringResource(event.type.label),
                         item.meeting?.let { stringResource(R.string.meeting_source) },
                         categoryText(item),
+                        item.medicine?.let { medicineText(it) },
+                        // Of a day still to come nobody knows whether it goes on.
+                        if ((item.scheduledDate ?: today) <= today) streakText(item) else null,
                         event.description,
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
@@ -211,6 +218,21 @@ private fun TimelineRow(
             CompletionToggle(title = event.title, isCompleted = item.isCompleted, onChange = onCompletedChange)
         }
     }
+}
+
+/** How much to take and, once it is nearly used up, how long it still lasts. */
+@Composable
+private fun medicineText(medicine: Medicine): String = listOfNotNull(
+    stringResource(R.string.medicine_pieces, halvesText(medicine.halvesPerDose)),
+    if (medicine.isRunningLow) daysLeftText(medicine) else null,
+).joinToString(" · ")
+
+/** Null until it has been done twice in a row. */
+@Composable
+private fun streakText(item: EventItem): String? = when {
+    item.streak < 2 -> null
+    item.event.recurrence == RecurrenceRule.Daily -> stringResource(R.string.habit_days_in_a_row, item.streak)
+    else -> stringResource(R.string.habit_times_in_a_row, item.streak)
 }
 
 @Composable

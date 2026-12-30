@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.data.repository
 
 import com.m2redx.whtandroid.data.local.WorkoutDao
 import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
+import com.m2redx.whtandroid.data.local.WorkoutTemplateExerciseEntity
 import com.m2redx.whtandroid.data.local.epochDayKey
 import com.m2redx.whtandroid.data.local.eventDayOf
 import com.m2redx.whtandroid.data.local.toEntity
@@ -11,6 +12,7 @@ import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.SetValues
 import com.m2redx.whtandroid.domain.model.WorkoutSet
+import com.m2redx.whtandroid.domain.model.WorkoutTemplate
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.domain.workout.exerciseKey
 import javax.inject.Inject
@@ -41,15 +43,40 @@ class OfflineWorkoutRepository @Inject constructor(private val dao: WorkoutDao) 
 
     override fun observeUsedExercises(kind: ExerciseKind): Flow<List<String>> = dao.observeNames(kind)
 
-    override suspend fun addExercise(day: EventDay, name: String, kind: ExerciseKind) = dao.addExerciseOnce(
+    override fun observeTemplates(): Flow<List<WorkoutTemplate>> = dao.observeTemplates().map { rows ->
+        rows.map { (template, exercises) ->
+            WorkoutTemplate(template.id, template.name, exercises.sortedBy { it.id }.map { it.name })
+        }
+    }
+
+    override suspend fun saveTemplate(name: String, exercises: List<Exercise>) = dao.saveTemplate(
+        name,
+        exercises.map {
+            WorkoutTemplateExerciseEntity(
+                templateId = 0,
+                name = it.name,
+                kind = it.kind,
+                setCount = if (it.kind == ExerciseKind.STRENGTH) it.sets.size else 0,
+            )
+        },
+    )
+
+    override suspend fun addFromTemplate(day: EventDay, templateId: Long) =
+        dao.addFromTemplate(templateId) { newExercise(day, it.name, it.kind) }
+
+    override suspend fun removeTemplate(id: Long) = dao.deleteTemplate(id)
+
+    override suspend fun addExercise(day: EventDay, name: String, kind: ExerciseKind) =
+        dao.addExerciseOnce(newExercise(day, name, kind))
+
+    private fun newExercise(day: EventDay, name: String, kind: ExerciseKind) =
         WorkoutExerciseEntity(
             eventId = day.eventId,
             epochDay = day.epochDayKey,
             name = name,
             key = exerciseKey(name),
             kind = kind,
-        ),
-    )
+        )
 
     override suspend fun removeExercise(id: Long) = dao.deleteExercise(id)
 

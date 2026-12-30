@@ -621,4 +621,101 @@
     <string name="settings_data_on_device_body">Kayıtların kendiliğinden buluta gitmez</string>
     <string name="settings_speech">Ses tanıma</string>
     <string name="settings_speech_body">Konuşmanı telefonunun ses tanıma hizmeti yazıya çevirir. Sesin bu hizmetin sunucularına gönderilebilir.</string>
+
+    <string name="settings_summary">Sabah özeti</string>
+    <string name="settings_summary_body">Her sabah günün planını tek bildirimde toplar</string>
+    <string name="settings_summary_time">Özetin saati</string>
+    <plurals name="summary_plans">
+        <item quantity="one">Bugün %1$d planın var</item>
+        <item quantity="other">Bugün %1$d planın var</item>
+    </plurals>
+    <string name="summary_no_plans">Bugün için planın yok</string>
+    <string name="summary_next">İlki %1$s, %2$s.</string>
+    <plurals name="summary_leftovers">
+        <item quantity="one">Önceki günlerden %1$d iş kaldı.</item>
+        <item quantity="other">Önceki günlerden %1$d iş kaldı.</item>
+    </plurals>
+    <string name="summary_medicine">Bitmek üzere: %1$s.</string>
+
+    <string name="habit_open">Seri ve geçmiş</string>
+    <string name="habit_days_in_a_row">%1$d gündür aksatmadın</string>
+    <string name="habit_times_in_a_row">%1$d kez üst üste</string>
+    <string name="habit_streak">Seri</string>
+    <string name="habit_history">Geçmiş</string>
+    <string name="habit_current">Şu anki seri</string>
+    <string name="habit_best">En uzun seri</string>
+    <string name="habit_days">%1$d gün</string>
+    <string name="habit_times">%1$d kez</string>
+    <string name="habit_open_today">Bugünü tamamlayınca serin uzar.</string>
+    <string name="habit_month_total">%1$d günün %2$d tanesi yapıldı</string>
+    <string name="habit_done">yapıldı</string>
+    <string name="habit_missed">yapılmadı</string>
+    <string name="habit_open_day">bugün, henüz yapılmadı</string>
+
+    <string name="template_title">Hazır antrenmanların</string>
+    <string name="template_use">Bu antrenmanı ekle</string>
+    <string name="template_save">Hazır antrenman olarak kaydet</string>
+    <string name="template_field_name">Ad, örneğin Göğüs günü</string>
+    <string name="template_save_hint">Hareketler ve set sayıları saklanır, kilolar saklanmaz.</string>
+    <string name="template_replaces">Bu adla kayıtlı olanın yerine geçer.</string>
+    <string name="template_remove_body">Yaptığın antrenmanlar silinmez.</string>
+    <string name="workout_fill_last_time">Geçen seferkini doldur</string>
+
+    <string name="rest_title">Set arası</string>
+    <string name="rest_start">Başlat</string>
+    <string name="rest_stop">Bitir</string>
+    <string name="rest_extend">+15 sn</string>
+    <string name="rest_length">Dinlenme süresi: %1$s</string>
+    <string name="rest_left">Dinlenme, %1$s kaldı</string>
+    <string name="rest_channel">Set arası sayaç</string>
+    <string name="rest_over">Dinlenme bitti</string>
+    <string name="rest_over_body">Sıradaki sete geçebilirsin.</string>
+
+    <string name="goal_title">Günlük hedef</string>
+    <string name="goal_set">Hedef belirle</string>
+    <string name="goal_change">Hedefi değiştir</string>
+    <string name="goal_calories_left">%1$d kcal kaldı, hedef %2$d</string>
+    <string name="goal_calories_over">Hedefin %1$d kcal üzerinde, hedef %2$d</string>
+    <string name="goal_calories_reached">Hedefe ulaştın, %1$d kcal</string>
+    <string name="goal_protein_left">%1$d g protein kaldı, hedef %2$d g</string>
+    <string name="goal_protein_reached">Protein hedefine ulaştın, %1$d g</string>
+    <string name="goal_field_calories">Kalori (kcal)</string>
+    <string name="goal_field_protein">Protein (g)</string>
+    <string name="goal_out_of_range">%1$d ile %2$d arasında olmalı</string>
+    <string name="goal_estimate">Benim için tahmin et</string>
+    <string name="goal_activity_low">Az hareketli</string>
+    <string name="goal_activity_medium">Hareketli</string>
+    <string name="goal_activity_high">Çok hareketli</string>
+    <string name="goal_estimate_hint">Kilonu koruman için yaklaşık bir değerdir, tıbbi öneri değildir.</string>
+    <string name="goal_no_estimate">Profiline boy, kilo, cinsiyet ve doğum tarihini eklersen senin için tahmin edebilir.</string>
+    <string name="goal_empty_hint">İzlemek istemediğini boş bırak.</string>
+    <string name="food_frequent">Sık yediklerin</string>
+    <string name="food_repeat">Geçen seferkinin aynısı</string>
+
+    <string name="medicine_title">İlaçlar</string>
+    <string name="medicine_profile_body">Saatinde hatırlatır, kutu bitmeden haber verir</string>
+    <string name="medicine_low_names">Bitmek üzere: %1$s</string>
+    <string name="medicine_yours">İlaçların</string>
+    <string name="medicine_none">Henüz ilaç eklenmedi. Eklediğin her saat, planında her gün tekrarlanan bir kayıt olur.</string>
+    <string name="medicine_add">İlaç ekle</string>
+    <string name="medicine_edit">İlacı düzenle</string>
+    <string name="medicine_field_name">İlacın adı</string>
+    <string name="medicine_field_times">Her gün saat kaçta?</string>
+    <string name="medicine_add_time">Saat ekle</string>
+    <string name="medicine_remove_time">%1$s, kaldır</string>
+    <string name="medicine_field_dose">Her seferinde</string>
+    <string name="medicine_field_remaining">Elinde kalan (adet)</string>
+    <string name="medicine_remaining_hint">Boş bırakırsan sayılmaz.</string>
+    <string name="medicine_pieces">%1$s adet</string>
+    <string name="medicine_pieces_wrong">12 ya da 12,5 gibi bir sayı yaz.</string>
+    <string name="medicine_remaining">%1$s adet kaldı</string>
+    <string name="medicine_days_left">%1$d günlük kaldı</string>
+    <string name="medicine_none_left">bir günlük bile kalmadı</string>
+    <string name="medicine_running_low">bitmek üzere</string>
+    <string name="medicine_no_times">Saati yok</string>
+    <string name="medicine_refill">Yeni kutu ekle</string>
+    <string name="medicine_field_refill">Kutudaki adet</string>
+    <string name="medicine_refill_hint">Elinde kalana eklenir.</string>
+    <string name="medicine_remove_body">Planındaki kayıtları ve hatırlatmaları da silinir. Bu işlem geri alınamaz.</string>
+    <string name="medicine_disclaimer">Uygulama yalnızca hatırlatır. İlacın dozu ve süresi için doktoruna ya da eczacına danış. Bu bilgiler telefonunda durur.</string>
 </resources>

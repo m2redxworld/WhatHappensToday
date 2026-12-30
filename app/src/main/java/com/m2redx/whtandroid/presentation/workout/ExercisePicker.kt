@@ -43,17 +43,24 @@ import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.ExerciseKind
+import com.m2redx.whtandroid.domain.model.WorkoutTemplate
 import com.m2redx.whtandroid.domain.workout.ExerciseCatalog
 import com.m2redx.whtandroid.domain.workout.exerciseKey
 import com.m2redx.whtandroid.presentation.DetailHeader
 
-/** @param used exercises logged before, most recent first. */
+/**
+ * @param used exercises logged before, most recent first.
+ * @param templates whole workouts to add at once.
+ */
 @Composable
 internal fun ExercisePicker(
     used: Map<ExerciseKind, List<String>>,
     onPick: (String, ExerciseKind) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    templates: List<WorkoutTemplate> = emptyList(),
+    onTemplatePick: (WorkoutTemplate) -> Unit = {},
+    onTemplateRemove: (WorkoutTemplate) -> Unit = {},
 ) {
     var kind by rememberSaveable { mutableStateOf(ExerciseKind.STRENGTH) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -104,6 +111,11 @@ internal fun ExercisePicker(
                         singleLine = true,
                         shape = MaterialTheme.shapes.medium,
                     )
+                }
+            }
+            if (templates.isNotEmpty() && query.isBlank()) {
+                item(key = "templates") {
+                    TemplatesCard(templates, onTemplatePick, onTemplateRemove, contentWidth.padding(top = 18.dp))
                 }
             }
             if (isNew) {

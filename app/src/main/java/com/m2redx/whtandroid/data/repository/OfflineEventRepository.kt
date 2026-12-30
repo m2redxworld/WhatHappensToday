@@ -65,6 +65,12 @@ class OfflineEventRepository @Inject constructor(
     override fun observeUndatedEvents(): Flow<List<Event>> =
         eventDao.observeUndated().map { events -> events.map { it.toDomain() } }
 
+    override fun observeCompletedDays(): Flow<Map<String, Set<LocalDate>>> = eventDao.observeAllCompletions()
+        .map { rows ->
+            rows.groupBy({ it.eventId }, { LocalDate.ofEpochDay(it.scheduledEpochDay) }).mapValues { (_, days) -> days.toSet() }
+        }
+        .flowOn(Dispatchers.Default)
+
     override fun observeChanges(): Flow<Unit> = eventDao.observeCount().map { }
 
     override suspend fun getEvent(id: String): Event? = eventDao.findById(id)?.toDomain()

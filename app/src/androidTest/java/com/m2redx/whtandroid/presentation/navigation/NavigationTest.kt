@@ -10,11 +10,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelectable
@@ -392,6 +394,18 @@ class NavigationTest {
         setField("2. set", "Tekrar").assert(hasText("8"))
         setField("3. set", "Tekrar").assert(hasText("10"))
 
+        // The rest between sets counts down until it is stopped.
+        press(hasText("Başlat"))
+        waitForText("+15 sn")
+        press(hasText("Bitir"))
+        waitForText("Başlat")
+
+        press(hasText("Hazır antrenman olarak kaydet"))
+        compose.onNode(hasSetTextAction() and hasText(title)).performTextReplacement("Gün $title")
+        Espresso.closeSoftKeyboard()
+        compose.onNode(hasText("Kaydet") and hasAnyAncestor(isDialog())).performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty() }
+
         press(hasText("Kaydet"))
         clickEvent(title)
         waitForText("3. set")
@@ -474,6 +488,44 @@ class NavigationTest {
         compose.onNodeWithText("Sil").performClick()
         waitForText("Evcil hayvan ekle")
         compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(hasText(name)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun aMedicineIsPlannedAndCounted() {
+        allowNotifications()
+        val name = "İlaç${System.nanoTime()}"
+        waitFor("Bugün")
+        compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
+        press(hasText("Saatinde hatırlatır, kutu bitmeden haber verir"))
+        press(hasText("İlaç ekle"))
+        compose.onNode(hasSetTextAction() and hasText("İlacın adı")).performTextReplacement(name)
+        compose.onNode(hasSetTextAction() and hasText("Elinde kalan (adet)")).performScrollTo().performTextReplacement("4")
+        press(hasText("Kaydet"))
+        waitForText("4 adet kaldı · 4 günlük kaldı · bitmek üzere", substring = true)
+
+        press(hasText("Yeni kutu ekle"))
+        compose.onNode(hasSetTextAction()).performTextReplacement("28")
+        press(hasText("Ekle"))
+        waitForText("32 adet kaldı · 32 günlük kaldı", substring = true)
+
+        press(hasText(name))
+        press(hasText("Sil"))
+        press(hasText("Sil"))
+        waitForText("Henüz ilaç eklenmedi.", substring = true)
+    }
+
+    @Test
+    fun aRepeatingPlanShowsItsHistory() {
+        allowNotifications()
+        val title = "Kitap${System.nanoTime()}"
+        openForm("Her gün $title")
+        press(hasText("Kaydet"))
+        openMenu(title)
+        press(hasText("Seri ve geçmiş"))
+        waitForText("Şu anki seri")
+        waitForText("Her gün", substring = true)
+        press(hasContentDescription("Geri"))
+        waitFor("Bugün")
     }
 
     @Test

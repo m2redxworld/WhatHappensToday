@@ -19,6 +19,8 @@ import com.m2redx.whtandroid.domain.model.GoogleAccount
 import com.m2redx.whtandroid.domain.model.ListProgress
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.Medicine
+import com.m2redx.whtandroid.domain.model.NutritionGoal
 import com.m2redx.whtandroid.domain.model.Period
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.Profile
@@ -29,14 +31,17 @@ import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.domain.model.WorkoutSet
+import com.m2redx.whtandroid.domain.model.WorkoutTemplate
 import com.m2redx.whtandroid.domain.nameKey
 import com.m2redx.whtandroid.domain.recurrence.OccurrenceCalculator
+import com.m2redx.whtandroid.domain.reminder.MorningSummary
 import com.m2redx.whtandroid.domain.reminder.ReminderNotifier
 import com.m2redx.whtandroid.domain.repository.CycleRepository
 import com.m2redx.whtandroid.domain.repository.CycleSettings
 import com.m2redx.whtandroid.domain.repository.DeviceCalendarRepository
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.FoodRepository
+import com.m2redx.whtandroid.domain.repository.MedicineRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
@@ -47,8 +52,11 @@ import com.m2redx.whtandroid.domain.repository.Undo
 import com.m2redx.whtandroid.domain.repository.WaterRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
+import com.m2redx.whtandroid.domain.workout.RestAlarm
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
@@ -73,6 +81,53 @@ class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setCalendar(settings: CalendarSettings) {
         calendar.value = settings
+    }
+
+    override val nutritionGoal = MutableStateFlow(NutritionGoal())
+
+    override suspend fun setNutritionGoal(goal: NutritionGoal) {
+        nutritionGoal.value = goal
+    }
+
+    override val restSeconds = MutableStateFlow(90)
+
+    override suspend fun setRestSeconds(seconds: Int) {
+        restSeconds.value = seconds
+    }
+}
+
+/** Without the events that go with them; those are covered by the repository's own tests. */
+class FakeMedicineRepository : MedicineRepository {
+    val medicines = MutableStateFlow(emptyList<Medicine>())
+
+    override fun observeMedicines() = medicines
+
+    override suspend fun saveMedicine(
+        id: String,
+        name: String,
+        halvesPerDose: Int,
+        remainingHalves: Int?,
+        times: Set<LocalTime>,
+    ) = medicines.update { all ->
+        all.filter { it.id != id } + Medicine(id, name, halvesPerDose, remainingHalves, times.sorted())
+    }
+
+    override suspend fun addStock(id: String, halves: Int) = medicines.update { all ->
+        all.map { if (it.id == id) it.copy(remainingHalves = it.remainingHalves?.plus(halves)) else it }
+    }
+
+    override suspend fun removeMedicine(id: String) = medicines.update { all -> all.filter { it.id != id } }
+}
+
+class FakeRestAlarm : RestAlarm {
+    var at: Instant? = null
+
+    override fun set(at: Instant) {
+        this.at = at
+    }
+
+    override fun cancel() {
+        at = null
     }
 }
 
@@ -137,6 +192,10 @@ class FakeEventRepository : EventRepository {
     override fun observeUndatedEvents() = events.map { all -> all.filter { it.startAt == null } }
 
     override fun observeChanges() = events.map { }
+
+    val completedDays = MutableStateFlow(emptyMap<String, Set<LocalDate>>())
+
+    override fun observeCompletedDays() = completedDays
 
     override suspend fun getEvent(id: String) = events.value.find { it.id == id }
 
@@ -224,6 +283,25 @@ class FakeWorkoutRepository : WorkoutRepository {
         changeSets { _, sets -> sets.map { if (it.id == id) it.copy(values = values) else it } }
 
     override suspend fun removeSet(id: Long) = changeSets { _, sets -> sets.filter { it.id != id } }
+
+    val templates = MutableStateFlow(emptyList<Pair<WorkoutTemplate, List<Exercise>>>())
+
+    override fun observeTemplates() = templates.map { all -> all.map { (template, _) -> template } }
+
+    override suspend fun saveTemplate(name: String, exercises: List<Exercise>) = templates.update { all ->
+        val template = WorkoutTemplate(nextId++, name, exercises.map { it.name })
+        listOf(template to exercises) + all.filter { (other, _) -> other.name != name }
+    }
+
+    override suspend fun addFromTemplate(day: EventDay, templateId: Long) {
+        templates.value.first { (template, _) -> template.id == templateId }.second.forEach { exercise ->
+            addExercise(day, exercise.name, exercise.kind)
+            setSetCount(workouts.value.getValue(day).last().id, exercise.sets.size)
+        }
+    }
+
+    override suspend fun removeTemplate(id: Long) =
+        templates.update { all -> all.filter { (template, _) -> template.id != id } }
 
     private fun changeSets(change: (Exercise, List<WorkoutSet>) -> List<WorkoutSet>) = workouts.update { all ->
         all.mapValues { (_, exercises) -> exercises.map { it.copy(sets = change(it, it.sets)) } }
@@ -335,6 +413,8 @@ class FakeReminderNotifier : ReminderNotifier {
     var examples = 0
 
     override fun show(occurrence: EventOccurrence, isAlarm: Boolean) = Unit
+
+    override fun showSummary(summary: MorningSummary) = Unit
 
     override fun showExample() {
         examples++

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import com.m2redx.whtandroid.domain.reminder.ReminderHistory
 import java.io.IOException
 import java.time.Instant
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
@@ -31,8 +32,24 @@ class DataStoreReminderHistory @Inject constructor(
         }
     }
 
+    override suspend fun lastSummary(): LocalDate? = try {
+        dataStore.data.first()[LAST_SUMMARY]?.let(LocalDate::ofEpochDay)
+    } catch (e: IOException) {
+        Log.e(TAG, "Could not read the day of the last summary", e)
+        null
+    }
+
+    override suspend fun setLastSummary(day: LocalDate?) {
+        try {
+            dataStore.edit { if (day == null) it.remove(LAST_SUMMARY) else it[LAST_SUMMARY] = day.toEpochDay() }
+        } catch (e: IOException) {
+            Log.e(TAG, "Could not save the day of the last summary", e)
+        }
+    }
+
     private companion object {
         const val TAG = "ReminderHistory"
+        val LAST_SUMMARY = longPreferencesKey("last_summary_day")
         val LAST_CHECK = longPreferencesKey("last_reminder_check")
     }
 }

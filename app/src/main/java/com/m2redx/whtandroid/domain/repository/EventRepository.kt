@@ -22,6 +22,9 @@ interface EventRepository {
     /** Events without a date: open ones first, newest first. */
     fun observeUndatedEvents(): Flow<List<Event>>
 
+    /** The days on which each repeating event was completed, by event ID. */
+    fun observeCompletedDays(): Flow<Map<String, Set<LocalDate>>>
+
     /** Emits at once, and again whenever any event has been added, changed or removed. */
     fun observeChanges(): Flow<Unit>
 

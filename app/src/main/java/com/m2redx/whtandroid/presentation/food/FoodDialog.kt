@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
+import com.m2redx.whtandroid.core.text.halvesText
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.Macros
 

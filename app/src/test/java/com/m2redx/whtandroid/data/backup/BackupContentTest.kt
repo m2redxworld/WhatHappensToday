@@ -85,7 +85,7 @@ class BackupContentTest {
 
     @Test
     fun `a file of a later version is told apart, whatever is in it`() {
-        val later = """{"app":"What Happens Today?","format":4,"content":[]}"""
+        val later = """{"app":"What Happens Today?","format":5,"content":[]}"""
 
         assertThrows(NewerBackupException::class.java) { readBackup(zipped(later)) }
     }
