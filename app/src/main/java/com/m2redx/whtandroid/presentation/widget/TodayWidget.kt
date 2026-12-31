@@ -239,6 +239,7 @@ private fun RowScope.Day(day: DayAgenda, today: LocalDate, isSelected: Boolean, 
     val context = LocalContext.current
     val isToday = day.date == today
     val label = if (isToday) R.string.calendar_today_description else R.string.calendar_day_description
+    val description = context.getString(label, day.date.toDayText(), day.count)
     val color = when {
         isSelected -> colors.onPrimary
         isToday -> colors.primary
@@ -250,7 +251,7 @@ private fun RowScope.Day(day: DayAgenda, today: LocalDate, isSelected: Boolean, 
             .defaultWeight()
             .height(height)
             .clickable(actionRunCallback<SelectDayAction>(actionParametersOf(EpochDayKey to day.date.toEpochDay())))
-            .semantics { contentDescription = context.getString(label, day.date.toDayText(), day.count) },
+            .semantics { contentDescription = if (isSelected) context.getString(R.string.widget_day_selected, description) else description },
         contentAlignment = Alignment.Center,
     ) {
         // A seventh of the narrow calendar is all it can have there.

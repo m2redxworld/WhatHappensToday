@@ -61,6 +61,7 @@
     <string name="widget_type">Yazarak ekle</string>
     <string name="widget_complete">%1$s, tamamla</string>
     <string name="widget_empty">Bugün için plan yok</string>
+    <string name="widget_day_selected">Seçili, %1$s</string>
     <string name="widget_day_empty">Bu gün için plan yok</string>
     <string name="widget_day_done">Bu günün hepsi tamam</string>
     <string name="widget_all_done">Bugünlük hepsi tamam</string>
@@ -716,6 +717,7 @@
     <string name="medicine_running_low">bitmek üzere</string>
     <string name="medicine_no_times">Saati yok</string>
     <string name="medicine_refill">Yeni kutu ekle</string>
+    <string name="medicine_refill_of">%1$s, yeni kutu ekle</string>
     <string name="medicine_field_refill">Kutudaki adet</string>
     <string name="medicine_refill_hint">Elinde kalana eklenir.</string>
     <string name="medicine_remove_body">Planındaki kayıtları ve hatırlatmaları da silinir. Bu işlem geri alınamaz.</string>

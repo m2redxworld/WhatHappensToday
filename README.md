@@ -209,7 +209,7 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 
 ## Testler
 
-321 test var: 213 birim, 108 cihaz testi (30 Aralık 2026).
+321 test var: 213 birim, 108 cihaz testi (31 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -275,6 +275,9 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Yeni planda "Tüm gün" kapalı gelir, saat önerilir.
 - Widget'ta ayın takvimi ve seçilen günün planı.
 
+**31 Aralık 2026**
+- 30 Aralık'ta eklenenler küçültülmüş sürümde ve TalkBack ile denendi. İlaç saati ve yeni kutu düğmelerinin okunuşu, set arası sayacında odağın kaybolması ve widget'ta seçili günün okunmaması düzeltildi.
+
 ## Sıradakiler
 
 - Uygulama kilidi.
@@ -283,7 +286,7 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.
 
-**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Yatay düzen ve ana ekran aracı ekran okuyucuyla denenmedi. 30 Aralık'ta eklenen ekranlar ekran okuyucuyla ve küçültülmüş sürümde henüz denenmedi. Küçültülmüş yayın sürümü emülatörde elle denendi; otomatik testler küçültülmemiş sürümde çalışır.
+**Bilinen eksikler:** Gerçek telefonda ses tanıma denendi; son eklenenler yalnızca emülatörde denendi. Yatay düzen ekran okuyucuyla denenmedi. Küçültülmüş yayın sürümü emülatörde elle denendi; otomatik testler küçültülmemiş sürümde çalışır.
 
 ## Lisans
 

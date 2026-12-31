@@ -308,7 +308,8 @@ class NavigationTest {
 
         waitForText("Eklendi: Yarın, tüm gün")
         press(hasText("Göster"))
-        waitForText(LocalDate.now().plusDays(1).toDayText())
+        // On the last day of a year, the next year follows it.
+        waitForText(LocalDate.now().plusDays(1).toDayText(), substring = true)
         // All-day events come first, so there is no need to scroll.
         waitForText(title)
     }

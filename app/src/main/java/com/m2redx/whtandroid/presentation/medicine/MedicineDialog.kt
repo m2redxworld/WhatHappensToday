@@ -14,7 +14,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -89,8 +88,7 @@ internal fun MedicineDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     times.forEach { time ->
                         val description = stringResource(R.string.medicine_remove_time, time.toTimeText())
-                        InputChip(
-                            selected = false,
+                        AssistChip(
                             onClick = { times = times - time },
                             label = { Text(time.toTimeText(), modifier = Modifier.clearAndSetSemantics {}) },
                             modifier = Modifier.semantics { contentDescription = description },

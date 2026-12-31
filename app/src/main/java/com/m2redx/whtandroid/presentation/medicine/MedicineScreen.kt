@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -228,7 +230,13 @@ private fun MedicineRow(medicine: Medicine, onClick: () -> Unit, onRefillClick: 
         }
     }
     if (medicine.remainingHalves != null) {
-        TextButton(onClick = onRefillClick, modifier = Modifier.align(Alignment.End)) {
+        val description = stringResource(R.string.medicine_refill_of, medicine.name)
+        TextButton(
+            onClick = onRefillClick,
+            modifier = Modifier
+                .align(Alignment.End)
+                .semantics { contentDescription = description },
+        ) {
             Text(stringResource(R.string.medicine_refill))
         }
     }

@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -66,7 +68,6 @@ internal fun RestBar(rest: RestUiState, actions: RestActions, modifier: Modifier
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 TextButton(onClick = actions.onExtend) { Text(stringResource(R.string.rest_extend)) }
-                TextButton(onClick = actions.onStop) { Text(stringResource(R.string.rest_stop)) }
             } else {
                 Text(
                     text = stringResource(R.string.rest_title),
@@ -74,7 +75,13 @@ internal fun RestBar(rest: RestUiState, actions: RestActions, modifier: Modifier
                     style = MaterialTheme.typography.titleSmall,
                 )
                 LengthSelector(rest.seconds, actions.onSecondsChange)
-                TextButton(onClick = actions.onStart) { Text(stringResource(R.string.rest_start)) }
+            }
+            // One button for both, so that a screen reader stays on it and tells what it does now.
+            TextButton(
+                onClick = if (isResting) actions.onStop else actions.onStart,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(stringResource(if (isResting) R.string.rest_stop else R.string.rest_start))
             }
         }
     }
