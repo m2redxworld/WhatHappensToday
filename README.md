@@ -163,7 +163,7 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Seriler.** [`Streaks.kt`](app/src/main/java/com/m2redx/whtandroid/domain/plan/Streaks.kt) yalnızca planın düştüğü günlere bakar; haftada üç gün yapılan bir spor aradaki günlerde seriyi bozmaz. Bugün henüz yapılmadıysa seri bozulmuş sayılmaz.
 
-**Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) ayın her günü için planın kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Takvimde seçilen gün widget'ın kendi durumunda tutulur ve ertesi gün unutulur. Yer varsa takvim planın üstünde, alçak widget'ta yanında durur; çok küçükse yalnızca bugün görünür. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
+**Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) ayın her günü için planın kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Her gün tekrarlanan planlar takvimde nokta koymaz, yoksa her günde nokta olurdu. Takvimde seçilen gün widget'ın kendi durumunda tutulur ve ertesi gün unutulur. Yer varsa takvim planın üstünde, alçak widget'ta yanında durur; çok küçükse yalnızca bugün görünür. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
 **Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
 
@@ -209,7 +209,7 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 
 ## Testler
 
-321 test var: 213 birim, 108 cihaz testi (31 Aralık 2026).
+322 test var: 214 birim, 108 cihaz testi (31 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -277,6 +277,7 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 
 **31 Aralık 2026**
 - 30 Aralık'ta eklenenler küçültülmüş sürümde ve TalkBack ile denendi. İlaç saati ve yeni kutu düğmelerinin okunuşu, set arası sayacında odağın kaybolması ve widget'ta seçili günün okunmaması düzeltildi.
+- Widget takviminde her gün tekrarlanan planlar artık nokta koymuyor.
 
 ## Sıradakiler
 

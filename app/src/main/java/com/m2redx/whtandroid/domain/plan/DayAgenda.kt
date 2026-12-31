@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.domain.plan
 
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.EventOccurrence
+import com.m2redx.whtandroid.domain.model.RecurrenceRule
 import com.m2redx.whtandroid.domain.reminder.CycleReminder
 import java.time.DayOfWeek
 import java.time.Instant
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.map
  * @property others what else is still open, in the order of the day.
  * @property completed of all [completable] ones.
  * @property count of everything planned, also what is over.
+ * @property isSpecial whether something is planned that is not there every day anyway.
  * @property changesAt when time alone makes this out of date.
  */
 data class DayAgenda(
@@ -34,6 +36,7 @@ data class DayAgenda(
     val completed: Int,
     val completable: Int,
     val count: Int,
+    val isSpecial: Boolean,
     val changesAt: Instant,
 )
 
@@ -84,12 +87,16 @@ internal fun agendaOf(date: LocalDate, occurrences: List<EventOccurrence>, now: 
         completed = completable.count { it.isCompleted },
         completable = completable.size,
         count = shown.size,
+        isSpecial = shown.any { !it.event.recurrence.isEveryDay() },
         changesAt = (open.flatMap { listOf(it.startAt, it.endAt) } + today.plusDays(1).atStartOfDay(now.zone).toInstant())
             .filterNotNull()
             .filter { it > instant }
             .minOrNull() ?: instant,
     )
 }
+
+private fun RecurrenceRule?.isEveryDay() =
+    this == RecurrenceRule.Daily || this is RecurrenceRule.Weekly && days.size == DayOfWeek.entries.size
 
 /** All-day ones last until the day is. */
 private fun EventOccurrence.isOver(now: Instant): Boolean = startAt != null && (endAt ?: startAt) <= now

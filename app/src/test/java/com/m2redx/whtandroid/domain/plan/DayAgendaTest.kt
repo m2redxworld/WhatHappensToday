@@ -102,10 +102,26 @@ class DayAgendaTest {
     }
 
     @Test
+    fun `what is planned every day does not make a day special`() {
+        val vitamin = event("Vitamin", "08:00", type = EventType.ROUTINE).copy(recurrenceRule = "FREQ=DAILY")
+        val sport = event("Spor", "18:00", type = EventType.ROUTINE).copy(recurrenceRule = "FREQ=WEEKLY;BYDAY=SA")
+
+        val ordinary = agenda("07:00", occurrence(vitamin))
+        assertEquals(1 to false, ordinary.count to ordinary.isSpecial)
+        assertEquals("Vitamin", ordinary.next?.event?.title)
+        assertEquals(true, agenda("07:00", occurrence(vitamin), occurrence(sport)).isSpecial)
+        assertEquals(true, agenda("07:00", occurrence(vitamin), occurrence(event("Fatura", "09:00"))).isSpecial)
+        assertEquals(false, agenda("07:00").isSpecial)
+        val everyWeekday = vitamin.copy(recurrenceRule = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA,SU")
+        assertEquals(false, agenda("07:00", occurrence(everyWeekday)).isSpecial)
+    }
+
+    @Test
     fun `the cycle is not shown`() {
         val agenda = agenda("08:00", occurrence(event("Döngü hatırlatması", null, type = EventType.REMINDER, id = CycleReminder.EVENT_ID)))
         assertEquals(emptyList<EventOccurrence>(), agenda.others)
         assertEquals(0, agenda.completable)
+        assertEquals(false, agenda.isSpecial)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

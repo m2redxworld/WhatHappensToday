@@ -212,7 +212,7 @@ internal fun TodayWidgetContent(month: MonthAgenda, selectedDay: LocalDate, colo
     }
 }
 
-/** The days of the month, with a dot below those that have a plan. A touch shows that day in the widget. */
+/** The days of the month, with a dot below those that have more than the plans of every day. A touch shows that day in the widget. */
 @Composable
 private fun MonthGrid(month: MonthAgenda, selectedDay: LocalDate, colors: WidgetColors, dayHeight: Dp, modifier: GlanceModifier) {
     Column(modifier = modifier) {
@@ -273,7 +273,7 @@ private fun RowScope.Day(day: DayAgenda, today: LocalDate, isSelected: Boolean, 
             )
             // Takes up its space without plans too, so all numbers in a week are level.
             val dot = GlanceModifier.size(3.dp)
-            Box(modifier = if (day.count > 0) dot.shape(R.drawable.widget_circle, if (isSelected) color else colors.primary) else dot) {}
+            Box(modifier = if (day.isSpecial) dot.shape(R.drawable.widget_circle, if (isSelected) color else colors.primary) else dot) {}
         }
     }
 }
