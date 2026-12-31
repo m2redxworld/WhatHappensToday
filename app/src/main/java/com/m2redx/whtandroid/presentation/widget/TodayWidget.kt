@@ -8,10 +8,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -32,13 +35,17 @@ import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -49,6 +56,7 @@ import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.m2redx.whtandroid.R
@@ -57,18 +65,23 @@ import com.m2redx.whtandroid.core.designsystem.theme.DarkBrandColors
 import com.m2redx.whtandroid.core.designsystem.theme.DarkColors
 import com.m2redx.whtandroid.core.designsystem.theme.LightBrandColors
 import com.m2redx.whtandroid.core.designsystem.theme.LightColors
+import com.m2redx.whtandroid.core.time.toDayName
 import com.m2redx.whtandroid.core.time.toDayText
+import com.m2redx.whtandroid.core.time.toShortDateText
+import com.m2redx.whtandroid.core.time.toShortDayName
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.domain.plan.DayAgenda
 import com.m2redx.whtandroid.domain.plan.DayAgendaReader
+import com.m2redx.whtandroid.domain.plan.MonthAgenda
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -91,23 +104,24 @@ interface WidgetEntryPoint {
 private fun entryPoint(context: Context) =
     EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
 
-/** The rest of today on the home screen, with ways to add something. */
+/** The month and what is left of one of its days on the home screen, with ways to add something. */
 class TodayWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(ShortSize, TallSize))
+    override val sizeMode = SizeMode.Responsive(setOf(ShortSize, TallSize, MonthSize, NarrowMonthSize, WideMonthSize))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = entryPoint(context)
         val agendas = app.agendaReader.observe()
         val themes = app.settingsRepository.theme
-        val firstAgenda = agendas.first()
+        val firstMonth = agendas.first()
         val firstTheme = themes.first()
         provideContent {
             // While this is still running, an update does not start it anew.
-            val agenda by agendas.collectAsState(firstAgenda)
+            val month by agendas.collectAsState(firstMonth)
             val theme by themes.collectAsState(firstTheme)
-            LaunchedEffect(agenda.changesAt) { app.updater.updateAt(agenda.changesAt) }
-            TodayWidgetContent(agenda, widgetColors(theme), ZoneId.systemDefault())
+            val changesAt = month.changesAt
+            LaunchedEffect(changesAt) { app.updater.updateAt(changesAt) }
+            TodayWidgetContent(month, currentState<Preferences>().selectedDay(month.today), widgetColors(theme), ZoneId.systemDefault())
         }
     }
 
@@ -115,6 +129,15 @@ class TodayWidget : GlanceAppWidget() {
         /** Room for the next plan only. */
         val ShortSize = DpSize(180.dp, 100.dp)
         val TallSize = DpSize(180.dp, 200.dp)
+
+        /** The month above the plan of the day. */
+        val MonthSize = DpSize(230.dp, 330.dp)
+
+        /** Too low for that, so they are next to each other. */
+        val NarrowMonthSize = DpSize(320.dp, 195.dp)
+
+        /** The same with more room, such as on a phone that is held sideways. */
+        val WideMonthSize = DpSize(420.dp, 180.dp)
     }
 }
 
@@ -152,18 +175,120 @@ internal fun widgetColors(theme: ThemePreference): WidgetColors {
 }
 
 @Composable
-internal fun TodayWidgetContent(agenda: DayAgenda, colors: WidgetColors, zone: ZoneId) {
+internal fun TodayWidgetContent(month: MonthAgenda, selectedDay: LocalDate, colors: WidgetColors, zone: ZoneId) {
+    val size = LocalSize.current
+    val isNarrow = size == TodayWidget.NarrowMonthSize
+    val isBeside = isNarrow || size == TodayWidget.WideMonthSize
+    val hasMonth = isBeside || size == TodayWidget.MonthSize
+    // Without the calendar there would be no way back to today.
+    val agenda = month.days[selectedDay].takeIf { hasMonth } ?: month.days.getValue(month.today)
+    val isToday = agenda.date == month.today
+    val background = GlanceModifier
+        .fillMaxSize()
+        .appWidgetBackground()
+        .shape(R.drawable.widget_background, colors.background)
+        .padding(WidgetPadding)
+    if (isBeside) {
+        Row(modifier = background) {
+            val room = size.height - WidgetPadding * 2 - WeekdayHeight
+            MonthGrid(month, agenda.date, colors, minOf(DayHeight, room / month.weeks.size), GlanceModifier.width(if (isNarrow) 154.dp else 200.dp))
+            Spacer(GlanceModifier.width(if (isNarrow) 4.dp else 12.dp))
+            Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+                Header(agenda, isToday, isNarrow, colors)
+                Spacer(GlanceModifier.height(8.dp))
+                Plans(agenda, isToday, isList = true, colors, zone)
+            }
+        }
+    } else {
+        Column(modifier = background) {
+            Header(agenda, isToday, isNarrow = false, colors)
+            Spacer(GlanceModifier.height(8.dp))
+            if (hasMonth) {
+                MonthGrid(month, agenda.date, colors, DayHeight, GlanceModifier.fillMaxWidth())
+                Spacer(GlanceModifier.height(8.dp))
+            }
+            Plans(agenda, isToday, isList = size.height >= TodayWidget.TallSize.height, colors, zone)
+        }
+    }
+}
+
+/** The days of the month, with a dot below those that have a plan. A touch shows that day in the widget. */
+@Composable
+private fun MonthGrid(month: MonthAgenda, selectedDay: LocalDate, colors: WidgetColors, dayHeight: Dp, modifier: GlanceModifier) {
+    Column(modifier = modifier) {
+        Row(modifier = GlanceModifier.fillMaxWidth().height(WeekdayHeight)) {
+            DayOfWeek.entries.forEach {
+                Text(
+                    text = it.toShortDayName(),
+                    modifier = GlanceModifier.defaultWeight(),
+                    style = TextStyle(color = colors.muted, fontSize = cappedSp(10f), textAlign = TextAlign.Center),
+                    maxLines = 1,
+                )
+            }
+        }
+        month.weeks.forEach { week ->
+            Row(modifier = GlanceModifier.fillMaxWidth().height(dayHeight)) {
+                week.forEach { Day(it, month.today, isSelected = it.date == selectedDay, colors, dayHeight) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Day(day: DayAgenda, today: LocalDate, isSelected: Boolean, colors: WidgetColors, height: Dp) {
     val context = LocalContext.current
-    val isTall = LocalSize.current.height >= TodayWidget.TallSize.height
-    Column(
+    val isToday = day.date == today
+    val label = if (isToday) R.string.calendar_today_description else R.string.calendar_day_description
+    val color = when {
+        isSelected -> colors.onPrimary
+        isToday -> colors.primary
+        day.date.month != today.month -> colors.outline
+        else -> colors.text
+    }
+    Box(
         modifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .shape(R.drawable.widget_background, colors.background)
-            .padding(12.dp),
+            .defaultWeight()
+            .height(height)
+            .clickable(actionRunCallback<SelectDayAction>(actionParametersOf(EpochDayKey to day.date.toEpochDay())))
+            .semantics { contentDescription = context.getString(label, day.date.toDayText(), day.count) },
+        contentAlignment = Alignment.Center,
     ) {
-        Header(agenda, colors)
-        Spacer(GlanceModifier.height(8.dp))
+        // A seventh of the narrow calendar is all it can have there.
+        val isNarrow = LocalSize.current == TodayWidget.NarrowMonthSize
+        val circle = GlanceModifier.size(minOf(height, if (isNarrow) 22.dp else 27.dp))
+        Column(
+            modifier = if (isSelected) circle.shape(R.drawable.widget_circle, colors.primary) else circle,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = day.date.dayOfMonth.toString(),
+                style = TextStyle(
+                    color = color,
+                    fontSize = cappedSp(12f),
+                    fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
+                ),
+                maxLines = 1,
+            )
+            // Takes up its space without plans too, so all numbers in a week are level.
+            val dot = GlanceModifier.size(3.dp)
+            Box(modifier = if (day.count > 0) dot.shape(R.drawable.widget_circle, if (isSelected) color else colors.primary) else dot) {}
+        }
+    }
+}
+
+/** The days have a fixed size, so their text can only grow a little with the font of the phone. */
+@Composable
+private fun cappedSp(size: Float): TextUnit {
+    val scale = LocalContext.current.resources.configuration.fontScale
+    return (size * minOf(scale, MAX_DAY_SCALE) / scale).sp
+}
+
+/** @param isList whether there is room for more than one. */
+@Composable
+private fun Plans(agenda: DayAgenda, isToday: Boolean, isList: Boolean, colors: WidgetColors, zone: ZoneId) {
+    val context = LocalContext.current
+    Box(modifier = GlanceModifier.fillMaxSize()) {
         val first = agenda.next ?: agenda.others.firstOrNull()
         when {
             first == null -> Box(
@@ -172,17 +297,20 @@ internal fun TodayWidgetContent(agenda: DayAgenda, colors: WidgetColors, zone: Z
                     .clickable(actionStartActivity(WidgetLink.Today.toIntent(context))),
                 contentAlignment = Alignment.Center,
             ) {
-                val text = if (agenda.completable > 0) R.string.widget_all_done else R.string.widget_empty
+                val text = when {
+                    agenda.completable > 0 -> if (isToday) R.string.widget_all_done else R.string.widget_day_done
+                    else -> if (isToday) R.string.widget_empty else R.string.widget_day_empty
+                }
                 Text(text = context.getString(text), style = TextStyle(color = colors.muted, fontSize = 14.sp))
             }
-            isTall -> {
-                agenda.next?.let {
-                    NextPlan(it, colors, zone)
-                    Spacer(GlanceModifier.height(4.dp))
+            isList -> LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                // Scrolls along, because below the calendar there is not much room.
+                agenda.next?.let { next ->
+                    item {
+                        Box(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) { NextPlan(next, colors, zone) }
+                    }
                 }
-                LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                    items(agenda.others) { PlanRow(it, colors, zone) }
-                }
+                items(agenda.others) { PlanRow(it, colors, zone) }
             }
             agenda.next != null -> NextPlan(agenda.next, colors, zone)
             else -> PlanRow(first, colors, zone)
@@ -190,9 +318,11 @@ internal fun TodayWidgetContent(agenda: DayAgenda, colors: WidgetColors, zone: Z
     }
 }
 
+/** @param isNarrow leaves room for little more than the date. */
 @Composable
-private fun Header(agenda: DayAgenda, colors: WidgetColors) {
+private fun Header(agenda: DayAgenda, isToday: Boolean, isNarrow: Boolean, colors: WidgetColors) {
     val context = LocalContext.current
+    val day = agenda.date.takeIf { !isToday }
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             modifier = GlanceModifier
@@ -201,21 +331,27 @@ private fun Header(agenda: DayAgenda, colors: WidgetColors) {
                 .clickable(actionStartActivity(WidgetLink.Today.toIntent(context))),
         ) {
             Text(
-                text = agenda.date.toDayText(),
+                text = if (isNarrow) agenda.date.toShortDateText() else agenda.date.toDayText(),
                 style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
-            if (agenda.completable > 0) {
+            val detail = when {
+                isNarrow -> agenda.date.dayOfWeek.toDayName()
+                agenda.completable > 0 ->
+                    context.getString(R.string.today_summary_progress, agenda.completed, agenda.completable)
+                else -> null
+            }
+            if (detail != null) {
                 Text(
-                    text = context.getString(R.string.today_summary_progress, agenda.completed, agenda.completable),
+                    text = detail,
                     style = TextStyle(color = colors.muted, fontSize = 12.sp),
                     maxLines = 1,
                 )
             }
         }
-        RoundButton(R.drawable.ic_edit, R.string.widget_type, colors.bubble, colors.onBubble, WidgetLink.Capture(isTyping = true))
+        RoundButton(R.drawable.ic_edit, R.string.widget_type, colors.bubble, colors.onBubble, WidgetLink.Capture(isTyping = true, day))
         Spacer(GlanceModifier.width(4.dp))
-        RoundButton(R.drawable.ic_mic, R.string.capture_open, colors.primary, colors.onPrimary, WidgetLink.Capture(isTyping = false))
+        RoundButton(R.drawable.ic_mic, R.string.capture_open, colors.primary, colors.onPrimary, WidgetLink.Capture(isTyping = false, day))
     }
 }
 
@@ -334,9 +470,33 @@ private val EventOccurrence.link: WidgetLink
 private fun EventOccurrence.timeText(context: Context, zone: ZoneId): String =
     startAt?.atZone(zone)?.toLocalTime()?.toTimeText() ?: context.getString(R.string.event_all_day)
 
+/**
+ * The day that was touched. Forgotten once the day is over on which that happened, so that the widget starts each day with
+ * today.
+ */
+private fun Preferences.selectedDay(today: LocalDate): LocalDate =
+    this[SelectedDayKey]?.takeIf { this[SelectedOnKey] == today.toEpochDay() }?.let(LocalDate::ofEpochDay) ?: today
+
 private val TouchSize = 48.dp
+private val WidgetPadding = 12.dp
+private val WeekdayHeight = 16.dp
+private val DayHeight = 28.dp
+private const val MAX_DAY_SCALE = 1.1f
+private val SelectedDayKey = longPreferencesKey("selected_day")
+private val SelectedOnKey = longPreferencesKey("selected_on")
 private val EventIdKey = ActionParameters.Key<String>("eventId")
 private val EpochDayKey = ActionParameters.Key<Long>("epochDay")
+
+class SelectDayAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val day = parameters[EpochDayKey] ?: return
+        updateAppWidgetState(context, glanceId) {
+            it[SelectedDayKey] = day
+            it[SelectedOnKey] = LocalDate.now().toEpochDay()
+        }
+        TodayWidget().update(context, glanceId)
+    }
+}
 
 class CompleteAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {

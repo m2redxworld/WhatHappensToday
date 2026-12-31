@@ -16,7 +16,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 ## Özellikler
 
 **Plan**
-- Sesle ya da yazarak ekleme. Gün, saat, bitiş saati ve tekrar Türkçe cümleden okunur.
+- Sesle ya da yazarak ekleme. Gün, saat, bitiş saati ve tekrar Türkçe cümleden okunur. Saat söylenmezse uygulama bir saat önerir ve saat bölümü açık gelir; "tüm gün" denirse saat sorulmaz.
 - Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük, haftanın seçilen günlerinde, aylık ya da yıllık tekrar.
 - Bugün ekranı: sıradaki plan, günün ilerlemesi, zaman çizgisi ve önceki günlerden yarım kalanlar.
 - Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
@@ -25,7 +25,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 - Bildirimle ya da alarm gibi çalarak hatırlatma.
 - Sabah özeti (isteğe bağlı): seçilen saatte günün planlarını, yarım kalanları ve bitmek üzere olan ilaçları tek bildirimde toplar.
 - Alışkanlık serisi: tekrar eden planların kaç gündür aksamadığı, en uzun seri ve ay ay geçmişi.
-- Ana ekran widget'ı: sıradaki plan ve günün kalanı, işaretleme, sesle ya da yazarak ekleme.
+- Ana ekran widget'ı: ayın takvimi ve dokunulan günün planı, işaretleme, o güne sesle ya da yazarak ekleme.
 - İstenirse telefon takvimindeki toplantılar da planda görünür (yalnızca okunur).
 
 **Listeler ve sağlık**
@@ -163,7 +163,7 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Seriler.** [`Streaks.kt`](app/src/main/java/com/m2redx/whtandroid/domain/plan/Streaks.kt) yalnızca planın düştüğü günlere bakar; haftada üç gün yapılan bir spor aradaki günlerde seriyi bozmaz. Bugün henüz yapılmadıysa seri bozulmuş sayılmaz.
 
-**Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) günün kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
+**Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) ayın her günü için planın kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Takvimde seçilen gün widget'ın kendi durumunda tutulur ve ertesi gün unutulur. Yer varsa takvim planın üstünde, alçak widget'ta yanında durur; çok küçükse yalnızca bugün görünür. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
 **Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
 
@@ -209,7 +209,7 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 
 ## Testler
 
-317 test var: 209 birim, 108 cihaz testi (30 Aralık 2026).
+321 test var: 213 birim, 108 cihaz testi (30 Aralık 2026).
 
 Birim testleri ve lint:
 
@@ -272,6 +272,8 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - Hazır antrenmanlar, "Geçen seferkini doldur" ve set arası sayacı.
 - Günlük kalori ve protein hedefi; sık yenenler ve "Geçen seferkinin aynısı".
 - İlaç takibi ve kutu bitmeden uyarı.
+- Yeni planda "Tüm gün" kapalı gelir, saat önerilir.
+- Widget'ta ayın takvimi ve seçilen günün planı.
 
 ## Sıradakiler
 

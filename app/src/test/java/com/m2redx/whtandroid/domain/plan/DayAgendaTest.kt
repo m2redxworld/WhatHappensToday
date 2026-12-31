@@ -90,6 +90,18 @@ class DayAgendaTest {
     }
 
     @Test
+    fun `another day has no next one and changes at midnight`() {
+        val task = occurrence(event("Fatura", "09:00"))
+        listOf(-1L, 1L).forEach { days ->
+            val now = instant("08:00").atZone(zone).plusDays(days)
+            val agenda = agendaOf(today, listOf(task), now)
+            assertNull(agenda.next)
+            assertEquals(listOf(task), agenda.others)
+            assertEquals(now.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant(), agenda.changesAt)
+        }
+    }
+
+    @Test
     fun `the cycle is not shown`() {
         val agenda = agenda("08:00", occurrence(event("Döngü hatırlatması", null, type = EventType.REMINDER, id = CycleReminder.EVENT_ID)))
         assertEquals(emptyList<EventOccurrence>(), agenda.others)
@@ -105,16 +117,24 @@ class DayAgendaTest {
             events, FakeDeviceCalendarRepository(), FakeSettingsRepository(), FakeShoppingRepository(), FakeWorkoutRepository(),
             FakeMedicineRepository(),
         )
-        val seen = mutableListOf<DayAgenda>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { DayAgendaReader(planReader, time).observe().toList(seen) }
+        val months = mutableListOf<MonthAgenda>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { DayAgendaReader(planReader, time).observe().toList(months) }
 
         events.events.value = listOf(event("Spor", "18:00"))
         time.minutes.value = instant("08:01").atZone(zone)
         time.minutes.value = instant("18:00").atZone(zone)
         time.minutes.value = instant("18:00").atZone(zone).plusDays(1)
 
+        val seen = months.map { it.days.getValue(it.today) }
         assertEquals(listOf(null, "Spor", null, null), seen.map { it.next?.event?.title })
         assertEquals(listOf(0, 0, 1, 0), seen.map { it.others.size })
         assertEquals(today.plusDays(1), seen.last().date)
+
+        // December 2026 starts on a Tuesday and ends on a Thursday.
+        val last = months.last()
+        assertEquals(listOf(LocalDate.of(2026, 11, 30), LocalDate.of(2027, 1, 3)), listOf(last.days.keys.first(), last.days.keys.last()))
+        assertEquals(List(5) { 7 }, last.weeks.map { it.size })
+        assertEquals(listOf(today), last.days.values.filter { it.count > 0 }.map { it.date })
+        assertEquals(today.plusDays(2).atStartOfDay(zone).toInstant(), last.changesAt)
     }
 }

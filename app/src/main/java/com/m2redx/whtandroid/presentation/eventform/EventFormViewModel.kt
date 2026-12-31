@@ -20,6 +20,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
@@ -39,6 +40,8 @@ data class EventFormUiState(
     /** A save or delete is running. */
     val isBusy: Boolean = false,
     val hasFailed: Boolean = false,
+    /** Nobody named a time, so the one in the form is only a suggestion that the user should look at. */
+    val isTimeSuggested: Boolean = false,
     /** What the form looked like when it was opened. */
     val initialForm: EventForm? = null,
     /** Set when there is nothing left to do here, so the screen can close. */
@@ -91,7 +94,10 @@ class EventFormViewModel @AssistedInject constructor(
                 zone = now.zone,
             )
             val care = route.care?.let(PetCare::valueOf)
-            open(if (care == null) form.withSchedule(spoken) else form.withScheduleFor(care))
+            val planned = if (care == null) form.withSchedule(spoken) else form.withScheduleFor(care)
+            val mustSuggest = planned.startTime == null && !spoken.isAllDay
+            open(if (mustSuggest) planned.withStartTime(suggestedTime(planned.date)) else planned)
+            _uiState.update { it.copy(isTimeSuggested = mustSuggest) }
             launchReportingFailure {
                 val settings = settingsRepository.reminders.first()
                 updateForm {
@@ -118,8 +124,7 @@ class EventFormViewModel @AssistedInject constructor(
     fun setDated(isDated: Boolean) = updateForm { it.withDate(if (isDated) suggestedDate() else null) }
 
     fun setAllDay(isAllDay: Boolean) = updateForm {
-        val nextHour = now().toLocalTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
-        it.withStartTime(if (isAllDay) null else nextHour)
+        it.withStartTime(if (isAllDay) null else suggestedTime(it.date))
     }
 
     fun save() {
@@ -173,6 +178,17 @@ class EventFormViewModel @AssistedInject constructor(
     }
 
     private fun suggestedDate(): LocalDate = suggestedDay ?: now().toLocalDate()
+
+    /** The next full hour today, and the morning of any other day. */
+    private fun suggestedTime(day: LocalDate?): LocalTime {
+        val now = now()
+        return when {
+            day != now.toLocalDate() -> LocalTime.of(9, 0)
+            // The next full hour would be the start of this day, which is long over.
+            now.hour == 23 -> LocalTime.of(23, 59)
+            else -> now.toLocalTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        }
+    }
 
     private fun now(): ZonedDateTime = clock.instant().atZone(ZoneId.systemDefault())
 

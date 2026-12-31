@@ -212,7 +212,12 @@ fun EventFormScreen(uiState: EventFormUiState, actions: EventFormActions, modifi
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         shape = MaterialTheme.shapes.medium,
                     )
-                    FormSections(form = form, isEditing = uiState.isEditing, actions = actions)
+                    FormSections(
+                        form = form,
+                        isEditing = uiState.isEditing,
+                        isTimeSuggested = uiState.isTimeSuggested,
+                        actions = actions,
+                    )
                 }
                 if (!areBarsFixed) saveBar()
             }
@@ -302,8 +307,8 @@ private enum class FormSection { TIME, REMINDER, REPEAT, TYPE, CATEGORY, NOTE }
 
 /** Everything but the title: what was chosen can be seen at a glance, and one part at a time is open to change it. */
 @Composable
-private fun FormSections(form: EventForm, isEditing: Boolean, actions: EventFormActions) {
-    var openSection by rememberSaveable { mutableStateOf<FormSection?>(null) }
+private fun FormSections(form: EventForm, isEditing: Boolean, isTimeSuggested: Boolean, actions: EventFormActions) {
+    var openSection by rememberSaveable { mutableStateOf(if (isTimeSuggested) FormSection.TIME else null) }
 
     @Composable
     fun Section(section: FormSection, label: String, value: String, content: @Composable ColumnScope.() -> Unit) =
@@ -485,7 +490,6 @@ private fun ColumnScope.TimeFields(form: EventForm, actions: EventFormActions) {
     }
     val date = form.date ?: return
     ValueRow(stringResource(R.string.form_date), date.toFullDateText()) { openPicker = Picker.DATE }
-    SwitchRow(stringResource(R.string.event_all_day), form.startTime == null, actions.onAllDayChange)
     if (form.startTime != null) {
         ValueRow(stringResource(R.string.form_start), form.startTime.toTimeText()) { openPicker = Picker.START }
         ValueRow(stringResource(R.string.form_end), endText(form)) { openPicker = Picker.END }
@@ -498,6 +502,7 @@ private fun ColumnScope.TimeFields(form: EventForm, actions: EventFormActions) {
             }
         }
     }
+    SwitchRow(stringResource(R.string.event_all_day), form.startTime == null, actions.onAllDayChange)
     if (form.zone != ZoneId.systemDefault()) {
         Text(
             text = stringResource(R.string.form_zone_note, form.zone.id),

@@ -17,6 +17,7 @@ import java.time.temporal.TemporalAdjusters
  * @property title the sentence without the parts that were understood.
  * @property date null when no day was mentioned and none follows from the time.
  * @property end at or before [start] means the next day.
+ * @property isAllDay it was said to take the whole day, which is more than not naming a time.
  */
 data class SpokenPlan(
     val title: String,
@@ -24,6 +25,7 @@ data class SpokenPlan(
     val start: LocalTime? = null,
     val end: LocalTime? = null,
     val recurrence: RecurrenceRule? = null,
+    val isAllDay: Boolean = false,
 )
 
 /**
@@ -67,7 +69,8 @@ private class SpokenPlanReader(private val text: String, private val now: LocalD
         readRepetition()
         if (recurrence == null && date == null) readDate()
         if (start == null) readTime()
-        return SpokenPlan(title(), resolveDate(), start, end, recurrence)
+        val isAllDay = start == null && take(AllDay) { true }
+        return SpokenPlan(title(), resolveDate(), start, end, recurrence, isAllDay)
     }
 
     /** "2 saat sonra", "yarım saat sonra", "3 gün sonra". */
@@ -349,7 +352,7 @@ private val NUMBER = Numbers.keys.sortedByDescending { it.length }.joinToString(
 private val WithoutTurkishLetters: Map<String, String> = (
     Weekdays.keys + Months + Numbers.keys.flatMap { it.split(' ') } + listOf(
         "yarın", "yarım", "bugün", "öbür", "önümüzdeki", "gün", "günü", "günleri", "ayın", "içi", "buçuk", "çeyrek",
-        "öğle", "akşam", "akşamüstü", "yarısı", "arası", "civarı", "sularında", "için", "yıl", "başı",
+        "öğle", "akşam", "akşamüstü", "yarısı", "arası", "civarı", "sularında", "için", "yıl", "başı", "tüm", "bütün",
     )
     ).associateBy(::withoutTurkishLetters).filter { (plain, word) -> plain != word }
 
@@ -368,6 +371,7 @@ private fun withoutTurkishLetters(word: String): String =
 private fun words(pattern: String) = Regex(WORD_START + pattern + WORD_END)
 
 private val PartOfDay = words("(?:$PART)")
+private val AllDay = words("""(?:tüm|bütün)\s+gün""")
 private val Delay = words("""($NUMBER|yarım)(\s+buçuk)?\s+(dakika|dk|saat|gün|hafta|ay)\s+sonra""")
 private val Workdays = words("""(?:her\s+)?hafta\s?içi(?:\s+her\s+gün)?""")
 private val Weekends = words("""her\s+hafta\s?sonu""")

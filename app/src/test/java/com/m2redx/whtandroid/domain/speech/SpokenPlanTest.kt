@@ -160,4 +160,12 @@ class SpokenPlanTest {
         assertEquals(opened, readSpokenPlan("08:00'de ilaç", now, opened).date)
         assertEquals(today.plusDays(1), readSpokenPlan("yarın ilaç", now, opened).date)
     }
+
+    @Test
+    fun `all day is only read without a time`() {
+        assertEquals(SpokenPlan("İzin", today.plusDays(1), isAllDay = true), read("Yarın tüm gün İzin"))
+        assertEquals(SpokenPlan("Temizlik", isAllDay = true), read("butun gun Temizlik"))
+        assertEquals("tüm gün nöbet", read("09:00'da tüm gün nöbet").title)
+        assertEquals(false, read("Tüm günlükleri oku").isAllDay)
+    }
 }

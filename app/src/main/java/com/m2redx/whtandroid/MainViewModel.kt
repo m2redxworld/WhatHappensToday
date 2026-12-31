@@ -36,7 +36,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             _requestedRoute.value = when (link) {
                 WidgetLink.Today -> MainRoute
-                is WidgetLink.Capture -> CaptureRoute(isTyping = link.isTyping)
+                is WidgetLink.Capture -> CaptureRoute(epochDay = link.date?.toEpochDay(), isTyping = link.isTyping)
                 is WidgetLink.Plan -> eventRepository.getEvent(link.eventId)?.let {
                     it.contentRoute(link.scheduledDate) ?: EventFormRoute(eventId = it.id)
                 }

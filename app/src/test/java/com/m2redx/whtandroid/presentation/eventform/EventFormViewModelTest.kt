@@ -79,18 +79,40 @@ class EventFormViewModelTest {
     }
 
     @Test
-    fun `turning all-day off suggests the next full hour`() {
+    fun `a time is suggested unless one was named or it takes all day`() {
+        fun state(title: String) = viewModel(EventFormRoute(title = title, isSpoken = true)).uiState.value
+
+        val today = state("spor")
+        assertEquals(LocalTime.of(18, 0) to true, today.form?.startTime to today.isTimeSuggested)
+        assertFalse(today.hasChanges)
+        assertEquals(LocalTime.of(9, 0), state("yarın spor").form?.startTime)
+        assertEquals(LocalTime.of(20, 0) to false, state("20:00'de spor").run { form?.startTime to isTimeSuggested })
+        assertEquals(null to false, state("tüm gün izin").run { form?.startTime to isTimeSuggested })
+    }
+
+    @Test
+    fun `just before midnight the suggestion stays on the same day`() {
+        val late = Clock.fixed(Instant.parse("2026-12-22T20:10:00Z"), ZoneOffset.UTC)
+        val form = EventFormViewModel(EventFormRoute(title = "a"), repository, settings, late).uiState.value.form!!
+
+        assertEquals(LocalDate.of(2026, 12, 22) to LocalTime.of(23, 59), form.date to form.startTime)
+    }
+
+    @Test
+    fun `all-day can be turned on and off`() {
         val viewModel = viewModel(EventFormRoute(title = "a"))
 
-        viewModel.setAllDay(false)
+        viewModel.setAllDay(true)
+        assertNull(viewModel.uiState.value.form?.startTime)
 
+        viewModel.setAllDay(false)
         assertEquals(LocalTime.of(18, 0), viewModel.uiState.value.form?.startTime)
     }
 
     @Test
     fun `default reminder is suggested once there is a start time`() {
         settings.reminders.value = ReminderSettings(defaultMinutesBefore = 30)
-        val viewModel = viewModel(EventFormRoute(title = "a"))
+        val viewModel = viewModel(EventFormRoute(title = "tüm gün a", isSpoken = true))
         assertNull(viewModel.uiState.value.form?.reminder)
 
         viewModel.setAllDay(false)

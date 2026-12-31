@@ -61,6 +61,7 @@ class NavigationTest {
     // Nothing is drawn until the saved theme has been read from disk.
     @Before
     fun waitForFirstScreen() {
+        allowNotifications()
         // Otherwise the system's permission dialog covers the voice screen.
         InstrumentationRegistry.getInstrumentation().run {
             uiAutomation.grantRuntimePermission(targetContext.packageName, Manifest.permission.RECORD_AUDIO)
@@ -122,7 +123,6 @@ class NavigationTest {
 
     @Test
     fun aSuggestionIsOnlyPlannedOnceItIsAdded() {
-        allowNotifications()
         val name = "Vitamin${System.nanoTime()}"
         waitForText("Öneriler")
         compose.onNodeWithText("Öneriler").performScrollTo().performClick()
@@ -282,7 +282,7 @@ class NavigationTest {
     @Test
     fun aLongPressMovesAndDeletes() {
         val title = "Deneme${System.nanoTime()}"
-        openForm(title)
+        openForm("tüm gün $title")
         press(hasText("Kaydet"))
 
         openMenu(title)
@@ -302,7 +302,7 @@ class NavigationTest {
     @Test
     fun anEventForAnotherDayCanBeShown() {
         val title = "Deneme${System.nanoTime()}"
-        openForm("yarin $title")
+        openForm("yarin tüm gün $title")
         waitForText("Yarın, tüm gün")
         press(hasText("Kaydet"))
 
@@ -466,7 +466,6 @@ class NavigationTest {
 
     @Test
     fun aPetIsCaredForFromTheProfile() {
-        allowNotifications()
         val name = "Pati${System.nanoTime()}"
         waitFor("Bugün")
         compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
@@ -492,7 +491,6 @@ class NavigationTest {
 
     @Test
     fun aMedicineIsPlannedAndCounted() {
-        allowNotifications()
         val name = "İlaç${System.nanoTime()}"
         waitFor("Bugün")
         compose.onNode(hasContentDescription("Profil") and hasClickAction()).performClick()
@@ -516,7 +514,6 @@ class NavigationTest {
 
     @Test
     fun aRepeatingPlanShowsItsHistory() {
-        allowNotifications()
         val title = "Kitap${System.nanoTime()}"
         openForm("Her gün $title")
         press(hasText("Kaydet"))
@@ -563,7 +560,7 @@ class NavigationTest {
         waitForText(title)
 
         // On top of the form, which may hold changes.
-        open(WidgetLink.Capture(isTyping = true))
+        open(WidgetLink.Capture(isTyping = true, LocalDate.now().plusDays(1)))
         waitForText("Örnek: Yarın 18:00’de spor")
         press(hasContentDescription("Vazgeç"))
         waitForText("Kaydı düzenle")

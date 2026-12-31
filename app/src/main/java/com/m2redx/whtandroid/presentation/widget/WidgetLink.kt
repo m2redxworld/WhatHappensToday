@@ -11,7 +11,8 @@ sealed interface WidgetLink {
 
     data object Today : WidgetLink
 
-    data class Capture(val isTyping: Boolean) : WidgetLink
+    /** @property date the day to add to, or null for today. */
+    data class Capture(val isTyping: Boolean, val date: LocalDate? = null) : WidgetLink
 
     data class Plan(val eventId: String, val scheduledDate: LocalDate) : WidgetLink
 
@@ -23,7 +24,10 @@ sealed interface WidgetLink {
         val uri = Uri.Builder().scheme(SCHEME)
         when (this) {
             Today -> uri.authority(TODAY)
-            is Capture -> uri.authority(if (isTyping) TYPE else SPEAK)
+            is Capture -> {
+                uri.authority(if (isTyping) TYPE else SPEAK)
+                date?.let { uri.appendPath(it.toEpochDay().toString()) }
+            }
             is Plan -> uri.authority(PLAN).appendPath(eventId).appendPath(scheduledDate.toEpochDay().toString())
         }
         // As data and not as extras, because only data tells pending intents apart.
@@ -47,8 +51,10 @@ sealed interface WidgetLink {
             val uri = intent.data ?: return null
             return when (uri.authority) {
                 TODAY -> Today
-                SPEAK -> Capture(isTyping = false)
-                TYPE -> Capture(isTyping = true)
+                SPEAK, TYPE -> Capture(
+                    isTyping = uri.authority == TYPE,
+                    date = uri.lastPathSegment?.toLongOrNull()?.let(LocalDate::ofEpochDay),
+                )
                 PLAN -> {
                     val (eventId, epochDay) = uri.pathSegments.takeIf { it.size == 2 } ?: return null
                     Plan(eventId, LocalDate.ofEpochDay(epochDay.toLongOrNull() ?: return null))

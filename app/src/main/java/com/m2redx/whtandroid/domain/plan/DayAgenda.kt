@@ -3,9 +3,12 @@ package com.m2redx.whtandroid.domain.plan
 import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.model.EventOccurrence
 import com.m2redx.whtandroid.domain.reminder.CycleReminder
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZonedDateTime
+import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,9 +21,10 @@ import kotlinx.coroutines.flow.map
 /**
  * What is left of a day.
  *
- * @property next the next one to start; null when nothing with a time is ahead.
+ * @property next the next one to start; null when nothing with a time is ahead, and on any day but today.
  * @property others what else is still open, in the order of the day.
  * @property completed of all [completable] ones.
+ * @property count of everything planned, also what is over.
  * @property changesAt when time alone makes this out of date.
  */
 data class DayAgenda(
@@ -29,22 +33,37 @@ data class DayAgenda(
     val others: List<EventOccurrence>,
     val completed: Int,
     val completable: Int,
+    val count: Int,
     val changesAt: Instant,
 )
 
-/** For showing the day where others may see it, such as the home screen. */
+/** @property days whole weeks, from Monday on, that hold the month of [today]. */
+data class MonthAgenda(val today: LocalDate, val days: Map<LocalDate, DayAgenda>) {
+
+    /** When time alone makes this out of date. */
+    val changesAt: Instant get() = days.values.minOf { it.changesAt }
+
+    val weeks: List<List<DayAgenda>> get() = days.values.chunked(7)
+}
+
+/** For showing the plan where others may see it, such as the home screen. */
 class DayAgendaReader @Inject constructor(private val planReader: PlanReader, private val currentTime: CurrentTime) {
 
     /** Emits again whenever the plan changes, or time has made a difference. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<DayAgenda> = currentTime.minutes
+    fun observe(): Flow<MonthAgenda> = currentTime.minutes
         .map { it.toLocalDate() to it.zone }
         .distinctUntilChanged()
         .flatMapLatest { (date, zone) ->
             // At midnight the time would otherwise be ahead of the plan for a moment.
             val timesOfDay = currentTime.minutes.filter { it.toLocalDate() == date && it.zone == zone }
-            combine(planReader.observeOccurrences(date, date, zone), timesOfDay) { occurrences, now ->
-                agendaOf(date, occurrences, now)
+            val month = YearMonth.from(date)
+            val from = month.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val to = month.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+            combine(planReader.observeOccurrences(from, to, zone), timesOfDay) { occurrences, now ->
+                val byDay = occurrences.groupBy { it.date }
+                val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }
+                MonthAgenda(date, days.associateWith { agendaOf(it, byDay[it].orEmpty(), now) })
             }
         }
         .distinctUntilChanged()
@@ -55,7 +74,8 @@ internal fun agendaOf(date: LocalDate, occurrences: List<EventOccurrence>, now: 
     val shown = occurrences.filter { it.event.id != CycleReminder.EVENT_ID }
     val instant = now.toInstant()
     val open = shown.filter { !it.isCompleted && (it.event.type.isCompletable || !it.isOver(instant)) }
-    val next = open.firstOrNull { it.startAt != null && it.startAt > instant }
+    val today = now.toLocalDate()
+    val next = open.takeIf { date == today }?.firstOrNull { it.startAt != null && it.startAt > instant }
     val completable = shown.filter { it.event.type.isCompletable }
     return DayAgenda(
         date = date,
@@ -63,7 +83,8 @@ internal fun agendaOf(date: LocalDate, occurrences: List<EventOccurrence>, now: 
         others = open - setOfNotNull(next),
         completed = completable.count { it.isCompleted },
         completable = completable.size,
-        changesAt = (open.flatMap { listOf(it.startAt, it.endAt) } + date.plusDays(1).atStartOfDay(now.zone).toInstant())
+        count = shown.size,
+        changesAt = (open.flatMap { listOf(it.startAt, it.endAt) } + today.plusDays(1).atStartOfDay(now.zone).toInstant())
             .filterNotNull()
             .filter { it > instant }
             .minOrNull() ?: instant,
