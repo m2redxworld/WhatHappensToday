@@ -11,7 +11,7 @@
     <!-- Steps are read from Health Connect, never written. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
 
-    <!-- Only for the photo of a connected Google account. -->
+    <!-- Only for the photo of a connected Google account and the shared shopping list. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Reminders for planned events must arrive on time. -->

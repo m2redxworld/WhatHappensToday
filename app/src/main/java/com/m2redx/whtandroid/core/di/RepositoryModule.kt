@@ -14,6 +14,7 @@ import com.m2redx.whtandroid.data.repository.OfflineWaterRepository
 import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
 import com.m2redx.whtandroid.data.repository.OfflineWorkoutRepository
 import com.m2redx.whtandroid.data.settings.DataStoreSettingsRepository
+import com.m2redx.whtandroid.data.shared.FirestoreSharedListRepository
 import com.m2redx.whtandroid.data.speech.AndroidSpeechTranscriber
 import com.m2redx.whtandroid.data.steps.HealthConnectStepRepository
 import com.m2redx.whtandroid.data.suggestion.DataStoreSuggestionRepository
@@ -27,6 +28,7 @@ import com.m2redx.whtandroid.domain.repository.MedicineRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.SearchRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.SharedListRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
@@ -48,6 +50,9 @@ interface RepositoryModule {
 
     @Binds
     fun bindShoppingRepository(repository: OfflineShoppingRepository): ShoppingRepository
+
+    @Binds
+    fun bindSharedListRepository(repository: FirestoreSharedListRepository): SharedListRepository
 
     @Binds
     fun bindWorkoutRepository(repository: OfflineWorkoutRepository): WorkoutRepository

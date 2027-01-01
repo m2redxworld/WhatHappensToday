@@ -44,7 +44,13 @@ internal fun EraseSection(uiState: EraseUiState, onErase: () -> Unit, modifier: 
         }
         if (uiState.isWorking || uiState.hasFailed) {
             Text(
-                text = stringResource(if (uiState.isWorking) R.string.backup_working else R.string.erase_failed),
+                text = stringResource(
+                    when {
+                        uiState.isWorking -> R.string.backup_working
+                        uiState.needsConnection -> R.string.erase_needs_connection
+                        else -> R.string.erase_failed
+                    },
+                ),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (uiState.hasFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,

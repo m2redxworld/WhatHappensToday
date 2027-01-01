@@ -143,6 +143,7 @@ class TodayScreenTest {
                 menuActions = EventMenuActions(),
                 onWeekClick = {},
                 onSuggestionsClick = {},
+                onSharedListClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = SnackbarHostState(),

@@ -35,6 +35,7 @@ internal fun DetailHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = modifier
@@ -70,6 +71,7 @@ internal fun DetailHeader(
                 }
             }
             if (onEdit != null) RoundIconButton(R.drawable.ic_edit, stringResource(R.string.action_edit), onEdit)
+            actions()
         }
     }
 }

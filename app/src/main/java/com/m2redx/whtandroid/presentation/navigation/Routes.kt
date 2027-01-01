@@ -34,6 +34,9 @@ data object ProfileRoute
 data object WeekRoute
 
 @Serializable
+data object SharedListRoute
+
+@Serializable
 data object SuggestionRoute
 
 @Serializable

@@ -9,12 +9,13 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Identifies this app to Google. Not a secret, but each Google Cloud project has its own, so it stays out of the
-// repository. Without it the app builds as usual and signing in is not offered.
-val googleWebClientId: String = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+// Identify this app to Google and to the server of the shared list. Not secrets, but each project has its own, so they stay
+// out of the repository. Without them the app builds as usual and does not offer what needs them.
+val localProperties = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
     .asText
-    .map { text -> Properties().apply { load(text.reader()) }.getProperty("google.webClientId").orEmpty().trim() }
-    .getOrElse("")
+    .map { text -> Properties().apply { load(text.reader()) } }
+
+fun localProperty(name: String): String = localProperties.map { it.getProperty(name).orEmpty().trim() }.getOrElse("")
 
 android {
     namespace = "com.m2redx.whtandroid"
@@ -33,10 +34,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProperty("google.webClientId")}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${localProperty("firebase.projectId")}\"")
+        buildConfigField("String", "FIREBASE_APPLICATION_ID", "\"${localProperty("firebase.applicationId")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${localProperty("firebase.apiKey")}\"")
+        buildConfigField("String", "FIREBASE_EMULATOR", "\"\"")
     }
 
     buildTypes {
+        debug {
+            // For trying the shared list without a server: -PfirebaseEmulator=10.0.2.2
+            buildConfigField("String", "FIREBASE_EMULATOR", "\"${providers.gradleProperty("firebaseEmulator").getOrElse("")}\"")
+        }
         release {
             // Removes unused code and resources and shortens names. The libraries bring most of the keep rules.
             optimization {
@@ -95,6 +104,11 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

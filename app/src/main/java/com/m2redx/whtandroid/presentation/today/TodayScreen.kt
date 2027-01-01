@@ -88,6 +88,7 @@ fun TodayRoute(
     menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
+    onSharedListClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onDateShown: (LocalDate?) -> Unit,
@@ -116,6 +117,7 @@ fun TodayRoute(
             menuActions = menuActions,
             onWeekClick = onWeekClick,
             onSuggestionsClick = onSuggestionsClick,
+            onSharedListClick = onSharedListClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             snackbarHostState = snackbarHostState,
@@ -136,6 +138,7 @@ fun TodayScreen(
     menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
+    onSharedListClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -164,6 +167,7 @@ fun TodayScreen(
             menuActions = menuActions,
             onWeekClick = onWeekClick,
             onSuggestionsClick = onSuggestionsClick,
+            onSharedListClick = onSharedListClick,
             onProfileClick = onProfileClick,
             onSettingsClick = onSettingsClick,
             bottomPadding = bottomPadding,
@@ -181,6 +185,7 @@ private fun DayPage(
     menuActions: EventMenuActions,
     onWeekClick: () -> Unit,
     onSuggestionsClick: () -> Unit,
+    onSharedListClick: () -> Unit,
     onProfileClick: () -> Unit,
     onSettingsClick: () -> Unit,
     bottomPadding: Dp,
@@ -217,7 +222,7 @@ private fun DayPage(
         if (items != null) {
             if (items.isEmpty()) {
                 item(key = "empty") { EmptyDay(isToday, contentWidth) }
-                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth) }
+                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, onSharedListClick.takeIf { uiState.hasSharedList }, contentWidth) }
                 leftovers()
             } else {
                 item(key = "summary") {
@@ -228,7 +233,7 @@ private fun DayPage(
                         modifier = contentWidth.padding(bottom = if (isToday) 4.dp else 26.dp),
                     )
                 }
-                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, contentWidth.padding(bottom = 8.dp)) }
+                if (isToday) item(key = "week") { DayLinks(onSuggestionsClick, onWeekClick, onSharedListClick.takeIf { uiState.hasSharedList }, contentWidth.padding(bottom = 8.dp)) }
                 leftovers()
                 eventTimeline(
                     items = items,
@@ -340,10 +345,16 @@ private fun Header(
 }
 
 @Composable
-private fun DayLinks(onSuggestionsClick: () -> Unit, onWeekClick: () -> Unit, modifier: Modifier = Modifier) =
+private fun DayLinks(
+    onSuggestionsClick: () -> Unit,
+    onWeekClick: () -> Unit,
+    onSharedListClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) =
     FlowRow(modifier = modifier, horizontalArrangement = Arrangement.SpaceBetween) {
         DayLink(stringResource(R.string.suggestions_title), onSuggestionsClick)
         DayLink(stringResource(R.string.week_title), onWeekClick)
+        if (onSharedListClick != null) DayLink(stringResource(R.string.shared_title), onSharedListClick)
     }
 
 @Composable
@@ -491,6 +502,7 @@ private fun EmptyTodayPreview() {
                 menuActions = EventMenuActions(),
                 onWeekClick = {},
                 onSuggestionsClick = {},
+                onSharedListClick = {},
                 onProfileClick = {},
                 onSettingsClick = {},
                 snackbarHostState = remember { SnackbarHostState() },

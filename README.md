@@ -30,6 +30,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 
 **Listeler ve sağlık**
 - Alışveriş listesi: daha önce alınan ürünlerden öneri, ürün işaretleme.
+- Ortak liste: aileyle tek bir alışveriş listesi. Hesap gerekmez, davet koduyla katılınır; internet yokken de açılır ve değiştirilir. Kendi Firebase projeni ister, ayarlanmazsa görünmez.
 - Antrenman: hareket kataloğu ve çizimleri, her set için tekrar ve ağırlık ya da süre ve mesafe, son 30 günün grafiği.
 - Hazır antrenmanlar, geçen seferki setleri tek dokunuşla doldurma ve set arası sayacı. Süre bitince ekran kapalıyken de titretir.
 - Yemek: öğün öğün kayıt, kalori, karbonhidrat, protein ve yağ dağılımı. Günlük kalori ve protein hedefi; vücut bilgilerinden tahmin de önerilir.
@@ -77,6 +78,25 @@ google.webClientId=...apps.googleusercontent.com
 
 `local.properties` depoya girmez. Client secret gerekmez ve hiçbir yere yazılmamalıdır.
 
+### Ortak liste (isteğe bağlı)
+
+Bir Firebase projesi ister. Ayarlanmazsa uygulama olağan şekilde derlenir ve "Ortak liste" görünmez. Açmak için:
+
+1. [Firebase konsolunda](https://console.firebase.google.com) bir proje oluştur ve `com.m2redx.whtandroid` paket adıyla bir Android uygulaması ekle.
+2. **Authentication → Sign-in method** altında **Anonymous** yöntemini aç.
+3. **Firestore Database** oluştur (üretim kipinde).
+4. **Firestore → Rules** sekmesine [`firebase/firestore.rules`](firebase/firestore.rules) dosyasının tamamını yapıştırıp yayımla. Listeleri yalnızca üyelerinin görmesini bu kurallar sağlar; onlar olmadan kullanılmamalıdır.
+5. İsteğe bağlı: `invites` koleksiyonunun `expiresAt` alanına bir TTL kuralı ekle; süresi dolan kodlar kendiliğinden silinir.
+6. Proje ayarlarındaki üç değeri `local.properties` dosyasına yaz:
+
+```properties
+firebase.projectId=...
+firebase.applicationId=1:...:android:...
+firebase.apiKey=...
+```
+
+`google-services.json` derleme için gerekmez; `firebase.apiKey`, o dosyadaki `current_key` değeridir. Trafiği denetleyen ağlarda (örneğin bazı şirket ağları) uygulama, sertifikayı tanımadığı için sunucuya bağlanmaz. Bu değerler parola değildir ve uygulamanın içinde bulunur; veriyi koruyan kurallardır. Yine de depoya yazılmaz.
+
 ## Teknik altyapı
 
 | Alan | Kullanılan |
@@ -92,6 +112,7 @@ google.webClientId=...apps.googleusercontent.com
 | Ses | Android `SpeechRecognizer` |
 | Adım | Health Connect |
 | Hesap | Credential Manager, Google ile oturum açma |
+| Ortak liste | Firebase Authentication (anonim), Cloud Firestore |
 | Yedek | kotlinx.serialization (JSON), gzip |
 | Hatırlatma | `AlarmManager`, bildirimler |
 | Widget | Jetpack Glance |
@@ -132,12 +153,14 @@ app/src/main/java/com/m2redx/whtandroid/
 │   ├── local/            Room tabloları ve DAO'lar
 │   ├── repository/       Depoların uygulamaları
 │   ├── backup/           Yedek dosyasının biçimi
+│   ├── shared/           Ortak listenin sunucusu
 │   └── calendar/ profile/ reminder/ settings/ speech/ steps/ suggestion/
 └── presentation/
     ├── navigation/       Rotalar, sekmeler, alt çubuk
     ├── today/ calendar/ health/ food/      Dört ana sekme
     ├── capture/ eventform/                 Ses ekranı ve plan formu
     ├── shopping/ workout/ steps/           Plan içerikleri ve adım kartı
+    ├── sharedlist/                         Ortak liste
     ├── search/                             Arama ekranı
     ├── habit/                              Seri ve geçmiş
     ├── week/ suggestion/ cycle/ pet/ medicine/   Özet, öneriler, takipler
@@ -167,7 +190,9 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
 
-**Verileri silme.** [`LocalDataEraser`](app/src/main/java/com/m2redx/whtandroid/data/repository/LocalDataEraser.kt) sırayla bütün tabloları, açık bildirimleri, fotoğrafları ve en son ayarları siler. Ayarlar silinince uygulama karşılama ekranına döner. Yarıda bir hata olursa kullanıcıya söylenir ve işlem yeniden denenebilir. Kullanıcı verisi yeni bir yere yazılırsa burası da güncellenmelidir.
+**Ortak liste.** Herkes adsız bir hesapla girer; bir listeyi görmek için üyesi olmak, üye olmak için de geçerli bir davet kodu gerekir. Bunu uygulama değil sunucudaki [`firestore.rules`](firebase/firestore.rules) denetler. Kod 8 karakterdir ve 24 saat geçer. Listeyi açan kişi başkalarını çıkarabilir; çıkarılanın katıldığı kod da silinir. O ayrılırsa liste kalanlardan birine geçer, son kişi ayrılırsa silinir. Ürünler önce telefondaki kopyaya yazılır, bağlantı gelince gönderilir; davet, katılma ve ayrılma ise internet ister. İlk liste açılana ya da bir koda katılana kadar sunucuya hiçbir şey gitmez.
+
+**Verileri silme.** [`LocalDataEraser`](app/src/main/java/com/m2redx/whtandroid/data/repository/LocalDataEraser.kt) önce ortak listeden çıkar, sonra sırayla bütün tabloları, açık bildirimleri, fotoğrafları ve en son ayarları siler. Ortak listeden çıkmak internet ister; bağlantı yoksa hiçbir şey silinmeden kullanıcıya söylenir. Ayarlar silinince uygulama karşılama ekranına döner. Yarıda bir hata olursa kullanıcıya söylenir ve işlem yeniden denenebilir. Kullanıcı verisi yeni bir yere yazılırsa burası da güncellenmelidir.
 
 **Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
 
@@ -190,10 +215,11 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 
 ## Gizlilik ve izinler
 
-- Kayıtlar telefonda kalır ve Android'in bulut yedeğine girmez. Yeni telefona doğrudan aktarım açıktır.
+- Ortak liste dışındaki kayıtlar telefonda kalır ve Android'in bulut yedeğine girmez. Yeni telefona doğrudan aktarım açıktır.
+- Ortak listeyi kullanırsan listedeki ürünler, orada yazdığın ad ve adsız bir kullanıcı numarası Firebase'de durur. Bunları listenin üyeleri ve Firebase projesinin sahibi görebilir. Kendi market planların gönderilmez.
 - Ses kaydı saklanmaz. Konuşmayı telefondaki ses tanıma hizmeti çevirir; bu hizmet sesi kendi sunucularına gönderebilir.
-- Yedek dosyası sağlık bilgilerini ve kendi seçtiğin profil fotoğrafını da içerir, şifresizdir. Google hesabı, takvim seçimi ve adımlar dosyaya girmez.
-- "Tüm verilerimi sil" yalnızca bu telefondaki verileri siler; dışarıya kaydedilen yedek dosyaları kalır.
+- Yedek dosyası sağlık bilgilerini ve kendi seçtiğin profil fotoğrafını da içerir, şifresizdir. Google hesabı, takvim seçimi, adımlar ve ortak liste dosyaya girmez.
+- "Tüm verilerimi sil" bu telefondaki verileri siler ve ortak listeden çıkarır; eklediğin ürünler listede başkaları varsa onlarda kalır. Dışarıya kaydedilen yedek dosyaları da kalır.
 - Depoda anahtar ya da gizli bilgi bulunmaz.
 
 | İzin | Neden |
@@ -205,11 +231,13 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 | `READ_CALENDAR` | Toplantıları gösterme. İsteğe bağlı. |
 | `health.READ_STEPS` | Adımları gösterme. İsteğe bağlı. |
 | `VIBRATE` | Set arası bitince titreme |
-| `INTERNET` | Yalnızca bağlı Google hesabının fotoğrafı |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Bağlı Google hesabının fotoğrafı ve ortak liste |
+
+Kullanılan kütüphaneler birkaç izin daha ekler: `WAKE_LOCK` ve `FOREGROUND_SERVICE` (widget'ın yenilenmesi), `USE_BIOMETRIC` ve `USE_FINGERPRINT` (Google ile oturum açma), `READ_GSERVICES` (Firebase).
 
 ## Testler
 
-322 test var: 214 birim, 108 cihaz testi (31 Aralık 2026).
+339 test var: 223 birim, 116 cihaz testi (31 Aralık 2026). Ortak listenin sunucusuyla konuşan 4 cihaz testi öykünücü ister, yoksa atlanır. Sunucu kuralları için ayrıca 8 test var.
 
 Birim testleri ve lint:
 
@@ -221,6 +249,17 @@ Cihaz testleri (Room, geçişler, yedekleme, ekranlar ve uçtan uca gezinme):
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest
+```
+
+Ortak liste, gerçek bir proje olmadan Firebase öykünücüsüyle denenir (Node.js ve Java ister):
+
+```bash
+cd firebase && npm install && npm test   # sunucu kuralları
+npm run emulators                        # öykünücüyü açık tutar
+```
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -PfirebaseEmulator=10.0.2.2
 ```
 
 Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayrı bir emülatörde, uygulama kurulu değilken çalıştırılmalıdır.
@@ -278,11 +317,11 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 **31 Aralık 2026**
 - 30 Aralık'ta eklenenler küçültülmüş sürümde ve TalkBack ile denendi. İlaç saati ve yeni kutu düğmelerinin okunuşu, set arası sayacında odağın kaybolması ve widget'ta seçili günün okunmaması düzeltildi.
 - Widget takviminde her gün tekrarlanan planlar artık nokta koymuyor.
+- Ortak alışveriş listesi: davet koduyla katılma, internetsiz kullanım, kişi çıkarma ve ayrılma.
 
 ## Sıradakiler
 
-- Uygulama kilidi.
-- Aileyle ortak alışveriş listesi (sunucu gerektirir).
+- Ortak listenin iki gerçek telefonla denenmesi. Sunucu kuralları gerçek Firebase projesinde denendi; uygulama ise yalnızca öykünücüyle.
 - Yayın hazırlığı.
 
 Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğe bağlı olacak ve telefondan yalnızca plan başlıkları, tarihleri ve saatleri çıkacak.

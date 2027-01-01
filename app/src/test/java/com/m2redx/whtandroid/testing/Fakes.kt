@@ -16,6 +16,8 @@ import com.m2redx.whtandroid.domain.model.ExerciseKind
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.ListInvite
+import com.m2redx.whtandroid.domain.model.ListMember
 import com.m2redx.whtandroid.domain.model.ListProgress
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
@@ -26,6 +28,7 @@ import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.SetValues
+import com.m2redx.whtandroid.domain.model.SharedListState
 import com.m2redx.whtandroid.domain.model.ShoppingItem
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.ThemePreference
@@ -45,6 +48,7 @@ import com.m2redx.whtandroid.domain.repository.MedicineRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.SharedListRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
@@ -245,6 +249,58 @@ class FakeShoppingRepository : ShoppingRepository {
         leftovers.update { it - moved.toSet() }
         lists.update { it + (day to it[day].orEmpty() + moved) }
     }
+}
+
+class FakeSharedListRepository : SharedListRepository {
+    val state = MutableStateFlow<SharedListState>(SharedListState.None())
+    var validCode = "ABCD2345"
+    var error: Exception? = null
+
+    override val isAvailable = true
+
+    override fun observe() = state
+
+    override suspend fun create(name: String) = online {
+        state.value = SharedListState.Joined(emptyList(), listOf(ListMember("me", name, isMe = true, isOwner = true)))
+    }
+
+    override suspend fun join(code: String, name: String): Boolean {
+        online {}
+        if (code != validCode) return false
+        create(name)
+        return true
+    }
+
+    override suspend fun createInvite(): ListInvite {
+        online {}
+        return ListInvite(validCode, Instant.EPOCH)
+    }
+
+    override suspend fun removeMember(id: String) = online {
+        joined { it.copy(members = it.members.filter { member -> member.id != id }) }
+    }
+
+    override suspend fun leave() = online { state.value = SharedListState.None() }
+
+    override suspend fun forgetUser() = leave()
+
+    override suspend fun addItem(name: String, quantity: String?) = joined {
+        it.copy(items = it.items + ShoppingItem("${it.items.size}", name, quantity, isChecked = false))
+    }
+
+    override suspend fun updateItem(item: ShoppingItem) = joined {
+        it.copy(items = it.items.map { old -> if (old.id == item.id) item else old })
+    }
+
+    override suspend fun removeItems(ids: List<String>) = joined { it.copy(items = it.items.filter { item -> item.id !in ids }) }
+
+    private fun online(block: () -> Unit) {
+        error?.let { throw it }
+        block()
+    }
+
+    private fun joined(change: (SharedListState.Joined) -> SharedListState) =
+        state.update { if (it is SharedListState.Joined) change(it) else it }
 }
 
 class FakeWorkoutRepository : WorkoutRepository {

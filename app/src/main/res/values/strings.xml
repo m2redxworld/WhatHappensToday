@@ -576,8 +576,9 @@
     <string name="erase_body">Bütün kayıtlarını ve ayarlarını bu telefondan siler. Uygulama ilk açılıştaki haline döner.</string>
     <string name="erase_action">Tüm verilerimi sil</string>
     <string name="erase_confirm_title">Tüm verilerin silinsin mi?</string>
-    <string name="erase_confirm_body">Planların, listelerin, antrenmanların, yemek ve su kayıtların, profilin, sağlık bilgilerin, evcil hayvanların, hatırlatmaların ve ayarların silinir. Google hesabından da çıkılır. Bu geri alınamaz.\n\nKayıtlarını saklamak istersen önce vazgeçip yedek al. Daha önce kaydettiğin yedek dosyaları silinmez.</string>
+    <string name="erase_confirm_body">Planların, listelerin, antrenmanların, yemek ve su kayıtların, profilin, sağlık bilgilerin, evcil hayvanların, hatırlatmaların ve ayarların silinir. Google hesabından ve ortak listeden de çıkılır. Bu geri alınamaz.\n\nKayıtlarını saklamak istersen önce vazgeçip yedek al. Daha önce kaydettiğin yedek dosyaları silinmez.</string>
     <string name="erase_confirm">Hepsini sil</string>
+    <string name="erase_needs_connection">Ortak listeden çıkmak için internet gerekiyor. Hiçbir şey silinmedi; bağlanıp yeniden dene.</string>
     <string name="erase_failed">Verilerinin hepsi silinemedi. Yeniden dene.</string>
     <string name="backup_title">Yedekleme</string>
     <string name="backup_body">Bütün kayıtlarını ve ayarlarını tek bir dosyaya kaydeder. Dosyada sağlık bilgilerin de olur ve şifresi yoktur, bu yüzden güvendiğin bir yerde sakla.</string>
@@ -722,4 +723,43 @@
     <string name="medicine_refill_hint">Elinde kalana eklenir.</string>
     <string name="medicine_remove_body">Planındaki kayıtları ve hatırlatmaları da silinir. Bu işlem geri alınamaz.</string>
     <string name="medicine_disclaimer">Uygulama yalnızca hatırlatır. İlacın dozu ve süresi için doktoruna ya da eczacına danış. Bu bilgiler telefonunda durur.</string>
+
+    <string name="shared_title">Ortak liste</string>
+    <string name="shared_explained">Ailenle ya da ev arkadaşlarınla tek bir alışveriş listesi tutun. Biri ekler, markete giden işaretler; değişiklikleri herkes görür.</string>
+    <string name="shared_field_name">Listedeki adın</string>
+    <string name="shared_name_hint">Listedeki diğer kişiler bu adı görür.</string>
+    <string name="shared_join_title">Davet kodun varsa</string>
+    <string name="shared_field_code">Davet kodu</string>
+    <string name="shared_join">Listeye katıl</string>
+    <string name="shared_create_title">İlk sen başlıyorsan</string>
+    <string name="shared_create_body">Listeyi açtıktan sonra diğerlerini kodla davet edersin.</string>
+    <string name="shared_create">Yeni ortak liste aç</string>
+    <string name="shared_privacy">Bu listedeki ürünler ve yazdığın ad, paylaşabilmek için bir Google sunucusunda (Firebase) durur. Diğer kayıtların telefonundan çıkmaz. Telefon değiştirirsen yeni bir kodla yeniden katılırsın.</string>
+    <string name="shared_was_removed">Artık bu ortak listede değilsin.</string>
+    <string name="shared_wrong_code">Bu kod yanlış ya da süresi dolmuş. Yeni bir kod iste.</string>
+    <string name="shared_no_connection">Sunucuya ulaşılamadı. İnternetini kontrol edip yeniden dene.</string>
+    <string name="shared_working">Bir saniye…</string>
+    <plurals name="shared_people_count">
+        <item quantity="one">%1$d kişi</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <string name="shared_people">Listedekiler</string>
+    <string name="shared_me">%1$s (sen)</string>
+    <string name="shared_invite">Birini davet et</string>
+    <string name="shared_invite_spelled">Davet kodu: %1$s</string>
+    <string name="shared_invite_explained">Bu kodu bilen herkes 24 saat boyunca listeye katılabilir. Yalnızca tanıdıklarına gönder.</string>
+    <string name="shared_invite_send">Kodu gönder</string>
+    <string name="shared_invite_message">Ortak alışveriş listeme katıl. What Happens Today? uygulamasında Ortak liste ekranını aç ve şu kodu yaz: %1$s\n\nKod 24 saat geçerli.</string>
+    <string name="shared_remove_member">%1$s, listeden çıkar</string>
+    <string name="shared_remove_member_title">%1$s listeden çıkarılsın mı?</string>
+    <string name="shared_remove_member_body">Listeyi artık göremez. Katıldığı davet kodu da geçersiz olur.</string>
+    <string name="shared_remove_member_confirm">Çıkar</string>
+    <string name="shared_leave">Listeden çık</string>
+    <string name="shared_leave_title">Listeden çıkılsın mı?</string>
+    <string name="shared_leave_body">Liste diğerlerinde kalır. Dönmek için yeni bir kod gerekir.</string>
+    <string name="shared_leave_last_body">Listede senden başka kimse yok. Çıkarsan liste ve içindekiler silinir. Bu geri alınamaz.</string>
+    <string name="shared_leave_confirm">Çık</string>
+    <string name="shared_remove_checked">Alınanları listeden kaldır</string>
+    <string name="shared_remove_checked_title">Alınanlar kaldırılsın mı?</string>
+    <string name="shared_remove_checked_body">İşaretli ürünler herkesin listesinden silinir. Bu geri alınamaz.</string>
 </resources>

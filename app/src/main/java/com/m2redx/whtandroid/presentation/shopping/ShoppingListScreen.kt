@@ -144,7 +144,17 @@ fun ShoppingListScreen(
             .screenBackground(),
         topBar = { if (isHeaderFixed) Header(uiState, actions) },
         bottomBar = {
-            if (uiState != null) InputBar(input, uiState.suggestions, canSave = isHeaderFixed && (uiState.items.isNotEmpty() || input.isNotBlank()), actions)
+            if (uiState != null) {
+                val canSave = isHeaderFixed && (uiState.items.isNotEmpty() || input.isNotBlank())
+                InputBar(
+                    input = input,
+                    suggestions = uiState.suggestions,
+                    onInputChange = actions.onInputChange,
+                    onAddInput = actions.onAddInput,
+                    onSuggestionClick = actions.onSuggestionClick,
+                    onSaveClick = if (canSave) actions.onSaveClick else null,
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
@@ -249,7 +259,7 @@ private fun Leftovers(items: List<ShoppingItem>, onTake: () -> Unit, modifier: M
 }
 
 @Composable
-private fun ItemRow(
+internal fun ItemRow(
     item: ShoppingItem,
     onCheckedChange: (Boolean) -> Unit,
     onEditClick: () -> Unit,
@@ -289,8 +299,16 @@ private fun ItemRow(
     }
 }
 
+/** @param onSaveClick null leaves the button out. */
 @Composable
-private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean, actions: ShoppingListActions) {
+internal fun InputBar(
+    input: String,
+    suggestions: List<String>,
+    onInputChange: (String) -> Unit,
+    onAddInput: () -> Unit,
+    onSuggestionClick: (String) -> Unit,
+    onSaveClick: (() -> Unit)?,
+) {
     val suggestionsState = rememberLazyListState()
     // The best suggestions are at the start.
     LaunchedEffect(suggestions) { suggestionsState.scrollToItem(0) }
@@ -312,7 +330,7 @@ private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(suggestions, key = { it }) { product ->
-                    SuggestionChip(onClick = { actions.onSuggestionClick(product) }, label = { Text(product) })
+                    SuggestionChip(onClick = { onSuggestionClick(product) }, label = { Text(product) })
                 }
             }
             Row(
@@ -322,7 +340,7 @@ private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean,
             ) {
                 OutlinedTextField(
                     value = input,
-                    onValueChange = actions.onInputChange,
+                    onValueChange = onInputChange,
                     modifier = Modifier
                         .weight(1f)
                         .fieldName(stringResource(R.string.shopping_input)),
@@ -332,17 +350,17 @@ private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean,
                         imeAction = ImeAction.Done,
                     ),
                     // Replaces the default, which would close the keyboard after every product.
-                    keyboardActions = KeyboardActions(onDone = { actions.onAddInput() }),
+                    keyboardActions = KeyboardActions(onDone = { onAddInput() }),
                     singleLine = true,
                     shape = MaterialTheme.shapes.medium,
                 )
-                FilledIconButton(onClick = actions.onAddInput, enabled = input.isNotBlank()) {
+                FilledIconButton(onClick = onAddInput, enabled = input.isNotBlank()) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.shopping_add))
                 }
             }
-            if (canSave) {
+            if (onSaveClick != null) {
                 Button(
-                    onClick = actions.onSaveClick,
+                    onClick = onSaveClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 20.dp, top = 10.dp, end = 20.dp)
@@ -354,7 +372,7 @@ private fun InputBar(input: String, suggestions: List<String>, canSave: Boolean,
 }
 
 @Composable
-private fun ItemDialog(
+internal fun ItemDialog(
     item: ShoppingItem,
     onSave: (name: String, quantity: String) -> Unit,
     onRemove: () -> Unit,

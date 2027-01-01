@@ -46,6 +46,7 @@ import com.m2redx.whtandroid.presentation.navigation.PetRoute
 import com.m2redx.whtandroid.presentation.navigation.ProfileRoute
 import com.m2redx.whtandroid.presentation.navigation.SearchRoute
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
+import com.m2redx.whtandroid.presentation.navigation.SharedListRoute
 import com.m2redx.whtandroid.presentation.navigation.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.navigation.SuggestionRoute
 import com.m2redx.whtandroid.presentation.navigation.WeekRoute
@@ -58,6 +59,7 @@ import com.m2redx.whtandroid.presentation.pet.PetRoute
 import com.m2redx.whtandroid.presentation.profile.ProfileRoute
 import com.m2redx.whtandroid.presentation.search.SearchRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
+import com.m2redx.whtandroid.presentation.sharedlist.SharedListRoute
 import com.m2redx.whtandroid.presentation.shopping.ShoppingListRoute
 import com.m2redx.whtandroid.presentation.suggestion.SuggestionRoute
 import com.m2redx.whtandroid.presentation.week.WeekRoute
@@ -126,6 +128,7 @@ fun WhtApp(
                     onSearchClick = { navController.navigate(SearchRoute) { launchSingleTop = true } },
                     onWeekClick = { navController.navigate(WeekRoute) { launchSingleTop = true } },
                     onSuggestionsClick = { navController.navigate(SuggestionRoute) { launchSingleTop = true } },
+                    onSharedListClick = { navController.navigate(SharedListRoute) { launchSingleTop = true } },
                     onProfileClick = { navController.navigate(ProfileRoute) { launchSingleTop = true } },
                     onSettingsClick = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
                 )
@@ -207,6 +210,9 @@ fun WhtApp(
             }
             composable<WeekRoute> {
                 WeekRoute(onBack = { navController.popBackStack<WeekRoute>(inclusive = true) })
+            }
+            composable<SharedListRoute> {
+                SharedListRoute(onBack = { navController.popBackStack<SharedListRoute>(inclusive = true) })
             }
             composable<SuggestionRoute> {
                 SuggestionRoute(onBack = { navController.popBackStack<SuggestionRoute>(inclusive = true) })

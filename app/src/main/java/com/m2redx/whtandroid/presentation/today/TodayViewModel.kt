@@ -10,6 +10,7 @@ import com.m2redx.whtandroid.domain.plan.PlanReader
 import com.m2redx.whtandroid.domain.plan.isLeftover
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
+import com.m2redx.whtandroid.domain.repository.SharedListRepository
 import com.m2redx.whtandroid.domain.repository.ShoppingRepository
 import com.m2redx.whtandroid.domain.repository.WorkoutRepository
 import com.m2redx.whtandroid.presentation.EventItem
@@ -38,6 +39,7 @@ class TodayViewModel @Inject constructor(
     shoppingRepository: ShoppingRepository,
     workoutRepository: WorkoutRepository,
     profileRepository: ProfileRepository,
+    sharedListRepository: SharedListRepository,
     currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -98,6 +100,7 @@ class TodayViewModel @Inject constructor(
             leftovers = leftovers,
             updateFailed = updateFailed,
             profile = profile,
+            hasSharedList = sharedListRepository.isAvailable,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

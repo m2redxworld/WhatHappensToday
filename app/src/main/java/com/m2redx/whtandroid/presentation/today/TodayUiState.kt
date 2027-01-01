@@ -18,6 +18,8 @@ data class TodayUiState(
     val updateFailed: Boolean = false,
     /** Null while no account is connected. */
     val profile: Profile? = null,
+    /** Whether this build can share a list. */
+    val hasSharedList: Boolean = false,
 ) {
     /** The next open item of a day that starts later than now; null for days that have passed. */
     fun nextItemOn(date: LocalDate): EventItem? = when {

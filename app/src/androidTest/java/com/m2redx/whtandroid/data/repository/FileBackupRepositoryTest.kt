@@ -28,6 +28,8 @@ import com.m2redx.whtandroid.data.local.WorkoutExerciseEntity
 import com.m2redx.whtandroid.data.local.WorkoutSetEntity
 import com.m2redx.whtandroid.data.local.WorkoutTemplateEntity
 import com.m2redx.whtandroid.data.local.WorkoutTemplateExerciseEntity
+import com.m2redx.whtandroid.data.shared.FirebaseConnection
+import com.m2redx.whtandroid.data.shared.FirestoreSharedListRepository
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.ExerciseKind
@@ -174,8 +176,9 @@ class FileBackupRepositoryTest {
         old.repository.save(uri)
         val saved = file.readBytes()
         val signIn = FakeSignIn()
+        val sharedLists = FirestoreSharedListRepository(FirebaseConnection(old.context), old.dataStore, Clock.systemUTC())
 
-        val eraser = LocalDataEraser(old.database, old.dataStore, signIn, old.context)
+        val eraser = LocalDataEraser(old.database, old.dataStore, signIn, sharedLists, old.context)
         eraser.eraseEverything()
         // There is no account any more, and nothing to delete is no problem.
         eraser.eraseEverything()

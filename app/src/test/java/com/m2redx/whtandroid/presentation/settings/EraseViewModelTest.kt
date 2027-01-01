@@ -1,6 +1,7 @@
 package com.m2redx.whtandroid.presentation.settings
 
 import com.m2redx.whtandroid.domain.repository.DataEraser
+import com.m2redx.whtandroid.domain.repository.NoConnectionException
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,14 @@ class EraseViewModelTest {
 
         assertEquals(1, calls)
         assertEquals(EraseUiState(), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `without a connection the shared list cannot be left`() {
+        gate.complete(Unit)
+        error = NoConnectionException(null)
+        viewModel.erase()
+        assertEquals(EraseUiState(hasFailed = true, needsConnection = true), viewModel.uiState.value)
     }
 
     @Test

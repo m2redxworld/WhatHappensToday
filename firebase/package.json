@@ -1,0 +1,14 @@
+{
+  "name": "wht-firestore-rules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-wht \"node --test rules.test.js\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-wht"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "^13.0.0",
+    "firebase-tools": "16.0.1"
+  }
+}

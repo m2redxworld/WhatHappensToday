@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.domain.repository.DataEraser
+import com.m2redx.whtandroid.domain.repository.NoConnectionException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -12,7 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class EraseUiState(val isWorking: Boolean = false, val hasFailed: Boolean = false)
+/** @property needsConnection nothing was deleted, because the shared list can only be left online. */
+data class EraseUiState(val isWorking: Boolean = false, val hasFailed: Boolean = false, val needsConnection: Boolean = false)
 
 @HiltViewModel
 class EraseViewModel @Inject constructor(private val eraser: DataEraser) : ViewModel() {
@@ -30,6 +32,9 @@ class EraseViewModel @Inject constructor(private val eraser: DataEraser) : ViewM
                 EraseUiState()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: NoConnectionException) {
+                Log.w(TAG, "Could not leave the shared list", e)
+                EraseUiState(hasFailed = true, needsConnection = true)
             } catch (e: Exception) {
                 // The database, the settings and the files each have their own errors.
                 Log.e(TAG, "Could not erase everything", e)
