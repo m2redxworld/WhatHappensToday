@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -48,6 +49,8 @@ import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.calendar.CalendarRoute
 import com.m2redx.whtandroid.presentation.food.FoodRoute
 import com.m2redx.whtandroid.presentation.health.HealthRoute
+import com.m2redx.whtandroid.presentation.today.TodayLinks
+import com.m2redx.whtandroid.presentation.today.TodayPadding
 import com.m2redx.whtandroid.presentation.today.TodayRoute
 import java.time.LocalDate
 
@@ -96,6 +99,7 @@ fun MainScreen(
                     onTabClick = navController::openTab,
                     onCaptureClick = { onCaptureClick(shownDate, false) },
                     onTypeClick = { onCaptureClick(shownDate, true) },
+                    hasGround = currentTab == MainTab.TODAY,
                 )
             }
         },
@@ -106,19 +110,22 @@ fun MainScreen(
     ) { innerPadding ->
         // Lists scroll behind the floating bar, so they get the bottom space as padding of their own.
         val bottomPadding = innerPadding.calculateBottomPadding()
+        // Today reaches up behind the status bar, the other tabs start below it.
+        val topPadding = innerPadding.calculateTopPadding()
+        val belowStatusBar = Modifier.padding(top = topPadding)
+        val navigationBarHeight = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         val layoutDirection = LocalLayoutDirection.current
         Row(
             modifier = Modifier
                 .padding(
                     start = innerPadding.calculateStartPadding(layoutDirection),
-                    top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                 )
                 .consumeWindowInsets(innerPadding),
         ) {
             if (useRail) {
                 NavigationRail(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    modifier = belowStatusBar.verticalScroll(rememberScrollState()),
                     containerColor = Color.Transparent,
                     header = {
                         CaptureButton(onClick = { onCaptureClick(shownDate, false) }, size = 64.dp)
@@ -150,14 +157,21 @@ fun MainScreen(
                         onRequestedDateShown = onRequestedDateShown,
                         onEventClick = onEventClick,
                         menuActions = menuActions,
-                        onWeekClick = onWeekClick,
-                        onSuggestionsClick = onSuggestionsClick,
-                        onSharedListClick = onSharedListClick,
-                        onProfileClick = onProfileClick,
-                        onSettingsClick = onSettingsClick,
+                        links = TodayLinks(
+                            onAddClick = { onCaptureClick(shownDate, true) },
+                            onWeekClick = onWeekClick,
+                            onSuggestionsClick = onSuggestionsClick,
+                            onSharedListClick = onSharedListClick,
+                            onProfileClick = onProfileClick,
+                            onSettingsClick = onSettingsClick,
+                        ),
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
-                        bottomPadding = bottomPadding,
+                        padding = TodayPadding(
+                            top = topPadding,
+                            bottom = bottomPadding,
+                            ground = if (useRail) 0.dp else navigationBarHeight + BarSpace + 14.dp,
+                        ),
                     )
                 }
                 composable<CalendarTab> {
@@ -168,6 +182,7 @@ fun MainScreen(
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
+                        modifier = belowStatusBar,
                     )
                 }
                 composable<HealthTab> {
@@ -179,6 +194,7 @@ fun MainScreen(
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
+                        modifier = belowStatusBar,
                     )
                 }
                 composable<FoodTab> {
@@ -187,6 +203,7 @@ fun MainScreen(
                         onDateShown = { shownDate = it },
                         snackbarHostState = snackbarHostState,
                         bottomPadding = bottomPadding,
+                        modifier = belowStatusBar,
                     )
                 }
             }

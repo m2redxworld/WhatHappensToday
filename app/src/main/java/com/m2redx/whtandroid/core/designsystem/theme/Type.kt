@@ -2,37 +2,54 @@ package com.m2redx.whtandroid.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.em
 import com.m2redx.whtandroid.R
 
+/** @param opticalSize the font draws tighter and sharper letters for larger sizes. */
 @OptIn(ExperimentalTextApi::class)
-private fun sora(weight: FontWeight) = Font(
-    resId = R.font.sora,
+private fun bricolage(weight: FontWeight, opticalSize: Float) = Font(
+    resId = R.font.bricolage_grotesque,
     weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight.weight),
+        FontVariation.Setting("opsz", opticalSize),
+    ),
 )
 
-private val Sora = FontFamily(sora(FontWeight.Normal), sora(FontWeight.Medium), sora(FontWeight.SemiBold))
+private val TextFamily = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { bricolage(it, 16f) },
+)
+
+private val HeadlineFamily = FontFamily(listOf(FontWeight.Bold, FontWeight.ExtraBold).map { bricolage(it, 72f) })
+
+private fun TextStyle.asHeadline() =
+    copy(fontFamily = HeadlineFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading)
+
+private fun TextStyle.asText(weight: FontWeight = FontWeight.Medium) = 
+    copy(fontFamily = TextFamily, fontWeight = weight, letterSpacing = 0.em)
 
 internal val WhtTypography = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = Sora),
-        displayMedium = displayMedium.copy(fontFamily = Sora),
-        displaySmall = displaySmall.copy(fontFamily = Sora),
-        headlineLarge = headlineLarge.copy(fontFamily = Sora),
-        headlineMedium = headlineMedium.copy(fontFamily = Sora, fontWeight = FontWeight.Medium),
-        headlineSmall = headlineSmall.copy(fontFamily = Sora, fontWeight = FontWeight.Medium),
-        titleLarge = titleLarge.copy(fontFamily = Sora, fontWeight = FontWeight.Medium),
-        titleMedium = titleMedium.copy(fontFamily = Sora, fontWeight = FontWeight.Medium),
-        titleSmall = titleSmall.copy(fontFamily = Sora),
-        bodyLarge = bodyLarge.copy(fontFamily = Sora),
-        bodyMedium = bodyMedium.copy(fontFamily = Sora),
-        bodySmall = bodySmall.copy(fontFamily = Sora),
-        labelLarge = labelLarge.copy(fontFamily = Sora),
-        labelMedium = labelMedium.copy(fontFamily = Sora),
-        labelSmall = labelSmall.copy(fontFamily = Sora),
+        displayLarge = displayLarge.asHeadline(),
+        displayMedium = displayMedium.asHeadline(),
+        displaySmall = displaySmall.asHeadline(),
+        headlineLarge = headlineLarge.asHeadline(),
+        headlineMedium = headlineMedium.asHeadline(),
+        headlineSmall = headlineSmall.asHeadline(),
+        titleLarge = titleLarge.asText(FontWeight.Bold),
+        titleMedium = titleMedium.asText(FontWeight.Bold),
+        titleSmall = titleSmall.asText(FontWeight.Bold),
+        bodyLarge = bodyLarge.asText(),
+        bodyMedium = bodyMedium.asText(),
+        bodySmall = bodySmall.asText(),
+        labelLarge = labelLarge.asText(FontWeight.SemiBold),
+        labelMedium = labelMedium.asText(),
+        labelSmall = labelSmall.asText(),
     )
 }

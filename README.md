@@ -18,7 +18,7 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 **Plan**
 - Sesle ya da yazarak ekleme. Gün, saat, bitiş saati ve tekrar Türkçe cümleden okunur. Saat söylenmezse uygulama bir saat önerir ve saat bölümü açık gelir; "tüm gün" denirse saat sorulmaz.
 - Dört plan türü: etkinlik, görev, rutin, hatırlatma. Günlük, haftanın seçilen günlerinde, aylık ya da yıllık tekrar.
-- Bugün ekranı: sıradaki plan, günün ilerlemesi, zaman çizgisi ve önceki günlerden yarım kalanlar.
+- Bugün ekranı: saate göre değişen bir gökyüzü ve her biri bir tepe olan planlar. Sıradaki plan en üstte yazar; bitenler tek satırda toplanır, kaçanlar yarına alınabilir, önceki günlerden kalanlar ayrı durur.
 - Takvim ekranı: ay görünümü ve seçilen günün planı. Günler arasında kaydırarak geçilir.
 - Arama: plan başlıkları ve notları, listelerdeki ürünler, antrenmanlardaki hareketler. Türkçe karakter yazmadan da bulur.
 - Plana uzun basınca düzenleme, başka güne alma ve silme. Silme ve taşıma geri alınabilir.
@@ -105,7 +105,7 @@ firebase.apiKey=...
 | Alan | Kullanılan |
 |---|---|
 | Dil ve derleme | Kotlin 2.4, Gradle 9.6, Android Gradle Plugin 9.4, KSP |
-| Arayüz | Jetpack Compose, Material 3, Sora yazı tipi |
+| Arayüz | Jetpack Compose, Material 3, Bricolage Grotesque yazı tipi |
 | Mimari | MVVM, Repository, tek yönlü veri akışı (`StateFlow`) |
 | Bağımlılık yönetimi | Hilt |
 | Gezinme | Navigation Compose, `@Serializable` rotalar |
@@ -189,6 +189,8 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Seriler.** [`Streaks.kt`](app/src/main/java/com/m2redx/whtandroid/domain/plan/Streaks.kt) yalnızca planın düştüğü günlere bakar; haftada üç gün yapılan bir spor aradaki günlerde seriyi bozmaz. Bugün henüz yapılmadıysa seri bozulmuş sayılmaz.
 
+**Kâğıt manzara.** Yeni tasarımın renkleri ve çizimleri [`core/designsystem/paper`](app/src/main/java/com/m2redx/whtandroid/core/designsystem/paper) paketinde. Gökyüzü 06:00, 17:00 ve 20:00’de değişir, koyu temada hep gecedir. Planın yanındaki çizimi [`PlanPicture.kt`](app/src/main/java/com/m2redx/whtandroid/domain/plan/PlanPicture.kt) planın türüne ve başlığındaki sözcüklere bakarak seçer. Şimdilik yalnızca Bugün ekranı ve alt menü bu tasarımda, diğer ekranlar sırayla geçecek.
+
 **Widget.** [`DayAgenda`](app/src/main/java/com/m2redx/whtandroid/domain/plan/DayAgenda.kt) ayın her günü için planın kalanını ve bunun zamanla ne zaman değişeceğini hesaplar. Her gün tekrarlanan planlar takvimde nokta koymaz, yoksa her günde nokta olurdu. Takvimde seçilen gün widget'ın kendi durumunda tutulur ve ertesi gün unutulur. Yer varsa takvim planın üstünde, alçak widget'ta yanında durur; çok küçükse yalnızca bugün görünür. Widget, plan değişince uygulama tarafından, vakit geçince de bir sistem zamanlayıcısıyla yenilenir (en çok 10 dakika gecikebilir). Ana ekranı başkaları da görebileceği için döngü hatırlatması widget'ta gösterilmez. Dokunmalar, diğer uygulamalara kapalı bir giriş (`WidgetEntry`) üzerinden açılır.
 
 **Su.** Her gün için içilen bardak sayısı tutulur. Başlığı su içmekle ilgili bir plan ("Su iç (2 bardak)" gibi) nereden tamamlanırsa tamamlansın aynı işlemde o günün suyuna eklenir, geri alınınca düşülür. Hedef, hatırlatma önerilerinin kullandığı ayarla aynıdır.
@@ -245,7 +247,7 @@ Kullanılan kütüphaneler birkaç izin daha ekler: `WAKE_LOCK` ve `FOREGROUND_S
 
 ## Testler
 
-355 test var: 236 birim, 119 cihaz testi (1 Ocak 2027). Ortak listenin sunucusuyla konuşan 4 cihaz testi öykünücü ister, yoksa atlanır. Sunucu kuralları için ayrıca 8 test var.
+364 test var: 244 birim, 120 cihaz testi (2 Ocak 2027). Ortak listenin sunucusuyla konuşan 4 cihaz testi öykünücü ister, yoksa atlanır. Sunucu kuralları için ayrıca 8 test var.
 
 Birim testleri ve lint:
 
@@ -343,4 +345,4 @@ Yapay zekâ önerileri yayın hazırlığına bırakıldı. Eklendiğinde isteğ
 
 ## Lisans
 
-Sora yazı tipi SIL Open Font License ile dağıtılır: [`Sora-OFL.txt`](app/src/main/assets/licenses/Sora-OFL.txt). Projenin kendisi için henüz bir lisans seçilmedi.
+Bricolage Grotesque yazı tipi SIL Open Font License ile dağıtılır: [`BricolageGrotesque-OFL.txt`](app/src/main/assets/licenses/BricolageGrotesque-OFL.txt). Projenin kendisi için henüz bir lisans seçilmedi.

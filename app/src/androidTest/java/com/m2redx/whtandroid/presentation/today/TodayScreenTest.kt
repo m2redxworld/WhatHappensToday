@@ -44,6 +44,7 @@ class TodayScreenTest {
 
     private val today = LocalDate.of(2026, 12, 22)
     private val shownDays = mutableListOf<LocalDate>()
+    private val moves = mutableListOf<Pair<String, LocalDate>>()
     private val changes = mutableListOf<Pair<String, Boolean>>()
 
     @Test
@@ -51,7 +52,8 @@ class TodayScreenTest {
         show(emptyList())
 
         compose.onNodeWithText("22 Aralık Salı").assertIsDisplayed()
-        compose.onNodeWithText("Bugün için plan yok").assertIsDisplayed()
+        compose.onNodeWithText("Bomboş").assertIsDisplayed()
+        compose.onNodeWithText("Plan ekle").assertIsDisplayed()
     }
 
     @Test
@@ -74,18 +76,35 @@ class TodayScreenTest {
     }
 
     @Test
-    fun nowMarkerSeparatesPastFromUpcoming() {
+    fun whatIsLeftOfTheDayComesInTheOrderItMatters() {
         show(
             listOf(
-                item("geçmiş", EventType.TASK),
+                item("biten", EventType.TASK).copy(isCompleted = true),
+                item("kaçan", EventType.TASK),
                 item("gelecek", EventType.TASK).copy(startTime = LocalTime.of(18, 0)),
             ),
         )
 
-        val past = compose.onNodeWithText("geçmiş").getUnclippedBoundsInRoot()
-        val now = compose.onNodeWithText("Şimdi").getUnclippedBoundsInRoot()
+        compose.onNodeWithText("6 saat").assertExists()
+        compose.onNodeWithText("sonra gelecek").assertExists()
+        val done = compose.onNodeWithText("1 plan bitti").getUnclippedBoundsInRoot()
+        val missed = compose.onNode(hasText("kaçan") and hasClickAction()).getUnclippedBoundsInRoot()
         val upcoming = compose.onNode(hasText("gelecek") and hasClickAction()).getUnclippedBoundsInRoot()
-        assertTrue(past.bottom <= now.top && now.bottom <= upcoming.top)
+        assertTrue(done.bottom <= missed.top && missed.bottom <= upcoming.top)
+
+        // What is done is out of the way until somebody asks for it.
+        compose.onAllNodesWithText("biten").assertCountEquals(0)
+        compose.onNodeWithText("1 plan bitti").performClick()
+        compose.onNodeWithText("biten").assertIsDisplayed()
+    }
+
+    @Test
+    fun aMissedPlanCanBeTakenAlongToTomorrow() {
+        show(listOf(item("kaçan", EventType.TASK)))
+
+        compose.onNode(hasContentDescription("kaçan, yarına al")).performClick()
+
+        assertEquals(listOf("kaçan" to today.plusDays(1)), moves)
     }
 
     @Test
@@ -115,7 +134,7 @@ class TodayScreenTest {
         compose.onNodeWithText("Dün").assertIsDisplayed()
 
         compose.onNode(hasText("Bugüne dön") and isPlaced).performClick()
-        compose.onNodeWithText("Bugün ne var?").assertIsDisplayed()
+        compose.onNodeWithText("Bomboş").assertIsDisplayed()
         assertEquals(listOf(1L, 0L, -1L, 0L), shownDays.map { ChronoUnit.DAYS.between(today, it) })
     }
 
@@ -140,12 +159,8 @@ class TodayScreenTest {
                 onCompletedChange = { item, isCompleted -> changes += item.event.id to isCompleted },
                 onUpdateFailureShown = {},
                 onEventClick = {},
-                menuActions = EventMenuActions(),
-                onWeekClick = {},
-                onSuggestionsClick = {},
-                onSharedListClick = {},
-                onProfileClick = {},
-                onSettingsClick = {},
+                menuActions = EventMenuActions(onMove = { items, date -> items.forEach { moves += it.event.id to date } }),
+                links = TodayLinks(),
                 snackbarHostState = SnackbarHostState(),
             )
         }

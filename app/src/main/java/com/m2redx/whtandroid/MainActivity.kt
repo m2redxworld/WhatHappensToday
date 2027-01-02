@@ -9,9 +9,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.m2redx.whtandroid.core.designsystem.component.BarBackgrounds
+import com.m2redx.whtandroid.core.designsystem.component.LocalBarBackgrounds
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.ThemePreference
 import com.m2redx.whtandroid.presentation.WhtApp
@@ -40,18 +45,24 @@ class MainActivity : ComponentActivity() {
             }
 
             // The status bar icons must follow the app's theme, which can differ from the device's.
-            LaunchedEffect(darkTheme) {
-                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
-                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            val bars = remember { mutableStateOf<BarBackgrounds?>(null) }
+            LaunchedEffect(darkTheme, bars.value) {
+                fun style(isDark: Boolean) = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark }
+                enableEdgeToEdge(
+                    statusBarStyle = style(bars.value?.isStatusBarDark ?: darkTheme),
+                    navigationBarStyle = style(bars.value?.isNavigationBarDark ?: darkTheme),
+                )
             }
 
-            WhtTheme(darkTheme = darkTheme) {
-                when (isWelcomed) {
-                    null -> Unit
-                    false -> WelcomeRoute()
-                    true -> {
-                        val requestedRoute by viewModel.requestedRoute.collectAsStateWithLifecycle()
-                        WhtApp(requestedRoute = requestedRoute, onRequestedRouteOpened = viewModel::onRequestedRouteOpened)
+            CompositionLocalProvider(LocalBarBackgrounds provides bars) {
+                WhtTheme(darkTheme = darkTheme) {
+                    when (isWelcomed) {
+                        null -> Unit
+                        false -> WelcomeRoute()
+                        true -> {
+                            val requestedRoute by viewModel.requestedRoute.collectAsStateWithLifecycle()
+                            WhtApp(requestedRoute = requestedRoute, onRequestedRouteOpened = viewModel::onRequestedRouteOpened)
+                        }
                     }
                 }
             }

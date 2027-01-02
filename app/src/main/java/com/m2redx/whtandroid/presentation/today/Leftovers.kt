@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.time.toTimeText
-import com.m2redx.whtandroid.presentation.CompletionToggle
 import com.m2redx.whtandroid.presentation.EventItem
 import com.m2redx.whtandroid.presentation.EventMenuActions
 import com.m2redx.whtandroid.presentation.EventMenuBox
@@ -51,46 +51,44 @@ internal fun Leftovers(
     modifier: Modifier = Modifier,
 ) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
+    val colors = paperTextButtonColors()
     val shown = if (isExpanded) items else items.take(COLLAPSED_COUNT)
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 6.dp)) {
-            val isAllFromYesterday = items.all { it.scheduledDate == today.minusDays(1) }
-            Text(
-                text = stringResource(if (isAllFromYesterday) R.string.leftovers_yesterday else R.string.leftovers_earlier),
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 6.dp)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            shown.forEach { item ->
-                key(item.key) {
-                    LeftoverRow(
-                        item = item,
-                        today = today,
-                        onClick = { onEventClick(item) },
-                        onCompletedChange = { onCompletedChange(item, it) },
-                        menuActions = menuActions,
-                    )
-                }
+    Column(modifier = modifier) {
+        val isAllFromYesterday = items.all { it.scheduledDate == today.minusDays(1) }
+        Text(
+            text = stringResource(if (isAllFromYesterday) R.string.leftovers_yesterday else R.string.leftovers_earlier),
+            modifier = Modifier
+                .padding(bottom = 6.dp)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        shown.forEach { item ->
+            key(item.key) {
+                LeftoverRow(
+                    item = item,
+                    today = today,
+                    onClick = { onEventClick(item) },
+                    onCompletedChange = { onCompletedChange(item, it) },
+                    menuActions = menuActions,
+                )
             }
-            if (items.size > 1) {
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (items.size > COLLAPSED_COUNT) {
-                        TextButton(onClick = { isExpanded = !isExpanded }) {
-                            Text(
-                                if (isExpanded) {
-                                    stringResource(R.string.leftovers_less)
-                                } else {
-                                    stringResource(R.string.leftovers_more, items.size - COLLAPSED_COUNT)
-                                },
-                            )
-                        }
+        }
+        if (items.size > 1) {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (items.size > COLLAPSED_COUNT) {
+                    TextButton(onClick = { isExpanded = !isExpanded }, colors = colors) {
+                        Text(
+                            if (isExpanded) {
+                                stringResource(R.string.leftovers_less)
+                            } else {
+                                stringResource(R.string.leftovers_more, items.size - COLLAPSED_COUNT)
+                            },
+                        )
                     }
-                    TextButton(onClick = { menuActions.onMove(items, today) }) {
-                        Text(stringResource(R.string.leftovers_move_all))
-                    }
+                }
+                TextButton(onClick = { menuActions.onMove(items, today) }, colors = colors) {
+                    Text(stringResource(R.string.leftovers_move_all))
                 }
             }
         }
@@ -111,6 +109,7 @@ private fun LeftoverRow(
         TextButton(
             onClick = { menuActions.onMove(listOf(item), today) },
             modifier = Modifier.semantics { contentDescription = label },
+            colors = paperTextButtonColors(),
         ) {
             Text(stringResource(R.string.event_move_today))
         }
@@ -118,7 +117,7 @@ private fun LeftoverRow(
     // With large letters there is no room left for the title next to it.
     val isButtonBelow = LocalDensity.current.fontScale > 1.3f
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CompletionToggle(title = title, isCompleted = item.isCompleted, onChange = onCompletedChange)
+        PaperToggle(title, item.isCompleted, onCompletedChange)
         Column(modifier = Modifier.weight(1f)) {
             EventMenuBox(item, today, menuActions) { openMenu ->
                 Column(
@@ -144,7 +143,6 @@ private fun LeftoverRow(
                             item.startTime?.takeUnless { item.event.isAllDay }?.toTimeText(),
                         ).joinToString(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -153,3 +151,7 @@ private fun LeftoverRow(
         if (!isButtonBelow) moveButton()
     }
 }
+
+/** Text buttons in the colour of what is written around them. */
+@Composable
+internal fun paperTextButtonColors() = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)

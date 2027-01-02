@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -41,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -53,9 +50,16 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CappedFontScale
 import com.m2redx.whtandroid.core.designsystem.component.saidElsewhere
+import com.m2redx.whtandroid.core.designsystem.paper.Ink
+import com.m2redx.whtandroid.core.designsystem.paper.PaperWhite
+import com.m2redx.whtandroid.core.designsystem.paper.Sunny
 import com.m2redx.whtandroid.core.designsystem.theme.brandColors
 
-/** A floating pill with tabs on either side of the microphone. */
+/**
+ * A floating pill with tabs on either side of the microphone.
+ *
+ * @param hasGround whether the screen itself draws what the bar stands on.
+ */
 @Composable
 fun MainBottomBar(
     currentTab: MainTab,
@@ -63,6 +67,7 @@ fun MainBottomBar(
     onCaptureClick: () -> Unit,
     onTypeClick: () -> Unit,
     modifier: Modifier = Modifier,
+    hasGround: Boolean = false,
 ) {
     val background = MaterialTheme.colorScheme.background
     Box(
@@ -75,19 +80,20 @@ fun MainBottomBar(
             }
             // The list fades out above everything here, so nothing covers it.
             .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 16.dp.toPx()))
+                if (!hasGround) drawRect(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background), endY = 16.dp.toPx()))
             }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = BarMargin),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .height(64.dp),
+                .height(BarHeight),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = PaperWhite,
+            contentColor = Ink,
             shadowElevation = 6.dp,
         ) {
             Row(
@@ -104,13 +110,13 @@ fun MainBottomBar(
                 TabGroup(tabs.drop(middle), currentTab, onTabClick, Modifier.weight(1f))
             }
         }
-        CaptureButton(onClick = onCaptureClick, size = CaptureButtonSize, modifier = Modifier.padding(bottom = 8.dp))
+        CaptureButton(onClick = onCaptureClick, size = CaptureButtonSize, modifier = Modifier.padding(bottom = (BarHeight - CaptureButtonSize) / 2))
         // Floats free of the bar and the microphone, at the right edge.
         Box(
             modifier = Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .padding(bottom = 75.dp),
+                .padding(bottom = BarHeight + 12.dp),
             contentAlignment = Alignment.CenterEnd,
         ) { TypeButton(onClick = onTypeClick) }
     }
@@ -132,35 +138,25 @@ private fun TabGroup(
 
 @Composable
 private fun TabButton(tab: MainTab, isSelected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.brandColors
-    val color = if (isSelected) colors.onSelectedTab else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
+    // The bar is white paper in both themes.
+    Box(
         modifier = Modifier
-            .height(52.dp)
-            .widthIn(min = 48.dp)
+            .size(52.dp)
             .clip(CircleShape)
-            .background(if (isSelected) colors.selectedTab else Color.Transparent)
+            .background(if (isSelected) Sunny else Color.Transparent)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
-            .semantics { collectionItemInfo = CollectionItemInfo(0, 1, columnIndex = tab.ordinal, columnSpan = 1) }
-            .padding(horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .semantics { collectionItemInfo = CollectionItemInfo(0, 1, columnIndex = tab.ordinal, columnSpan = 1) },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(painter = painterResource(tab.icon), contentDescription = stringResource(tab.label), tint = color)
-        if (isSelected) {
-            CappedFontScale(MAX_LABEL_SCALE) {
-                Text(
-                    text = stringResource(tab.label),
-                    // The icon already says it.
-                    modifier = Modifier.clearAndSetSemantics {},
-                    style = MaterialTheme.typography.labelSmall,
-                    color = color,
-                    maxLines = 1,
-                )
-            }
-        }
+        Icon(
+            painter = painterResource(tab.icon),
+            contentDescription = stringResource(tab.label),
+            tint = if (isSelected) Ink else InkOnPaperMuted,
+        )
     }
 }
+
+private val InkOnPaperMuted = Color(0xFF5D4A85)
 
 /** The bar has a fixed height and width, which leaves no room for larger letters. */
 private const val MAX_LABEL_SCALE = 1.15f
@@ -200,12 +196,10 @@ private val BubbleShape = RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp, b
 
 @Composable
 fun CaptureButton(onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) {
-    val glow = MaterialTheme.colorScheme.primary
     Box(
         modifier = modifier
             .size(size)
-            .shadow(elevation = 16.dp, shape = CircleShape, ambientColor = glow, spotColor = glow)
-            .background(MaterialTheme.brandColors.accent, CircleShape)
+            .background(Ink, CircleShape)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -214,9 +208,14 @@ fun CaptureButton(onClick: () -> Unit, size: Dp, modifier: Modifier = Modifier) 
             painter = painterResource(R.drawable.ic_mic),
             contentDescription = stringResource(R.string.capture_open),
             modifier = Modifier.size(size * 0.42f),
-            tint = Color.White,
+            tint = Sunny,
         )
     }
 }
 
-private val CaptureButtonSize = 76.dp
+private val CaptureButtonSize = 64.dp
+private val BarHeight = 76.dp
+private val BarMargin = 12.dp
+
+/** How much of the bottom of a screen the bar covers, without the system's own bar. */
+internal val BarSpace = BarHeight + BarMargin

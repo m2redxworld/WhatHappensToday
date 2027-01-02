@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -65,42 +63,7 @@ private val ColumnGap = 14.dp
  * Events along a vertical line, in the order given.
  *
  * @param now draws a marker between past and upcoming events; null when the list is not about today.
- * @param rowModifier applied to every row, for example to set its width.
  */
-fun LazyListScope.eventTimeline(
-    items: List<EventItem>,
-    now: LocalTime?,
-    today: LocalDate,
-    onEventClick: (EventItem) -> Unit,
-    menuActions: EventMenuActions,
-    onCompletedChange: (EventItem, Boolean) -> Unit,
-    rowModifier: Modifier = Modifier,
-) {
-    val startedCount = items.startedCount(now)
-
-    fun rows(range: IntRange) = itemsIndexed(items.slice(range), key = { _, item -> item.key }) { offset, item ->
-        val index = range.first + offset
-        TimelineRow(
-            item = item,
-            // The marker interrupts the line, so it starts again below it.
-            isFirst = index == 0 || (now != null && index == startedCount),
-            isLast = index == items.lastIndex,
-            today = today,
-            menuActions = menuActions,
-            onClick = { onEventClick(item) },
-            onCompletedChange = { onCompletedChange(item, it) },
-            modifier = rowModifier.animateItem(),
-        )
-    }
-
-    rows(0 until startedCount)
-    if (now != null) {
-        item(key = "now") { NowMarker(now, rowModifier.animateItem()) }
-        rows(startedCount until items.size)
-    }
-}
-
-/** The same as [eventTimeline], for a few events inside something that scrolls as a whole. */
 @Composable
 fun EventTimeline(
     items: List<EventItem>,
@@ -172,14 +135,7 @@ private fun TimelineRow(
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.small)
                     .combinedClickable(
-                        onClickLabel = stringResource(
-                            when {
-                                item.meeting != null -> R.string.meeting_open
-                                event.category == EventCategory.SHOPPING -> R.string.shopping_open
-                                event.category == EventCategory.WORKOUT -> R.string.workout_open
-                                else -> R.string.action_edit
-                            },
-                        ),
+                        onClickLabel = stringResource(item.openLabel),
                         onLongClickLabel = openMenu?.let { stringResource(R.string.event_menu) },
                         onLongClick = openMenu,
                         onClick = onClick,
@@ -200,12 +156,7 @@ private fun TimelineRow(
                 Text(
                     text = listOfNotNull(
                         stringResource(event.type.label),
-                        item.meeting?.let { stringResource(R.string.meeting_source) },
-                        categoryText(item),
-                        item.medicine?.let { medicineText(it) },
-                        // Of a day still to come nobody knows whether it goes on.
-                        if ((item.scheduledDate ?: today) <= today) streakText(item) else null,
-                        event.description,
+                        detailsText(item, today).ifEmpty { null },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = mutedColor,
@@ -219,6 +170,31 @@ private fun TimelineRow(
         }
     }
 }
+
+/** What a click on it does. */
+@get:StringRes
+internal val EventItem.openLabel: Int
+    get() = when {
+        meeting != null -> R.string.meeting_open
+        event.category == EventCategory.SHOPPING -> R.string.shopping_open
+        event.category == EventCategory.WORKOUT -> R.string.workout_open
+        else -> R.string.action_edit
+    }
+
+/**
+ * Everything worth knowing besides the title and the time; empty when there is nothing.
+ *
+ * @param namesCategory false where a picture already shows it.
+ */
+@Composable
+internal fun detailsText(item: EventItem, today: LocalDate, namesCategory: Boolean = true): String = listOfNotNull(
+    item.meeting?.let { stringResource(R.string.meeting_source) },
+    categoryText(item, namesCategory),
+    item.medicine?.let { medicineText(it) },
+    // Of a day still to come nobody knows whether it goes on.
+    if ((item.scheduledDate ?: today) <= today) streakText(item) else null,
+    item.event.description,
+).joinToString(" · ")
 
 /** How much to take and, once it is nearly used up, how long it still lasts. */
 @Composable
@@ -236,14 +212,14 @@ private fun streakText(item: EventItem): String? = when {
 }
 
 @Composable
-private fun categoryText(item: EventItem): String? = when (item.event.category) {
+private fun categoryText(item: EventItem, isNamed: Boolean): String? = when (item.event.category) {
     EventCategory.GENERAL -> null
     EventCategory.SHOPPING ->
         item.listProgress?.let { stringResource(R.string.shopping_progress, it.checked, it.total) }
-            ?: stringResource(R.string.event_category_shopping)
+            ?: if (isNamed) stringResource(R.string.event_category_shopping) else null
     EventCategory.WORKOUT ->
         item.exerciseCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.workout_exercise_count, it, it) }
-            ?: stringResource(R.string.event_category_workout)
+            ?: if (isNamed) stringResource(R.string.event_category_workout) else null
 }
 
 @Composable

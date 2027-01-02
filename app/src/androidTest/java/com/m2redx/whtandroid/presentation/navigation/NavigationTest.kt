@@ -109,8 +109,7 @@ class NavigationTest {
 
     @Test
     fun theWeekOpensFromToday() {
-        waitForText("Haftalık özet")
-        compose.onNodeWithText("Haftalık özet").performScrollTo().performClick()
+        openLink("Haftalık özet")
         waitForText("Tamamlanan planlar")
         compose.onNodeWithContentDescription("Sonraki hafta").assertIsNotEnabled()
         press(hasContentDescription("Önceki hafta"))
@@ -124,8 +123,7 @@ class NavigationTest {
     @Test
     fun aSuggestionIsOnlyPlannedOnceItIsAdded() {
         val name = "Vitamin${System.nanoTime()}"
-        waitForText("Öneriler")
-        compose.onNodeWithText("Öneriler").performScrollTo().performClick()
+        openLink("Öneriler")
         waitForText("İlaç ve vitamin")
         compose.onNodeWithText("İlaç ve vitamin").performScrollTo().performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement(name)
@@ -147,7 +145,7 @@ class NavigationTest {
         pressBack()
 
         tab("Bugün").assertIsSelected()
-        compose.onNodeWithText("Bugün ne var?").assertIsDisplayed()
+        compose.onNode(hasContentDescription("Ayarlar") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
@@ -618,6 +616,12 @@ class NavigationTest {
 
     private fun scrollTo(node: SemanticsMatcher) = compose.waitUntil(TIMEOUT_MILLIS) {
         runCatching { compose.onNode(verticalList).performScrollToNode(node) }.isSuccess
+    }
+
+    /** They come after the plans, where the floating bar can lie over them. */
+    private fun openLink(text: String) {
+        scrollTo(hasText(text))
+        compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun openEvent(title: String) {
