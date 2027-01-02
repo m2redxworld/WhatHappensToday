@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.CurrentTime
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.FoodEntry
 import com.m2redx.whtandroid.domain.model.Macros
@@ -59,6 +60,7 @@ data class FoodUiState(
     val goal: NutritionGoal = NutritionGoal(),
     /** To estimate a goal with. */
     val body: BodyInfo = BodyInfo(),
+    val bodyGoal: BodyGoal = BodyGoal(),
 )
 
 @HiltViewModel
@@ -89,11 +91,11 @@ class FoodViewModel @Inject constructor(
                 foodRepository.observeEntries(from.minusDays(LoadedFood.MEAL_MEMORY_DAYS), to),
                 waterRepository.observeGlasses(from.minusDays(DAYS_IN_CHART - 1), to),
                 suggestionRepository.rhythm.map { it.waterGlasses }.distinctUntilChanged(),
-                combine(settingsRepository.nutritionGoal, profileRepository.body, ::Pair),
+                combine(settingsRepository.nutritionGoal, profileRepository.body, profileRepository.details, ::Triple),
                 hasFailed,
-            ) { food, water, waterGoal, (goal, body), hasFailed ->
+            ) { food, water, waterGoal, (goal, body, details), hasFailed ->
                 val days = LoadedFood(from, to, food.groupBy { it.date })
-                FoodUiState(today, date, days, hasFailed, water, waterGoal, goal, body)
+                FoodUiState(today, date, days, hasFailed, water, waterGoal, goal, body, details.goal)
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

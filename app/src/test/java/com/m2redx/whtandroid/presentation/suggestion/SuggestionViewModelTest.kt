@@ -4,6 +4,7 @@ import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.testing.FakeCurrentTime
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakePetRepository
+import com.m2redx.whtandroid.testing.FakeProfileRepository
 import com.m2redx.whtandroid.testing.FakeStepRepository
 import com.m2redx.whtandroid.testing.FakeSuggestionRepository
 import com.m2redx.whtandroid.testing.FakeWeightRepository
@@ -40,7 +41,7 @@ class SuggestionViewModelTest {
         val steps = FakeStepRepository().apply { fails = true }
         val viewModel = SuggestionViewModel(
             FakeSuggestionRepository(), events, steps, FakePetRepository(events), FakeWeightRepository(),
-            FakeCurrentTime(now),
+            FakeProfileRepository(), FakeCurrentTime(now),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
         fun state() = viewModel.uiState.value!!

@@ -25,6 +25,7 @@ import com.m2redx.whtandroid.domain.model.Medicine
 import com.m2redx.whtandroid.domain.model.NutritionGoal
 import com.m2redx.whtandroid.domain.model.Period
 import com.m2redx.whtandroid.domain.model.Pet
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.domain.model.Profile
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.domain.model.SetValues
@@ -159,6 +160,12 @@ class FakeProfileRepository : ProfileRepository {
 
     override suspend fun setBody(body: BodyInfo) {
         this.body.value = body
+    }
+
+    override val details = MutableStateFlow(PersonalDetails())
+
+    override suspend fun setDetails(details: PersonalDetails) {
+        this.details.value = details
     }
 
     override val isWelcomed = MutableStateFlow(false)

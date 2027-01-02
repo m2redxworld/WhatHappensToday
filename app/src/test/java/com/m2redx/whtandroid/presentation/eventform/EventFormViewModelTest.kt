@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.presentation.eventform
 
+import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.ReminderSettings
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
@@ -7,6 +8,7 @@ import com.m2redx.whtandroid.presentation.notice.Notice
 import com.m2redx.whtandroid.presentation.notice.NoticeViewModel
 import com.m2redx.whtandroid.testing.FakeEventRepository
 import com.m2redx.whtandroid.testing.FakeSettingsRepository
+import com.m2redx.whtandroid.testing.FakeSuggestionRepository
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -19,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +37,7 @@ class EventFormViewModelTest {
 
     private val repository = FakeEventRepository()
     private val settings = FakeSettingsRepository()
+    private val suggestions = FakeSuggestionRepository()
     private val clock = Clock.fixed(Instant.parse("2026-12-22T14:05:00Z"), ZoneOffset.UTC)
     private val originalZone = TimeZone.getDefault()
 
@@ -91,9 +95,28 @@ class EventFormViewModelTest {
     }
 
     @Test
+    fun `a suggested time is after work, one that was named stays`() = runTest {
+        suggestions.setRhythm(
+            DayRhythm(
+                workDays = setOf(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY),
+                workStart = LocalTime.of(9, 0),
+                workEnd = LocalTime.of(18, 30),
+            ),
+        )
+        fun state(title: String) = viewModel(EventFormRoute(title = title, isSpoken = true)).uiState.value
+
+        // It is Tuesday, a little after five.
+        assertEquals(LocalTime.of(18, 30), state("spor").form?.startTime)
+        assertFalse(state("spor").hasChanges)
+        assertEquals(LocalTime.of(18, 30), state("yarın spor").form?.startTime)
+        assertEquals(LocalTime.of(9, 0), state("cuma spor").form?.startTime)
+        assertEquals(LocalTime.of(10, 0), state("yarın 10:00'da toplantı").form?.startTime)
+    }
+
+    @Test
     fun `just before midnight the suggestion stays on the same day`() {
         val late = Clock.fixed(Instant.parse("2026-12-22T20:10:00Z"), ZoneOffset.UTC)
-        val form = EventFormViewModel(EventFormRoute(title = "a"), repository, settings, late).uiState.value.form!!
+        val form = EventFormViewModel(EventFormRoute(title = "a"), repository, settings, suggestions, late).uiState.value.form!!
 
         assertEquals(LocalDate.of(2026, 12, 22) to LocalTime.of(23, 59), form.date to form.startTime)
     }
@@ -222,5 +245,5 @@ class EventFormViewModelTest {
         assertEquals(EventFormOutcome.Gone, viewModel(EventFormRoute(eventId = "gone")).uiState.value.outcome)
     }
 
-    private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, settings, clock)
+    private fun viewModel(route: EventFormRoute) = EventFormViewModel(route, repository, settings, suggestions, clock)
 }

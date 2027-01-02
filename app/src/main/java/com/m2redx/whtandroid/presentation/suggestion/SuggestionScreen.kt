@@ -193,6 +193,7 @@ private val SuggestionReason.text: Int
         SuggestionReason.MEDICINE -> R.string.suggestion_medicine
         SuggestionReason.WEIGHT -> R.string.suggestion_weight
         SuggestionReason.WALK -> R.string.suggestion_walk
+        SuggestionReason.WORKOUT -> R.string.suggestion_workout
         SuggestionReason.PET -> R.string.suggestion_pet
     }
 

@@ -13,5 +13,5 @@ fun String.matchesSearch(query: String): Boolean {
 }
 
 /** Many people type without Turkish letters, and "incline" may be typed with a dotted capital. */
-private fun searchKey(text: String) =
+internal fun searchKey(text: String) =
     nameKey(text).map { letter -> "ığüşöçâîû".indexOf(letter).let { if (it < 0) letter else "igusocaiu"[it] } }.joinToString("")

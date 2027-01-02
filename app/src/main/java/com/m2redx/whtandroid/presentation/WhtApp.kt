@@ -34,6 +34,7 @@ import com.m2redx.whtandroid.presentation.intro.IntroScreen
 import com.m2redx.whtandroid.presentation.medicine.MedicineRoute
 import com.m2redx.whtandroid.presentation.navigation.CaptureRoute
 import com.m2redx.whtandroid.presentation.navigation.CycleRoute
+import com.m2redx.whtandroid.presentation.navigation.EmergencyCardRoute
 import com.m2redx.whtandroid.presentation.navigation.EventFormRoute
 import com.m2redx.whtandroid.presentation.navigation.FADE_MILLIS
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
@@ -44,6 +45,7 @@ import com.m2redx.whtandroid.presentation.navigation.MainScreen
 import com.m2redx.whtandroid.presentation.navigation.MedicineRoute
 import com.m2redx.whtandroid.presentation.navigation.PetRoute
 import com.m2redx.whtandroid.presentation.navigation.ProfileRoute
+import com.m2redx.whtandroid.presentation.navigation.RhythmRoute
 import com.m2redx.whtandroid.presentation.navigation.SearchRoute
 import com.m2redx.whtandroid.presentation.navigation.SettingsRoute
 import com.m2redx.whtandroid.presentation.navigation.SharedListRoute
@@ -56,7 +58,9 @@ import com.m2redx.whtandroid.presentation.notice.Notice
 import com.m2redx.whtandroid.presentation.notice.NoticeHost
 import com.m2redx.whtandroid.presentation.notice.NoticeViewModel
 import com.m2redx.whtandroid.presentation.pet.PetRoute
+import com.m2redx.whtandroid.presentation.profile.EmergencyCardRoute
 import com.m2redx.whtandroid.presentation.profile.ProfileRoute
+import com.m2redx.whtandroid.presentation.profile.RhythmRoute
 import com.m2redx.whtandroid.presentation.search.SearchRoute
 import com.m2redx.whtandroid.presentation.settings.SettingsRoute
 import com.m2redx.whtandroid.presentation.sharedlist.SharedListRoute
@@ -238,7 +242,15 @@ fun WhtApp(
                     onPetClick = { navController.navigate(PetRoute(it.id)) { launchSingleTop = true } },
                     onMedicinesClick = { navController.navigate(MedicineRoute) { launchSingleTop = true } },
                     onCycleClick = { navController.navigate(CycleRoute) { launchSingleTop = true } },
+                    onRhythmClick = { navController.navigate(RhythmRoute) { launchSingleTop = true } },
+                    onEmergencyCardClick = { navController.navigate(EmergencyCardRoute) { launchSingleTop = true } },
                 )
+            }
+            composable<RhythmRoute> {
+                RhythmRoute(onBack = { navController.popBackStack<RhythmRoute>(inclusive = true) })
+            }
+            composable<EmergencyCardRoute> {
+                EmergencyCardRoute(onBack = { navController.popBackStack<EmergencyCardRoute>(inclusive = true) })
             }
             composable<PetRoute> { entry ->
                 val route = entry.toRoute<PetRoute>()

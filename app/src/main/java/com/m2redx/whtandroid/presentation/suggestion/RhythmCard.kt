@@ -29,15 +29,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.component.CardSection
+import com.m2redx.whtandroid.core.time.toDayName
+import com.m2redx.whtandroid.core.time.toShortDayName
 import com.m2redx.whtandroid.core.time.toTimeText
 import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.WaterGoals
 import com.m2redx.whtandroid.presentation.eventform.EventTimePicker
+import java.time.DayOfWeek
 import java.time.LocalTime
 
 private enum class RhythmTime(
@@ -51,30 +56,61 @@ private enum class RhythmTime(
     BREAKFAST(R.string.rhythm_breakfast, LocalTime.of(8, 0), { it.breakfast }, { copy(breakfast = it) }),
     LUNCH(R.string.rhythm_lunch, LocalTime.of(12, 30), { it.lunch }, { copy(lunch = it) }),
     DINNER(R.string.rhythm_dinner, LocalTime.of(19, 0), { it.dinner }, { copy(dinner = it) }),
+    WORK_START(R.string.rhythm_work_start, LocalTime.of(9, 0), { it.workStart }, { copy(workStart = it) }),
+    WORK_END(R.string.rhythm_work_end, LocalTime.of(18, 0), { it.workEnd }, { copy(workEnd = it) }),
     BEDTIME(R.string.rhythm_bedtime, LocalTime.of(23, 0), { it.bedtime }, { copy(bedtime = it) }),
 }
 
 @Composable
-internal fun RhythmCard(rhythm: DayRhythm, onChange: (DayRhythm) -> Unit, modifier: Modifier = Modifier) {
+internal fun RhythmCard(
+    rhythm: DayRhythm,
+    onChange: (DayRhythm) -> Unit,
+    modifier: Modifier = Modifier,
+    asksMedicines: Boolean = true,
+) {
     var picking by rememberSaveable { mutableStateOf<RhythmTime?>(null) }
     var isNamingMedicines by rememberSaveable { mutableStateOf(false) }
     CardSection(title = stringResource(R.string.rhythm_title), modifier = modifier) {
         Column {
-            RhythmTime.entries.forEach { time ->
-                val label = stringResource(time.label)
+            val timeRow = @Composable { time: RhythmTime ->
                 ValueRow(
-                    label = label,
+                    label = stringResource(time.label),
                     value = time.get(rhythm)?.toTimeText(),
                     onClick = { picking = time },
                     onClear = { onChange(time.set(rhythm, null)) },
                 )
             }
-            ValueRow(
-                label = stringResource(R.string.rhythm_medicines),
-                value = rhythm.medicines.joinToString().ifEmpty { null },
-                onClick = { isNamingMedicines = true },
-                onClear = { onChange(rhythm.copy(medicines = emptyList())) },
+            (RhythmTime.entries - WorkTimes).forEach { timeRow(it) }
+            Text(
+                text = stringResource(R.string.rhythm_work_days),
+                modifier = Modifier.padding(top = 10.dp),
+                style = MaterialTheme.typography.bodyLarge,
             )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DayOfWeek.entries.forEach { day ->
+                    val isSelected = day in rhythm.workDays
+                    val name = day.toDayName()
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            onChange(rhythm.copy(workDays = with(rhythm) { if (isSelected) workDays - day else workDays + day }))
+                        },
+                        label = {
+                            Text(day.toShortDayName(), modifier = Modifier.semantics { contentDescription = name })
+                        },
+                    )
+                }
+            }
+            // Hours say nothing without the days.
+            if (rhythm.workDays.isNotEmpty()) WorkTimes.forEach { timeRow(it) }
+            if (asksMedicines) {
+                ValueRow(
+                    label = stringResource(R.string.rhythm_medicines),
+                    value = rhythm.medicines.joinToString().ifEmpty { null },
+                    onClick = { isNamingMedicines = true },
+                    onClear = { onChange(rhythm.copy(medicines = emptyList())) },
+                )
+            }
             Text(
                 text = stringResource(R.string.rhythm_water),
                 modifier = Modifier.padding(top = 10.dp),
@@ -114,6 +150,8 @@ internal fun RhythmCard(rhythm: DayRhythm, onChange: (DayRhythm) -> Unit, modifi
         )
     }
 }
+
+private val WorkTimes = listOf(RhythmTime.WORK_START, RhythmTime.WORK_END)
 
 /** @param value null while it is not known. */
 @Composable

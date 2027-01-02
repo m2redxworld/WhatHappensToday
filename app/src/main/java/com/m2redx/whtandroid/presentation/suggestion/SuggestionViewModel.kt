@@ -8,6 +8,7 @@ import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.PetRepository
+import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.StepRepository
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
@@ -46,6 +47,7 @@ class SuggestionViewModel @Inject constructor(
     private val stepRepository: StepRepository,
     petRepository: PetRepository,
     weightRepository: WeightRepository,
+    profileRepository: ProfileRepository,
     private val currentTime: CurrentTime,
 ) : ViewModel() {
 
@@ -58,10 +60,10 @@ class SuggestionViewModel @Inject constructor(
                 eventRepository.observeOccurrences(today.minusDays(HABIT_DAYS), today.plusDays(7), zone),
                 suggestionRepository.rhythm,
                 petRepository.observePets(),
-                weightRepository.observeWeights(),
+                combine(weightRepository.observeWeights(), profileRepository.details, ::Pair),
                 flow { emit(readSteps(today)) },
-            ) { occurrences, rhythm, pets, weights, steps ->
-                SuggestionSource(today, occurrences, rhythm, pets, weights, steps)
+            ) { occurrences, rhythm, pets, (weights, details), steps ->
+                SuggestionSource(today, occurrences, rhythm, pets, weights, steps, details.goal)
             }
         }
 

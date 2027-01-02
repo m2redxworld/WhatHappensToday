@@ -2,6 +2,7 @@ package com.m2redx.whtandroid.domain.repository
 
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.domain.model.Profile
 import kotlinx.coroutines.flow.Flow
 
@@ -46,6 +47,11 @@ interface ProfileRepository {
      * @throws java.io.IOException if it could not be saved.
      */
     suspend fun setBody(body: BodyInfo)
+
+    val details: Flow<PersonalDetails>
+
+    /** @throws java.io.IOException if they could not be saved. */
+    suspend fun setDetails(details: PersonalDetails)
 
     /** Whether the user has been asked about themselves, answered or not. */
     val isWelcomed: Flow<Boolean>

@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.domain.suggestion
 
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
@@ -19,7 +20,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /** Why something is suggested. */
-enum class SuggestionReason { HABIT, SLEEP, MORNING, MEALS, WATER, MEDICINE, WEIGHT, WALK, PET }
+enum class SuggestionReason { HABIT, SLEEP, MORNING, MEALS, WATER, MEDICINE, WEIGHT, WALK, WORKOUT, PET }
 
 /** One event that would be added. */
 data class SuggestedPlan(
@@ -74,6 +75,7 @@ data class SuggestionSource(
     val pets: List<Pet> = emptyList(),
     val weights: List<WeightEntry> = emptyList(),
     val steps: Map<LocalDate, Long> = emptyMap(),
+    val goal: BodyGoal = BodyGoal(),
 )
 
 const val HABIT_DAYS = 28L
@@ -82,7 +84,7 @@ const val HABIT_DAYS = 28L
 fun SuggestionSource.suggest(): List<Suggestion> {
     val repeating = occurrences.filter { it.event.recurrence != null }.map { nameKey(it.event.title) }.toSet()
     return (habits() + listOfNotNull(sleep(), morning(), meals(), water()) + medicines() + newPets() +
-        listOfNotNull(weighing(), walks()))
+        listOfNotNull(weighing(), walks(), workouts()))
         .filter { suggestion -> suggestion.plans.none { nameKey(it.title) in repeating } }
 }
 
@@ -162,15 +164,38 @@ private fun SuggestionSource.weighing(): Suggestion? {
 private fun SuggestionSource.walks(): Suggestion? {
     val week = steps.filterKeys { it >= today.minusDays(7) && it < today }.values
     if (week.size < 3 || week.average() >= FEW_STEPS) return null
-    val days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
-    val plan = SuggestedPlan("Yürüyüş", LocalTime.of(18, 30), RecurrenceRule.Weekly(days))
-    return Suggestion("walk", SuggestionReason.WALK, plan.title, listOf(plan))
+    val plans = inFreeTime("Yürüyüş", EventCategory.GENERAL, DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY)
+    return Suggestion("walk", SuggestionReason.WALK, "Yürüyüş", plans)
+}
+
+/** For those with a goal and no workouts of their own yet. */
+private fun SuggestionSource.workouts(): Suggestion? {
+    if (goal.aim == null || occurrences.any { it.event.category == EventCategory.WORKOUT }) return null
+    val plans = inFreeTime("Spor", EventCategory.WORKOUT, DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)
+    return Suggestion("workout", SuggestionReason.WORKOUT, "Spor", plans)
+}
+
+/** One plan for all [days] with the same free time. */
+private fun SuggestionSource.inFreeTime(title: String, category: EventCategory, vararg days: DayOfWeek) =
+    days.groupBy { rhythm.timeToMove(it) }.map { (time, sameDays) ->
+        SuggestedPlan(title, time, RecurrenceRule.Weekly(sameDays.toSet()), category = category)
+    }
+
+/** In the early evening, after work and not around dinner. */
+private fun DayRhythm.timeToMove(day: DayOfWeek): LocalTime {
+    val evening = freeTime(day, LocalTime.of(18, 30))
+    val untilDinner = dinner?.let { Duration.between(evening, it).toMinutes() } ?: return evening
+    if (untilDinner !in -60 + 1..<60) return evening
+    val afterDinner = dinner.plusMinutes(60)
+    // Too late for that; then the meal has to move a little.
+    return if (afterDinner > LATEST_TO_MOVE || afterDinner < dinner) evening else afterDinner
 }
 
 private fun daily(key: String, reason: SuggestionReason, title: String, plans: List<Pair<String, LocalTime>>) =
     Suggestion(key, reason, title, plans.map { (name, time) -> SuggestedPlan(name, time, RecurrenceRule.Daily) })
 
 private val Ringing = setOf(SuggestionReason.HABIT, SuggestionReason.MEDICINE, SuggestionReason.PET)
+private val LATEST_TO_MOVE = LocalTime.of(21, 0)
 private const val HABIT_WEEKS = 3
 private const val HABIT_DAYS_IN_WEEK = 5
 private const val GLASSES_AT_ONCE = 2

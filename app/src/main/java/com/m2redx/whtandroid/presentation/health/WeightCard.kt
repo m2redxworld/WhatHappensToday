@@ -25,6 +25,8 @@ import com.m2redx.whtandroid.core.designsystem.component.CardSection
 import com.m2redx.whtandroid.core.designsystem.component.EmptyCard
 import com.m2redx.whtandroid.core.time.toDayText
 import com.m2redx.whtandroid.domain.health.ProgressPoint
+import com.m2redx.whtandroid.domain.model.BodyGoal
+import com.m2redx.whtandroid.domain.model.WeightAim
 import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.presentation.profile.BodyInput
 import com.m2redx.whtandroid.presentation.profile.toWeightText
@@ -44,6 +46,7 @@ internal fun WeightCard(
     date: LocalDate,
     onChange: (Double?) -> Unit,
     modifier: Modifier = Modifier,
+    goal: BodyGoal = BodyGoal(),
 ) {
     var isEntering by rememberSaveable { mutableStateOf(false) }
     val points = remember(weights, date) {
@@ -75,6 +78,13 @@ internal fun WeightCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                targetText(goal, shown.value)?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             // A single point says no more than the number above.
             if (points.size > 1) {
@@ -107,6 +117,22 @@ internal fun WeightCard(
             },
             onDismiss = { isEntering = false },
         )
+    }
+}
+
+@Composable
+private fun targetText(goal: BodyGoal, kilograms: Double): String? {
+    val target = goal.targetWeightKg ?: return null
+    val left = when (goal.aim) {
+        WeightAim.LOSE -> kilograms - target
+        WeightAim.GAIN -> target - kilograms
+        WeightAim.KEEP, null -> return null
+    }
+    val tenths = (left * 10).roundToInt()
+    return if (tenths > 0) {
+        stringResource(R.string.weight_target_left, target.toWeightText(), (tenths / 10.0).toWeightText())
+    } else {
+        stringResource(R.string.weight_target_reached, target.toWeightText())
     }
 }
 

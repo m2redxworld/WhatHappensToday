@@ -7,6 +7,7 @@ import com.m2redx.whtandroid.core.time.CurrentTime
 import com.m2redx.whtandroid.domain.health.DayWorkout
 import com.m2redx.whtandroid.domain.health.WorkoutReader
 import com.m2redx.whtandroid.domain.model.BasalMetabolism
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.WeightEntry
 import com.m2redx.whtandroid.domain.model.basalMetabolism
@@ -98,6 +99,9 @@ class HealthViewModel @Inject constructor(
     /** Null while loading. */
     val weights: StateFlow<List<WeightEntry>?> =
         weightRepository.observeWeights().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val goal: StateFlow<BodyGoal> = profileRepository.details.map { it.goal }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BodyGoal())
 
     private val _hasWeightFailed = MutableStateFlow(false)
     val hasWeightFailed: StateFlow<Boolean> = _hasWeightFailed.asStateFlow()

@@ -4,12 +4,14 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.m2redx.whtandroid.core.time.TurkishLocale
+import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventCategory
 import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.PetCare
 import com.m2redx.whtandroid.domain.repository.EventRepository
 import com.m2redx.whtandroid.domain.repository.SettingsRepository
+import com.m2redx.whtandroid.domain.repository.SuggestionRepository
 import com.m2redx.whtandroid.domain.repository.Undo
 import com.m2redx.whtandroid.domain.speech.SpokenPlan
 import com.m2redx.whtandroid.domain.speech.readSpokenPlan
@@ -68,6 +70,7 @@ class EventFormViewModel @AssistedInject constructor(
     @Assisted route: EventFormRoute,
     private val eventRepository: EventRepository,
     private val settingsRepository: SettingsRepository,
+    private val suggestionRepository: SuggestionRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -75,9 +78,16 @@ class EventFormViewModel @AssistedInject constructor(
     val uiState: StateFlow<EventFormUiState> = _uiState.asStateFlow()
 
     private var existing: Event? = null
+
+    /** To suggest a time outside of work. Nothing is known until it has been read. */
+    private var rhythm = DayRhythm()
     private val suggestedDay = route.epochDay?.let(LocalDate::ofEpochDay)
 
     init {
+        launchReportingFailure {
+            rhythm = suggestionRepository.rhythm.first()
+            _uiState.update { it.withSuggestionMoved() }
+        }
         if (route.eventId == null) {
             val now = now()
             val spoken = if (route.isSpoken) {
@@ -179,15 +189,23 @@ class EventFormViewModel @AssistedInject constructor(
 
     private fun suggestedDate(): LocalDate = suggestedDay ?: now().toLocalDate()
 
-    /** The next full hour today, and the morning of any other day. */
+    /** The next full hour today, and the morning of any other day; after work if that is during it. */
     private fun suggestedTime(day: LocalDate?): LocalTime {
         val now = now()
-        return when {
+        val time = when {
             day != now.toLocalDate() -> LocalTime.of(9, 0)
             // The next full hour would be the start of this day, which is long over.
             now.hour == 23 -> LocalTime.of(23, 59)
             else -> now.toLocalTime().truncatedTo(ChronoUnit.HOURS).plusHours(1)
         }
+        return if (day == null) time else rhythm.freeTime(day.dayOfWeek, time)
+    }
+
+    /** For a form that was opened before the working hours were known. Leaves a time alone that the user has changed. */
+    private fun EventFormUiState.withSuggestionMoved(): EventFormUiState {
+        if (!isTimeSuggested || form == null || form.startTime != initialForm?.startTime) return this
+        val time = suggestedTime(form.date)
+        return copy(form = form.withStartTime(time), initialForm = initialForm?.withStartTime(time))
     }
 
     private fun now(): ZonedDateTime = clock.instant().atZone(ZoneId.systemDefault())

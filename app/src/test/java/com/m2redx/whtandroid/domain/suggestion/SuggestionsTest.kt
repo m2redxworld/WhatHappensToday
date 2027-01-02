@@ -1,5 +1,6 @@
 package com.m2redx.whtandroid.domain.suggestion
 
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.model.Event
 import com.m2redx.whtandroid.domain.model.EventOccurrence
@@ -7,6 +8,7 @@ import com.m2redx.whtandroid.domain.model.EventType
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.RecurrenceRule
+import com.m2redx.whtandroid.domain.model.WeightAim
 import com.m2redx.whtandroid.domain.model.WeightEntry
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -105,6 +107,25 @@ class SuggestionsTest {
             steps = steps.mapValues { 5_000L },
         )
         assertTrue(fine.suggest().isEmpty())
+    }
+
+    @Test
+    fun `workouts are for those with a goal, in their free time`() {
+        val goal = BodyGoal(aim = WeightAim.LOSE)
+        fun plans(rhythm: DayRhythm) = SuggestionSource(today, rhythm = rhythm, goal = goal).suggest()
+            .single { it.key == "workout" }.plans.associate { it.recurrence to it.time }
+        val tuesday = RecurrenceRule.Weekly(setOf(DayOfWeek.TUESDAY))
+        val thursday = RecurrenceRule.Weekly(setOf(DayOfWeek.THURSDAY))
+        val both = RecurrenceRule.Weekly(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY))
+
+        assertEquals(mapOf(both to LocalTime.of(18, 30)), plans(DayRhythm()))
+        assertEquals(mapOf(both to LocalTime.of(20, 0)), plans(DayRhythm(dinner = LocalTime.of(19, 0))))
+        val work = DayRhythm(
+            workDays = setOf(DayOfWeek.TUESDAY), workStart = LocalTime.of(10, 0), workEnd = LocalTime.of(19, 30),
+        )
+        assertEquals(mapOf(tuesday to LocalTime.of(19, 30), thursday to LocalTime.of(18, 30)), plans(work))
+
+        assertTrue(SuggestionSource(today).suggest().isEmpty())
     }
 
     @Test

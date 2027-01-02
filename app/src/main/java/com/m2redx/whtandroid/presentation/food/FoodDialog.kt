@@ -46,6 +46,7 @@ import com.m2redx.whtandroid.domain.model.Macros
  * @param onSave gets the calories and the nutrients of one portion, null when left empty, and the number of half
  *   portions.
  * @param onRemove null for a new entry.
+ * @param warning why the food may not suit the user.
  */
 @Composable
 internal fun FoodDialog(
@@ -54,6 +55,7 @@ internal fun FoodDialog(
     onSave: (Int?, Macros?, Int) -> Unit,
     onDismiss: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    warning: String? = null,
 ) {
     var calories by rememberSaveable { mutableStateOf(food.calories?.toString().orEmpty()) }
     var halves by rememberSaveable { mutableIntStateOf(initialHalves) }
@@ -71,6 +73,16 @@ internal fun FoodDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (warning != null) {
+                    Column {
+                        Text(text = warning, color = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = stringResource(R.string.food_conflict_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 food.portion?.let { Text(stringResource(R.string.food_one_portion, it)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(onClick = { halves-- }, enabled = halves > 1) {

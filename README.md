@@ -43,7 +43,10 @@ Android için Kotlin ve Jetpack Compose ile yazıldı. Arayüz Türkçedir. Kay�
 
 **Kişisel**
 - Profil, beden bilgileri, evcil hayvanlar ve bakım planları.
-- Alışkanlıklara, uyku ve öğün saatlerine göre plan önerileri. Yapay zekâ değil, sabit kurallarla üretilir.
+- Hareket ve kilo hedefi: buna göre hesaplanan günlük kalori ve protein tahmini, istenirse yemek hedefi olur.
+- Beslenme biçimi, alerjiler ve yenmeyenler: yemek eklerken uymayabilecekler işaretlenir, uygun olanlar önerilir.
+- Acil durum kartı: kan grubu, rahatsızlıklar, alerjiler, ilaçlar ve aranacak kişi tek ekranda.
+- Alışkanlıklara, uyku, öğün ve iş saatlerine göre plan önerileri; yeni planın saati iş saatlerinin dışına önerilir. Yapay zekâ değil, sabit kurallarla üretilir.
 - İlk açılışta Google hesabıyla ya da misafir olarak başlama. Uygulama iki durumda da aynı çalışır.
 - Dosyaya yedek alma ve geri yükleme; istenince telefondaki bütün verileri silme.
 - Açık, koyu ve sistemle uyumlu tema; büyük yazı ve ekran okuyucu düşünülerek yapıldı; geniş ekranda yan menü.
@@ -194,6 +197,10 @@ Her ekran genellikle üç parçadan oluşur: `…Route` (ViewModel'i ve izinleri
 
 **Verileri silme.** [`LocalDataEraser`](app/src/main/java/com/m2redx/whtandroid/data/repository/LocalDataEraser.kt) önce ortak listeden çıkar, sonra sırayla bütün tabloları, açık bildirimleri, fotoğrafları ve en son ayarları siler. Ortak listeden çıkmak internet ister; bağlantı yoksa hiçbir şey silinmeden kullanıcıya söylenir. Ayarlar silinince uygulama karşılama ekranına döner. Yarıda bir hata olursa kullanıcıya söylenir ve işlem yeniden denenebilir. Kullanıcı verisi yeni bir yere yazılırsa burası da güncellenmelidir.
 
+**Günlük ihtiyaç.** [`NutritionGoal.kt`](app/src/main/java/com/m2redx/whtandroid/domain/model/NutritionGoal.kt) bazal metabolizmayı hareketle çarpar. Kilo vermek için en çok beşte bir ve en çok 500 kcal düşer, hiçbir zaman bazal metabolizmanın ya da 1.200 kcal'nin altına inmez; almak için 300 kcal ekler. Hedef kilo boya göre sağlıklı aralığın altındaysa (beden kitle indeksi 18,5) ve 18 yaşından küçükler için sayı verilmez. Tahmin, kullanıcı seçmeden yemek hedefinin yerine geçmez.
+
+**Yemek uyarıları.** [`Ingredients.kt`](app/src/main/java/com/m2redx/whtandroid/domain/food/Ingredients.kt) yiyeceğin adındaki kelimelerden içinde genellikle ne olduğunu bulur. Tarifi bilmediği için her şeyi yakalayamaz, ekranda da böyle yazar. Kataloğa yeni bir yiyecek eklenince kelime listesi de gözden geçirilmelidir.
+
 **Yedekleme.** Bütün tablolar ve ayarlar tek dosyaya yazılır: sıkıştırılmış JSON, biçim numarasıyla. Geri yüklemede dosya önce tamamen okunup doğrulanır, sonra tek işlemde eskisinin yerine geçer; bir adım başarısız olursa hiçbir şey değişmez. Daha yeni biçimdeki dosyalar reddedilir. Yeni bir tablo eklendiğinde `BackupTables` ve `BackupDao` da güncellenmelidir; bunu unutmayı bir test yakalar. Tabloya eklenen her yeni alanın varsayılan değeri olmalıdır, yoksa eski yedekler okunamaz.
 
 ## Veritabanı
@@ -216,6 +223,7 @@ Room, sürüm 10. Şemalar [`app/schemas`](app/schemas) altında tutulur ve geç
 ## Gizlilik ve izinler
 
 - Ortak liste dışındaki kayıtlar telefonda kalır ve Android'in bulut yedeğine girmez. Yeni telefona doğrudan aktarım açıktır.
+- Profildeki sağlık bilgileri, alerjiler ve acil durumda aranacak kişi yalnızca telefonda durur. Arama düğmesi numarayı telefon uygulamasına yazar; aramayı kullanıcı başlatır, izin istenmez.
 - Ortak listeyi kullanırsan listedeki ürünler, orada yazdığın ad ve adsız bir kullanıcı numarası Firebase'de durur. Bunları listenin üyeleri ve Firebase projesinin sahibi görebilir. Kendi market planların gönderilmez.
 - Ses kaydı saklanmaz. Konuşmayı telefondaki ses tanıma hizmeti çevirir; bu hizmet sesi kendi sunucularına gönderebilir.
 - Yedek dosyası sağlık bilgilerini ve kendi seçtiğin profil fotoğrafını da içerir, şifresizdir. Google hesabı, takvim seçimi, adımlar ve ortak liste dosyaya girmez.
@@ -237,7 +245,7 @@ Kullanılan kütüphaneler birkaç izin daha ekler: `WAKE_LOCK` ve `FOREGROUND_S
 
 ## Testler
 
-339 test var: 223 birim, 116 cihaz testi (31 Aralık 2026). Ortak listenin sunucusuyla konuşan 4 cihaz testi öykünücü ister, yoksa atlanır. Sunucu kuralları için ayrıca 8 test var.
+355 test var: 236 birim, 119 cihaz testi (1 Ocak 2027). Ortak listenin sunucusuyla konuşan 4 cihaz testi öykünücü ister, yoksa atlanır. Sunucu kuralları için ayrıca 8 test var.
 
 Birim testleri ve lint:
 
@@ -318,6 +326,11 @@ Cihaz testleri bağlı telefondaki uygulamayı ve kayıtlarını silebilir. Ayr�
 - 30 Aralık'ta eklenenler küçültülmüş sürümde ve TalkBack ile denendi. İlaç saati ve yeni kutu düğmelerinin okunuşu, set arası sayacında odağın kaybolması ve widget'ta seçili günün okunmaması düzeltildi.
 - Widget takviminde her gün tekrarlanan planlar artık nokta koymuyor.
 - Ortak alışveriş listesi: davet koduyla katılma, internetsiz kullanım, kişi çıkarma ve ayrılma.
+
+**1 Ocak 2027**
+- Profilde dört yeni bölüm: hareket ve hedef, beslenme, günlük düzen, sağlık ve acil durum.
+- Kalori ve protein tahmini kilo hedefine göre; kilo kartında hedefe kalan.
+- Yemek eklerken uyarılar ve uygun yiyecek önerileri, hedefi olanlara spor önerisi, iş saatleri dışına saat önerisi.
 
 ## Sıradakiler
 

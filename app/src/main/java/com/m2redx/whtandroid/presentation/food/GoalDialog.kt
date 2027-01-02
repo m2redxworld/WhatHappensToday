@@ -29,11 +29,15 @@ import androidx.compose.ui.unit.dp
 import com.m2redx.whtandroid.R
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.Activity
-import com.m2redx.whtandroid.domain.model.BasalMetabolism
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.DailyNeed
 import com.m2redx.whtandroid.domain.model.NutritionGoal
-import com.m2redx.whtandroid.domain.model.basalMetabolism
-import com.m2redx.whtandroid.domain.model.estimateGoal
+import com.m2redx.whtandroid.domain.model.SensibleCalories
+import com.m2redx.whtandroid.domain.model.SensibleProtein
+import com.m2redx.whtandroid.domain.model.WeightAim
+import com.m2redx.whtandroid.domain.model.dailyNeed
+import com.m2redx.whtandroid.presentation.profile.label
 import java.time.LocalDate
 
 /** Asks what to eat in a day. Both can be left empty. */
@@ -42,6 +46,7 @@ import java.time.LocalDate
 internal fun GoalDialog(
     goal: NutritionGoal,
     body: BodyInfo,
+    bodyGoal: BodyGoal,
     today: LocalDate,
     onSave: (NutritionGoal) -> Unit,
     onDismiss: () -> Unit,
@@ -73,24 +78,26 @@ internal fun GoalDialog(
                         .takeIf { isProteinWrong },
                     isLast = true,
                 )
-                val basal = body.basalMetabolism(today)
-                val weight = body.weightKg
-                if (basal is BasalMetabolism.Known && weight != null) {
+                val estimates = Activity.entries.associateWith { body.dailyNeed(bodyGoal.copy(activity = it), today) }
+                val anyEstimate = estimates.values.first()
+                if (anyEstimate is DailyNeed.Known) {
                     Text(text = stringResource(R.string.goal_estimate), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Activity.entries.forEach { activity ->
+                        estimates.forEach { (activity, estimate) ->
                             AssistChip(
                                 onClick = {
-                                    val estimate = estimateGoal(basal, weight, activity)
-                                    calories = estimate.calories?.coerceIn(SensibleCalories)?.toString().orEmpty()
-                                    protein = estimate.protein?.coerceIn(SensibleProtein)?.toString().orEmpty()
+                                    val estimated = (estimate as? DailyNeed.Known)?.goal
+                                    calories = estimated?.calories?.toString().orEmpty()
+                                    protein = estimated?.protein?.toString().orEmpty()
                                 },
                                 label = { Text(stringResource(activity.label)) },
                             )
                         }
                     }
-                    Note(stringResource(R.string.goal_estimate_hint))
-                } else if (basal is BasalMetabolism.MissingInfo) {
+                    Note(stringResource(anyEstimate.aim.estimateHint))
+                } else if (anyEstimate is DailyNeed.Underweight) {
+                    Note(stringResource(R.string.need_underweight))
+                } else if (anyEstimate is DailyNeed.MissingInfo) {
                     Note(stringResource(R.string.goal_no_estimate))
                 }
                 Note(stringResource(R.string.goal_empty_hint))
@@ -138,20 +145,17 @@ private fun Note(text: String) = Text(
 )
 
 @get:StringRes
-private val Activity.label: Int
+private val WeightAim.estimateHint: Int
     get() = when (this) {
-        Activity.LOW -> R.string.goal_activity_low
-        Activity.MEDIUM -> R.string.goal_activity_medium
-        Activity.HIGH -> R.string.goal_activity_high
+        WeightAim.LOSE -> R.string.goal_estimate_hint_lose
+        WeightAim.KEEP -> R.string.goal_estimate_hint
+        WeightAim.GAIN -> R.string.goal_estimate_hint_gain
     }
 
-/** Less than this is not something to aim for without a doctor. */
-private val SensibleCalories = 1_200..6_000
-private val SensibleProtein = 20..300
 private const val MAX_DIGITS = 4
 
 @PreviewLightDark
 @Composable
 private fun GoalDialogPreview() {
-    WhtTheme { GoalDialog(NutritionGoal(), BodyInfo(), LocalDate.of(2026, 12, 24), onSave = {}, onDismiss = {}) }
+    WhtTheme { GoalDialog(NutritionGoal(), BodyInfo(), BodyGoal(), LocalDate.of(2026, 12, 24), onSave = {}, onDismiss = {}) }
 }

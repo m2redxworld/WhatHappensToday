@@ -12,10 +12,20 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.m2redx.whtandroid.domain.model.Activity
+import com.m2redx.whtandroid.domain.model.Allergen
+import com.m2redx.whtandroid.domain.model.BloodType
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Diet
+import com.m2redx.whtandroid.domain.model.EatingHabits
 import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.HealthInfo
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.domain.model.Profile
+import com.m2redx.whtandroid.domain.model.WeightAim
 import com.m2redx.whtandroid.domain.repository.ProfileRepository
 import com.m2redx.whtandroid.domain.repository.WeightRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,6 +36,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -144,6 +155,49 @@ class DataStoreProfileRepository @Inject constructor(
         }
     }
 
+    override val details: Flow<PersonalDetails> = saved
+        .map { preferences ->
+            PersonalDetails(
+                goal = BodyGoal(
+                    activity = preferences[ACTIVITY].toEnum<Activity>(),
+                    aim = preferences[AIM].toEnum<WeightAim>(),
+                    targetWeightKg = preferences[TARGET_GRAMS]?.let { it / 1_000.0 },
+                ),
+                eating = EatingHabits(
+                    diet = preferences[DIET].toEnum<Diet>(),
+                    allergens = preferences[ALLERGENS].orEmpty().mapNotNull { it.toEnum<Allergen>() }.toSet(),
+                    avoided = preferences[AVOIDED]?.lines().orEmpty(),
+                ),
+                health = HealthInfo(
+                    bloodType = preferences[BLOOD_TYPE].toEnum<BloodType>(),
+                    conditions = preferences[CONDITIONS],
+                    allergies = preferences[ALLERGIES],
+                    contactName = preferences[CONTACT_NAME],
+                    contactPhone = preferences[CONTACT_PHONE],
+                ),
+            )
+        }
+        .distinctUntilChanged()
+
+    override suspend fun setDetails(details: PersonalDetails) {
+        dataStore.edit {
+            it.setOrRemove(ACTIVITY, details.goal.activity?.name)
+            it.setOrRemove(AIM, details.goal.aim?.name)
+            it.setOrRemove(TARGET_GRAMS, details.goal.targetWeightKg?.let { kg -> (kg * 1_000).roundToInt() })
+            it.setOrRemove(DIET, details.eating.diet?.name)
+            it.setOrRemove(ALLERGENS, details.eating.allergens.map { allergen -> allergen.name }.toSet().ifEmpty { null })
+            it.setOrRemove(AVOIDED, details.eating.avoided.ifEmpty { null }?.joinToString("\n"))
+            it.setOrRemove(BLOOD_TYPE, details.health.bloodType?.name)
+            it.setOrRemove(CONDITIONS, details.health.conditions)
+            it.setOrRemove(ALLERGIES, details.health.allergies)
+            it.setOrRemove(CONTACT_NAME, details.health.contactName)
+            it.setOrRemove(CONTACT_PHONE, details.health.contactPhone)
+        }
+    }
+
+    /** Null also for a name that only a newer version knows. */
+    private inline fun <reified T : Enum<T>> String?.toEnum(): T? = enumValues<T>().find { it.name == this }
+
     private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
         if (value == null) remove(key) else this[key] = value
     }
@@ -180,6 +234,17 @@ class DataStoreProfileRepository @Inject constructor(
         private val GENDER = stringPreferencesKey("body_gender")
         private val BIRTH_DAY = longPreferencesKey("body_birth_day")
         private val HEIGHT = intPreferencesKey("body_height_cm")
+        private val ACTIVITY = stringPreferencesKey("body_activity")
+        private val AIM = stringPreferencesKey("body_aim")
+        private val TARGET_GRAMS = intPreferencesKey("body_target_grams")
+        private val DIET = stringPreferencesKey("eating_diet")
+        private val ALLERGENS = stringSetPreferencesKey("eating_allergens")
+        private val AVOIDED = stringPreferencesKey("eating_avoided")
+        private val BLOOD_TYPE = stringPreferencesKey("health_blood_type")
+        private val CONDITIONS = stringPreferencesKey("health_conditions")
+        private val ALLERGIES = stringPreferencesKey("health_allergies")
+        private val CONTACT_NAME = stringPreferencesKey("health_contact_name")
+        private val CONTACT_PHONE = stringPreferencesKey("health_contact_phone")
         private val WELCOMED = booleanPreferencesKey("welcomed")
     }
 }

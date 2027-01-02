@@ -1,10 +1,17 @@
 package com.m2redx.whtandroid.presentation.food
 
 import com.m2redx.whtandroid.core.text.halvesText
+import com.m2redx.whtandroid.domain.food.conflictWith
+import com.m2redx.whtandroid.domain.model.Diet
+import com.m2redx.whtandroid.domain.model.EatingHabits
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.Meal
+import com.m2redx.whtandroid.domain.model.NutritionGoal
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.presentation.navigation.FoodPickerRoute
 import com.m2redx.whtandroid.testing.FakeFoodRepository
+import com.m2redx.whtandroid.testing.FakeProfileRepository
+import com.m2redx.whtandroid.testing.FakeSettingsRepository
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +31,8 @@ class FoodPickerViewModelTest {
 
     private val today = LocalDate.of(2026, 12, 24)
     private val food = FakeFoodRepository()
+    private val profile = FakeProfileRepository()
+    private val settings = FakeSettingsRepository()
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -34,7 +43,7 @@ class FoodPickerViewModelTest {
     @Test
     fun `adds to its own meal and day`() = runTest {
         food.addEntry(today, Meal.LUNCH, Food("Ayran", calories = 75), halfPortions = 2)
-        val viewModel = FoodPickerViewModel(FoodPickerRoute(today.toEpochDay(), Meal.DINNER.name), food)
+        val viewModel = FoodPickerViewModel(FoodPickerRoute(today.toEpochDay(), Meal.DINNER.name), food, profile, settings)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
 
         var added = 0
@@ -50,6 +59,26 @@ class FoodPickerViewModelTest {
         viewModel.add(Food("Çay"), halfPortions = 2) { added++ }
         assertTrue(viewModel.uiState.value!!.hasFailed)
         assertEquals(1, added)
+    }
+
+    @Test
+    fun `suitable foods follow the habits and what is left of the goal`() = runTest {
+        val viewModel = FoodPickerViewModel(FoodPickerRoute(today.toEpochDay(), Meal.DINNER.name), food, profile, settings)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect { } }
+        fun suitable() = viewModel.uiState.value!!.suitableFoods
+        assertTrue(suitable().isEmpty())
+
+        val vegan = EatingHabits(Diet.VEGAN)
+        profile.setDetails(PersonalDetails(eating = vegan))
+        settings.setNutritionGoal(NutritionGoal(calories = 2_000))
+        assertEquals(4, suitable().size)
+        assertTrue(suitable().all { vegan.conflictWith(it.name) == null })
+
+        // Eaten at another meal of the same day.
+        food.addEntry(today, Meal.LUNCH, Food("Mantı", calories = 1_750), halfPortions = 2)
+        assertTrue(suitable().all { it.calories!! <= 250 })
+        food.addEntry(today, Meal.LUNCH, Food("Mantı", calories = 1_750), halfPortions = 2)
+        assertTrue(suitable().isEmpty())
     }
 
     @Test

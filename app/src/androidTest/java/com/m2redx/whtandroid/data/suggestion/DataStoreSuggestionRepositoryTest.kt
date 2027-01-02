@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import com.m2redx.whtandroid.domain.model.DayRhythm
 import java.io.File
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +36,7 @@ class DataStoreSuggestionRepositoryTest {
 
         val rhythm = DayRhythm(
             LocalTime.of(7, 30), LocalTime.MIDNIGHT, LocalTime.of(8, 0), LocalTime.of(12, 30), LocalTime.of(19, 5), 8,
-            listOf("D vitamini", "Demir"),
+            listOf("D vitamini", "Demir"), setOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY), LocalTime.of(22, 0), LocalTime.of(6, 0),
         )
         repository.setRhythm(rhythm)
         assertEquals(rhythm, repository.rhythm.first())

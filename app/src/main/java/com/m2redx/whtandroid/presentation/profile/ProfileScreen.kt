@@ -3,7 +3,6 @@ package com.m2redx.whtandroid.presentation.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,8 @@ import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.model.BodyInfo
 import com.m2redx.whtandroid.domain.model.Medicine
+import com.m2redx.whtandroid.domain.model.NutritionGoal
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.domain.model.Pet
 import com.m2redx.whtandroid.domain.model.PetKind
 import com.m2redx.whtandroid.domain.model.Profile
@@ -70,6 +71,8 @@ fun ProfileRoute(
     onPetClick: (Pet) -> Unit,
     onMedicinesClick: () -> Unit,
     onCycleClick: () -> Unit,
+    onRhythmClick: () -> Unit,
+    onEmergencyCardClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
@@ -90,6 +93,10 @@ fun ProfileRoute(
                 onPetClick = onPetClick,
                 onMedicinesClick = onMedicinesClick,
                 onCycleClick = onCycleClick,
+                onRhythmClick = onRhythmClick,
+                onEmergencyCardClick = onEmergencyCardClick,
+                onDetailsChange = viewModel::setDetails,
+                onUseGoal = viewModel::setNutritionGoal,
                 onFailureShown = viewModel::onFailureShown,
                 onBack = onBack,
             ),
@@ -107,6 +114,11 @@ class ProfileActions(
     val onPetClick: (Pet) -> Unit = {},
     val onMedicinesClick: () -> Unit = {},
     val onCycleClick: () -> Unit = {},
+    val onRhythmClick: () -> Unit = {},
+    val onEmergencyCardClick: () -> Unit = {},
+    val onDetailsChange: (PersonalDetails) -> Unit = {},
+    /** Takes over the estimate as the goal for food. */
+    val onUseGoal: (NutritionGoal) -> Unit = {},
     val onFailureShown: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
@@ -115,6 +127,7 @@ class ProfileActions(
 internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, modifier: Modifier = Modifier) {
     var isNaming by rememberSaveable { mutableStateOf(false) }
     var isEditingBody by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<DetailsPart?>(null) }
     var isAddingPet by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val failedMessage = stringResource(R.string.form_failed)
@@ -162,6 +175,21 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
                         }
                     }
                 }
+                val details = uiState.details
+                GoalSection(
+                    goal = details.goal,
+                    need = uiState.need,
+                    current = uiState.nutritionGoal,
+                    onEdit = { editing = DetailsPart.GOAL },
+                    onUse = actions.onUseGoal,
+                )
+                EatingSection(details.eating, onEdit = { editing = DetailsPart.EATING })
+                RhythmSection(uiState.rhythm, onEdit = actions.onRhythmClick)
+                HealthSection(
+                    health = details.health,
+                    onEdit = { editing = DetailsPart.HEALTH },
+                    onShowCard = actions.onEmergencyCardClick,
+                )
                 CardSection(title = stringResource(R.string.medicine_title)) {
                     LinkRow(medicinesText(uiState.medicines), actions.onMedicinesClick)
                 }
@@ -212,6 +240,19 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
             onDismiss = { isEditingBody = false },
         )
     }
+    editing?.let { part ->
+        val details = uiState.details
+        val onDismiss = { editing = null }
+        val onSave = { changed: PersonalDetails ->
+            editing = null
+            actions.onDetailsChange(changed)
+        }
+        when (part) {
+            DetailsPart.GOAL -> BodyGoalDialog(details.goal, { onSave(details.copy(goal = it)) }, onDismiss)
+            DetailsPart.EATING -> EatingDialog(details.eating, { onSave(details.copy(eating = it)) }, onDismiss)
+            DetailsPart.HEALTH -> HealthInfoDialog(details.health, { onSave(details.copy(health = it)) }, onDismiss)
+        }
+    }
     if (isAddingPet) {
         PetDialog(
             pet = null,
@@ -223,6 +264,8 @@ internal fun ProfileScreen(uiState: ProfileUiState, actions: ProfileActions, mod
         )
     }
 }
+
+private enum class DetailsPart { GOAL, EATING, HEALTH }
 
 @Composable
 private fun You(profile: Profile?, onNameClick: () -> Unit, actions: ProfileActions) {
@@ -262,35 +305,11 @@ private fun Body(body: BodyInfo, onEdit: () -> Unit) {
         )
     }
     Column {
-        BodyRow(R.string.body_gender, body.gender?.let { stringResource(it.label) }, onEdit)
-        BodyRow(R.string.body_birth_date, body.birthDate?.toBirthDateText(), onEdit)
-        BodyRow(R.string.body_height_label, body.heightCm?.let { stringResource(R.string.body_cm, it) }, onEdit)
-        BodyRow(R.string.body_weight_label, body.weightKg?.let { stringResource(R.string.body_kg, it.toWeightText()) }, onEdit)
+        InfoRow(R.string.body_gender, body.gender?.let { stringResource(it.label) }, onEdit)
+        InfoRow(R.string.body_birth_date, body.birthDate?.toBirthDateText(), onEdit)
+        InfoRow(R.string.body_height_label, body.heightCm?.let { stringResource(R.string.body_cm, it) }, onEdit)
+        InfoRow(R.string.body_weight_label, body.weightKg?.let { stringResource(R.string.body_kg, it.toWeightText()) }, onEdit)
     }
-}
-
-/** @param value null while it is not known. */
-@Composable
-private fun BodyRow(@StringRes label: Int, value: String?, onEdit: () -> Unit) = Row(
-    modifier = Modifier
-        .fillMaxWidth()
-        .clip(MaterialTheme.shapes.small)
-        .clickable(role = Role.Button, onClick = onEdit)
-        .heightIn(min = 48.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(
-        text = stringResource(label),
-        modifier = Modifier.weight(1f),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        text = value ?: stringResource(R.string.body_add),
-        style = MaterialTheme.typography.bodyLarge,
-        color = if (value == null) MaterialTheme.colorScheme.primary else Color.Unspecified,
-    )
 }
 
 @Composable

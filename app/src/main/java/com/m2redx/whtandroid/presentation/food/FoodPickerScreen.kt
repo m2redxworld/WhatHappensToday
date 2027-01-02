@@ -48,6 +48,7 @@ import com.m2redx.whtandroid.core.designsystem.component.fieldName
 import com.m2redx.whtandroid.core.designsystem.component.screenBackground
 import com.m2redx.whtandroid.core.designsystem.theme.WhtTheme
 import com.m2redx.whtandroid.domain.food.FoodCatalog
+import com.m2redx.whtandroid.domain.food.FoodGroup
 import com.m2redx.whtandroid.domain.model.Food
 import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.model.Meal
@@ -90,6 +91,12 @@ internal fun FoodPickerScreen(
     var picked by rememberSaveable(stateSaver = FoodSaver) { mutableStateOf<Food?>(null) }
     val groups = remember(query, uiState.usedFoods, uiState.frequentFoods) {
         FoodCatalog.search(query, uiState.usedFoods, uiState.frequentFoods)
+    }
+    // Only while looking around; someone who types knows what they ate.
+    val suitable = if (query.isBlank()) uiState.suitableFoods else emptyList()
+    val shownGroups = remember(groups, suitable) {
+        val (frequent, others) = groups.partition { it.isFrequent }
+        frequent + listOf(FoodGroup(null, suitable, isSuitable = true)).filter { it.foods.isNotEmpty() } + others
     }
     val isNew = query.isNotBlank() && groups.none { group ->
         group.foods.any { nameKey(it.name) == nameKey(query) }
@@ -162,14 +169,21 @@ internal fun FoodPickerScreen(
                         onClick = { picked = Food(name) },
                         modifier = contentWidth,
                         color = MaterialTheme.colorScheme.primary,
+                        warning = conflictText(uiState.habits, name),
                     )
                 }
             }
-            groups.forEach { group ->
-                item(key = "title-${group.title}-${group.isFrequent}") {
+            shownGroups.forEach { group ->
+                item(key = "title-${group.title}-${group.isFrequent}-${group.isSuitable}") {
                     Text(
                         text = group.title
-                            ?: stringResource(if (group.isFrequent) R.string.food_frequent else R.string.food_used_before),
+                            ?: stringResource(
+                                when {
+                                    group.isFrequent -> R.string.food_frequent
+                                    group.isSuitable -> R.string.food_suitable
+                                    else -> R.string.food_used_before
+                                },
+                            ),
                         modifier = contentWidth
                             .padding(top = 18.dp, bottom = 4.dp)
                             .semantics { heading() },
@@ -177,13 +191,14 @@ internal fun FoodPickerScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                items(group.foods, key = { "food-${nameKey(it.name)}" }) { food ->
+                items(group.foods, key = { "food-${group.isSuitable}-${nameKey(it.name)}" }) { food ->
                     PickerRow(
                         symbolOf = food.name,
                         name = food.name,
                         details = listOfNotNull(food.portion, caloriesText(food.calories)).joinToString(" · "),
                         onClick = { picked = food },
                         modifier = contentWidth,
+                        warning = conflictText(uiState.habits, food.name),
                     )
                 }
             }
@@ -200,6 +215,7 @@ internal fun FoodPickerScreen(
                 query = ""
             },
             onDismiss = { picked = null },
+            warning = conflictText(uiState.habits, food.name),
         )
     }
 }
@@ -212,6 +228,7 @@ private fun PickerRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onBackground,
+    warning: String? = null,
 ) {
     Row(
         modifier = modifier
@@ -228,6 +245,13 @@ private fun PickerRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (warning != null) {
+                Text(
+                    text = warning,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }

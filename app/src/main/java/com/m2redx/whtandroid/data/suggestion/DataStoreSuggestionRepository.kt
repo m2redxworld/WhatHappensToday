@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.m2redx.whtandroid.domain.model.DayRhythm
 import com.m2redx.whtandroid.domain.repository.SuggestionRepository
 import java.io.IOException
+import java.time.DayOfWeek
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,9 @@ class DataStoreSuggestionRepository @Inject constructor(
                 dinner = time(DINNER),
                 waterGlasses = preferences[WATER],
                 medicines = preferences[MEDICINES]?.lines().orEmpty(),
+                workDays = DayOfWeek.entries.filter { it.name in preferences[WORK_DAYS].orEmpty() }.toSet(),
+                workStart = time(WORK_START),
+                workEnd = time(WORK_END),
             )
         }
         .distinctUntilChanged()
@@ -54,6 +58,9 @@ class DataStoreSuggestionRepository @Inject constructor(
             it.setOrRemove(DINNER, rhythm.dinner?.minuteOfDay)
             it.setOrRemove(WATER, rhythm.waterGlasses)
             it.setOrRemove(MEDICINES, rhythm.medicines.takeIf { names -> names.isNotEmpty() }?.joinToString("\n"))
+            it.setOrRemove(WORK_DAYS, rhythm.workDays.map { day -> day.name }.toSet().ifEmpty { null })
+            it.setOrRemove(WORK_START, rhythm.workStart?.minuteOfDay)
+            it.setOrRemove(WORK_END, rhythm.workEnd?.minuteOfDay)
         }
     }
 
@@ -92,6 +99,9 @@ class DataStoreSuggestionRepository @Inject constructor(
         val DINNER = intPreferencesKey("rhythm_dinner")
         val WATER = intPreferencesKey("rhythm_water_glasses")
         val MEDICINES = stringPreferencesKey("rhythm_medicines")
+        val WORK_DAYS = stringSetPreferencesKey("rhythm_work_days")
+        val WORK_START = intPreferencesKey("rhythm_work_start")
+        val WORK_END = intPreferencesKey("rhythm_work_end")
         val ACCEPTED = stringSetPreferencesKey("suggestions_accepted")
         val DISMISSED = stringSetPreferencesKey("suggestions_dismissed")
     }

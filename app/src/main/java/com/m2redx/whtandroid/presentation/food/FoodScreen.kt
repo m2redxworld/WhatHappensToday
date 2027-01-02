@@ -114,6 +114,7 @@ internal fun FoodScreen(
         GoalDialog(
             goal = uiState.goal,
             body = uiState.body,
+            bodyGoal = uiState.bodyGoal,
             today = uiState.today,
             onSave = {
                 isSettingGoal = false

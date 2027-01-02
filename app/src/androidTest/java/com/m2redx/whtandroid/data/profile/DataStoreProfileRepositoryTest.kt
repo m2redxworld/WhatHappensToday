@@ -8,12 +8,22 @@ import androidx.core.net.toUri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.m2redx.whtandroid.data.backup.BackupSettings
 import com.m2redx.whtandroid.data.local.WhtDatabase
 import com.m2redx.whtandroid.data.repository.OfflineWeightRepository
+import com.m2redx.whtandroid.domain.model.Activity
+import com.m2redx.whtandroid.domain.model.Allergen
+import com.m2redx.whtandroid.domain.model.BloodType
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.BodyInfo
+import com.m2redx.whtandroid.domain.model.Diet
+import com.m2redx.whtandroid.domain.model.EatingHabits
 import com.m2redx.whtandroid.domain.model.Gender
 import com.m2redx.whtandroid.domain.model.GoogleAccount
+import com.m2redx.whtandroid.domain.model.HealthInfo
+import com.m2redx.whtandroid.domain.model.PersonalDetails
 import com.m2redx.whtandroid.domain.model.Profile
+import com.m2redx.whtandroid.domain.model.WeightAim
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -122,6 +132,26 @@ class DataStoreProfileRepositoryTest {
         repository.setBody(BodyInfo(heightCm = 171))
         assertEquals(BodyInfo(heightCm = 171, weightKg = 70.5), repository.body.first())
         assertEquals(1, database.weightDao().observeWeights().first().size)
+    }
+
+    @Test
+    fun detailsAreKeptAndCanBeCleared() = runBlocking {
+        val repository = repository { throw IOException("offline") }
+        assertEquals(PersonalDetails(), repository.details.first())
+
+        val details = PersonalDetails(
+            BodyGoal(Activity.HIGH, WeightAim.GAIN, 82.5),
+            EatingHabits(Diet.VEGAN, setOf(Allergen.NUTS, Allergen.SOY), listOf("Patlıcan", "Mantar")),
+            HealthInfo(BloodType.O_NEGATIVE, "Astım", "Penisilin", "Ada", "+90 500 000 00 00"),
+        )
+        repository.setDetails(details)
+        assertEquals(details, repository.details.first())
+        // Fails for a type that backups do not know.
+        BackupSettings.from(dataStore.data.first())
+
+        repository.setDetails(PersonalDetails())
+        assertEquals(PersonalDetails(), repository.details.first())
+        assertEquals(emptySet<Any>(), dataStore.data.first().asMap().keys)
     }
 
     private fun repository(photoSource: PhotoSource) = DataStoreProfileRepository(

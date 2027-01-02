@@ -45,6 +45,7 @@ import com.m2redx.whtandroid.domain.health.DayWorkout
 import com.m2redx.whtandroid.domain.health.WorkoutTotals
 import com.m2redx.whtandroid.domain.health.totals
 import com.m2redx.whtandroid.domain.model.BasalMetabolism
+import com.m2redx.whtandroid.domain.model.BodyGoal
 import com.m2redx.whtandroid.domain.model.Exercise
 import com.m2redx.whtandroid.domain.model.StepsAccess
 import com.m2redx.whtandroid.domain.model.WeightEntry
@@ -83,6 +84,7 @@ fun HealthRoute(
     val steps by viewModel.steps.collectAsStateWithLifecycle()
     val basal by viewModel.basal.collectAsStateWithLifecycle()
     val weights by viewModel.weights.collectAsStateWithLifecycle()
+    val goal by viewModel.goal.collectAsStateWithLifecycle()
     val hasWeightFailed by viewModel.hasWeightFailed.collectAsStateWithLifecycle()
     val weightFailedMessage = stringResource(R.string.weight_failed)
     LaunchedEffect(hasWeightFailed) {
@@ -107,6 +109,7 @@ fun HealthRoute(
             stepsActions = stepsActions,
             basal = basal,
             weights = weights,
+            goal = goal,
             onWeightChange = viewModel::setWeight,
             onDateChange = viewModel::selectDate,
             onEventClick = onEventClick,
@@ -136,6 +139,7 @@ fun HealthScreen(
     onAddInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
+    goal: BodyGoal = BodyGoal(),
 ) {
     HorizontalPager(
         state = rememberDayPagerState(uiState.selectedDate, onDateChange),
@@ -194,7 +198,7 @@ fun HealthScreen(
             }
             if (weights != null && date <= uiState.today) {
                 item(key = "weight") {
-                    WeightCard(weights, date, onChange = { onWeightChange(date, it) }, modifier = contentWidth)
+                    WeightCard(weights, date, onChange = { onWeightChange(date, it) }, modifier = contentWidth, goal = goal)
                 }
             }
             if (basal != null) {

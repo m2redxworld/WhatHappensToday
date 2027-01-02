@@ -6,7 +6,12 @@ import com.m2redx.whtandroid.domain.model.Macros
 import com.m2redx.whtandroid.domain.nameKey
 
 /** A titled part of the list; what the user has eaten before has no [title]. */
-data class FoodGroup(val title: String?, val foods: List<Food>, val isFrequent: Boolean = false)
+data class FoodGroup(
+    val title: String?,
+    val foods: List<Food>,
+    val isFrequent: Boolean = false,
+    val isSuitable: Boolean = false,
+)
 
 /** The foods to choose from: what was eaten before first, then a fixed list. */
 object FoodCatalog {
@@ -18,7 +23,7 @@ object FoodCatalog {
     fun search(query: String, used: List<Food>, frequent: List<Food> = emptyList()): List<FoodGroup> {
         val frequentKeys = frequent.map { nameKey(it.name) }.toSet()
         val usedKeys = used.map { nameKey(it.name) }.toSet()
-        val builtIn = BuiltIn.map { group -> group.copy(foods = group.foods.filter { nameKey(it.name) !in usedKeys }) }
+        val builtIn = groups.map { group -> group.copy(foods = group.foods.filter { nameKey(it.name) !in usedKeys }) }
         val own = listOf(
             FoodGroup(null, frequent, isFrequent = true),
             FoodGroup(null, used.filter { nameKey(it.name) !in frequentKeys }),
@@ -185,7 +190,8 @@ object FoodCatalog {
             """,
     )
 
-    private val BuiltIn = Lines.map { (title, lines) -> FoodGroup(title, foods(lines)) }
+    /** The fixed list. */
+    val groups: List<FoodGroup> = Lines.map { (title, lines) -> FoodGroup(title, foods(lines)) }
 
     private val Symbols = Lines.flatMap { (_, lines) -> symbols(lines) }.toMap()
 
